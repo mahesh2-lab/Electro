@@ -1182,28 +1182,149 @@ textarea {
   overflow: visible;
 }
 
+@keyframes cbNoteSeat {
+  from {
+    opacity: 0.72;
+    transform: rotate(calc(var(--note-tilt, -0.7deg) * 1.4)) translateY(-3px) scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--note-tilt, -0.7deg)) translateY(0) scale(1);
+  }
+}
+
 .cb-note-card {
+  position: relative;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-md);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+  transform: rotate(var(--note-tilt, -0.7deg));
+  transform-origin: 50% 10%;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    filter var(--dur-base) var(--ease-out);
+  animation: cbNoteSeat var(--dur-base) var(--ease-out);
+}
+
+.cb-note-card[data-dragging="true"] {
+  transform: rotate(calc(var(--note-tilt, -0.7deg) * 0.35)) translateY(-2px) scale(1.018);
+}
+
+.cb-note-card[data-selected="true"] {
+  outline: 1.5px solid rgba(30, 90, 138, 0.72);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Real lifted paper curl cast shadows underneath bottom corners */
+.cb-note-card::before,
+.cb-note-card::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 44%;
+  height: 14px;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.cb-note-card::before {
+  left: 6px;
+  transform: rotate(-1.6deg);
+  box-shadow: 0 7px 9px -4px rgba(15, 23, 42, 0.16);
+}
+
+.cb-note-card::after {
+  right: 7px;
+  transform: rotate(3.4deg);
+  box-shadow: 0 10px 13px -3px rgba(15, 23, 42, 0.24);
+}
+
+.cb-note-card[data-dragging="true"]::before {
+  box-shadow: 0 11px 14px -3px rgba(15, 23, 42, 0.2);
+}
+
+.cb-note-card[data-dragging="true"]::after {
+  box-shadow: 0 15px 18px -2px rgba(15, 23, 42, 0.28);
+}
+
+.cb-note-paper {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px 1px 0 1px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.065) 0px,
+    rgba(0, 0, 0, 0.03) 18px,
+    rgba(0, 0, 0, 0.05) 19px,
+    rgba(255, 255, 255, 0.2) 20px,
+    rgba(255, 255, 255, 0.02) 56%,
+    rgba(0, 0, 0, 0.028) 88%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 13px),
+    calc(100% - 13px) 100%,
+    0 100%
+  );
 }
 
 .cb-note-head {
-  height: 24px;
-  padding: 0 8px;
+  height: 20px;
+  padding: 0 4px 0 8px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: rgba(0, 0, 0, 0.06);
-  cursor: move;
-  font-size: 10.5px;
-  font-weight: 600;
+  justify-content: flex-end;
+  cursor: grab;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.cb-note-card[data-dragging="true"] .cb-note-head {
+  cursor: grabbing;
+}
+
+.cb-note-delete {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
   color: rgba(15, 23, 42, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  opacity: 0.24;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.cb-note-card:hover .cb-note-delete,
+.cb-note-card[data-selected="true"] .cb-note-delete,
+.cb-note-delete:focus-visible {
+  opacity: 0.85;
+}
+
+.cb-note-delete:hover {
+  background: rgba(15, 23, 42, 0.09);
+  color: #18181b;
 }
 
 .cb-note-textarea {
@@ -1211,12 +1332,36 @@ textarea {
   width: 100%;
   border: none;
   resize: none;
-  background: transparent;
-  padding: 8px;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 18px,
+    rgba(15, 23, 42, 0.055) 18px,
+    rgba(15, 23, 42, 0.055) 19px
+  );
+  background-position: 0 4px;
+  background-attachment: local;
+  padding: 4px 10px 14px 10px;
   font-size: 12px;
-  line-height: 1.4;
-  color: #18181b;
+  line-height: 19px;
+  color: #1f2328;
   outline: none;
+}
+
+.cb-note-textarea::placeholder {
+  color: rgba(24, 24, 27, 0.38);
+}
+
+.cb-note-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 13px;
+  height: 13px;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(-1px -1px 1px rgba(15, 23, 42, 0.08));
 }
 
 /* Warnings Banner */
@@ -1469,6 +1614,7 @@ textarea {
   .cb-overload-spark,
   .cb-overload-rays,
   .cb-part-seat,
+  .cb-note-card,
   .cb-wire-latch-ring,
   .cb-warning-pill,
   .cb-warning-target-ring,

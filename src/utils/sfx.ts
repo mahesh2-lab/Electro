@@ -22,9 +22,13 @@ export type SfxId =
   | 'partRotate'
   | 'partDelete'
   | 'undo'
-  | 'redo';
+  | 'redo'
+  | 'noteStick'
+  | 'notePeel'
+  | 'noteDelete'
+  | 'noteFlip';
 
-type BaseSampleKey =
+type FileSampleKey =
   | 'knob'
   | 'multimeter'
   | 'psOn'
@@ -33,7 +37,11 @@ type BaseSampleKey =
   | 'slideOn'
   | 'slideOff';
 
-const SAMPLE_URLS: Record<BaseSampleKey, string> = {
+type FoleySampleKey = 'paperStick' | 'paperPeel' | 'paperBrush';
+
+type BaseSampleKey = FileSampleKey | FoleySampleKey;
+
+const SAMPLE_URLS: Record<FileSampleKey, string> = {
   knob: knobUrl,
   multimeter: multimeterUrl,
   psOn: psSwitchOnUrl,
@@ -186,6 +194,35 @@ const SFX_RECIPES: Record<SfxId, SfxRecipe> = {
     filterType: 'lowpass',
     filterFreq: 2800,
   },
+  // Subtle physical sticky note paper & adhesive foley
+  noteStick: {
+    sample: 'paperStick',
+    gain: 0.14,
+    rate: 1.0,
+    jitter: 0.04,
+    cooldownMs: 60,
+  },
+  notePeel: {
+    sample: 'paperPeel',
+    gain: 0.11,
+    rate: 1.0,
+    jitter: 0.04,
+    cooldownMs: 85,
+  },
+  noteDelete: {
+    sample: 'paperPeel',
+    gain: 0.14,
+    rate: 1.2,
+    jitter: 0.03,
+    cooldownMs: 55,
+  },
+  noteFlip: {
+    sample: 'paperBrush',
+    gain: 0.1,
+    rate: 1.05,
+    jitter: 0.04,
+    cooldownMs: 45,
+  },
 };
 
 export const SFX_STORAGE_KEY = 'circuitbench:sfx-enabled:v1';
@@ -318,14 +355,148 @@ function trimAndNormalizeBuffer(ctx: AudioContext, raw: AudioBuffer): AudioBuffe
   return out;
 }
 
+/** Deterministic PRNG for organic micro-textured paper/adhesive foley buffers. */
+function makePrng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function normalizeOut(buf: Float32Array, targetPeak = 0.85): void {
+  let peak = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const a = Math.abs(buf[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak < 1e-5) return;
+  const scale = targetPeak / peak;
+  for (let i = 0; i < buf.length; i++) {
+    buf[i] *= scale;
+  }
+}
+
+interface TptSvf {
+  ic1eq: number;
+  ic2eq: number;
+}
+
+function stepSvf(
+  st: TptSvf,
+  x: number,
+  fc: number,
+  q: number,
+  sr: number,
+): { lp: number; bp: number; hp: number } {
+  const g = Math.tan((Math.PI * Math.min(fc, sr * 0.42)) / sr);
+  const k = 1 / q;
+  const a1 = 1 / (1 + g * (g + k));
+  const a2 = g * a1;
+  const a3 = g * a2;
+  const v3 = x - st.ic2eq;
+  const v1 = a1 * st.ic1eq + a2 * v3;
+  const v2 = st.ic2eq + a2 * st.ic1eq + a3 * v3;
+  st.ic1eq = 2 * v1 - st.ic1eq;
+  st.ic2eq = 2 * v2 - st.ic2eq;
+  return { lp: v2, bp: v1, hp: x - k * v1 - v2 };
+}
+
+function renderCrispPaperBuffer(
+  ctx: AudioContext,
+  durationSec: number,
+  seed: number,
+  sweepStartHz: number,
+  sweepEndHz: number,
+  q: number,
+  hpfHz: number,
+  lpfHz: number,
+  attackPower: number,
+  decayPower: number,
+): AudioBuffer {
+  const sr = ctx.sampleRate;
+  const len = Math.max(1, Math.round(sr * durationSec));
+  const audioBuf = ctx.createBuffer(1, len, sr);
+  const data = audioBuf.getChannelData(0);
+  const rand = makePrng(seed);
+
+  // Soft pink noise states (natural matte cellulose spectrum)
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
+  let grainLp = 0;
+  const hpfState: TptSvf = { ic1eq: 0, ic2eq: 0 };
+  const sweepState: TptSvf = { ic1eq: 0, ic2eq: 0 };
+  const lpfState: TptSvf = { ic1eq: 0, ic2eq: 0 };
+
+  for (let i = 0; i < len; i++) {
+    const t = i / (len - 1 || 1);
+    const white = rand() * 2 - 1;
+    b0 = 0.99765 * b0 + white * 0.099046;
+    b1 = 0.963 * b1 + white * 0.2965164;
+    b2 = 0.57 * b2 + white * 1.0526913;
+    const pink = (b0 + b1 + b2 + white * 0.1848) * 0.2;
+
+    // Gentle organic micro-modulation (~180Hz smooth paper fiber ripple, never periodic buzzing)
+    grainLp += 0.025 * (white - grainLp);
+    const fiberMod = 0.8 + 0.35 * Math.tanh(grainLp * 3.5);
+
+    const hpOnly = stepSvf(hpfState, pink, hpfHz, 0.707, sr).hp;
+    const fc = sweepStartHz + (sweepEndHz - sweepStartHz) * t;
+    const sweptBp = stepSvf(sweepState, hpOnly, fc, q, sr).bp;
+    const blended = sweptBp * 0.72 + hpOnly * 0.28;
+    const smoothed = stepSvf(lpfState, blended, lpfHz, 0.707, sr).lp;
+
+    const env =
+      Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), attackPower) *
+      Math.pow(1 - t, decayPower);
+    data[i] = smoothed * env * fiberMod;
+  }
+
+  normalizeOut(data, 0.8);
+  return audioBuf;
+}
+
+/** Pre-render crisp matte paper & adhesive micro-texture buffers (zero oscillators, zero bass mud). */
+function ensurePaperFoleyBuffers(ctx: AudioContext): void {
+  if (decodedBuffers.has('paperPeel')) return;
+
+  // 1) paperPeel: light dry paper peel lifting off (upward brightness sweep 2.2kHz -> 4.3kHz)
+  decodedBuffers.set(
+    'paperPeel',
+    renderCrispPaperBuffer(ctx, 0.09, 0x51a7c3, 2200, 4300, 1.25, 1650, 7000, 0.9, 0.65),
+  );
+
+  // 2) paperStick: feather-light matte paper settling flat onto desk (downward settle 3.7kHz -> 1.9kHz)
+  decodedBuffers.set(
+    'paperStick',
+    renderCrispPaperBuffer(ctx, 0.052, 0x28e9b1, 3700, 1900, 1.1, 1500, 6200, 0.55, 1.15),
+  );
+
+  // 3) paperBrush: quick light corner page brush on color swap (44ms)
+  decodedBuffers.set(
+    'paperBrush',
+    renderCrispPaperBuffer(ctx, 0.044, 0x7c41d2, 2600, 4600, 1.05, 1850, 7200, 0.8, 0.85),
+  );
+}
+
 async function loadSample(key: BaseSampleKey): Promise<AudioBuffer | null> {
+  const ctx = ensureAudioContext();
+  if (!ctx) return null;
+  if (key === 'paperStick' || key === 'paperPeel' || key === 'paperBrush') {
+    ensurePaperFoleyBuffers(ctx);
+    return decodedBuffers.get(key) ?? null;
+  }
+
   const cached = decodedBuffers.get(key);
   if (cached) return cached;
   const inflight = loadingPromises.get(key);
   if (inflight) return inflight;
 
-  const ctx = ensureAudioContext();
-  if (!ctx || typeof fetch !== 'function') return null;
+  if (typeof fetch !== 'function') return null;
 
   const promise = (async () => {
     try {
@@ -355,7 +526,8 @@ export function warmUpSfx(): void {
   if (ctx.state === 'suspended') {
     void ctx.resume().catch(() => {});
   }
-  (Object.keys(SAMPLE_URLS) as BaseSampleKey[]).forEach((k) => {
+  ensurePaperFoleyBuffers(ctx);
+  (Object.keys(SAMPLE_URLS) as FileSampleKey[]).forEach((k) => {
     void loadSample(k);
   });
 }

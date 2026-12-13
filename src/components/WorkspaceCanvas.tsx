@@ -36,6 +36,15 @@ import {
   WorkspaceContextMenuState,
 } from "./WorkspaceContextMenu";
 
+function getNoteTiltDeg(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) | 0;
+  }
+  const tilts = [-1.1, -0.55, 0.45, 0.95, -0.8, 0.7];
+  return tilts[Math.abs(h) % tilts.length];
+}
+
 type DragMode =
   | { kind: "none" }
   | {
@@ -797,6 +806,9 @@ export const WorkspaceCanvas: React.FC = () => {
       const dx = snapToGrid(pt.x - dragMode.startWorldX);
       const dy = snapToGrid(pt.y - dragMode.startWorldY);
       if (dx === 0 && dy === 0 && !dragMode.historyCaptured) return;
+      if (!dragMode.historyCaptured) {
+        playSfx("notePeel");
+      }
       updateNote(
         dragMode.noteId,
         { x: dragMode.origX + dx, y: dragMode.origY + dy },
@@ -902,6 +914,11 @@ export const WorkspaceCanvas: React.FC = () => {
 
       setSelection(matched, []);
     }
+
+    if (dragMode.kind === "moveNote" && dragMode.historyCaptured) {
+      playSfx("noteStick");
+    }
+
     setDragMode({ kind: "none" });
   };
 
@@ -1663,6 +1680,9 @@ export const WorkspaceCanvas: React.FC = () => {
           {showNotes &&
             notes.map((note) => {
               const isSelected = selectedNoteId === note.id;
+              const isDraggingNote =
+                dragMode.kind === "moveNote" && dragMode.noteId === note.id;
+              const tiltDeg = getNoteTiltDeg(note.id);
               return (
                 <foreignObject
                   key={note.id}
@@ -1682,58 +1702,74 @@ export const WorkspaceCanvas: React.FC = () => {
                 >
                   <div
                     className="cb-note-card"
-                    style={{
-                      background: note.color,
-                      outline: isSelected ? "2px solid #1e5a8a" : "none",
-                    }}
+                    data-selected={isSelected ? "true" : undefined}
+                    data-dragging={isDraggingNote ? "true" : undefined}
+                    style={{ "--note-tilt": `${tiltDeg}deg` } as React.CSSProperties}
                   >
                     <div
-                      className="cb-note-head"
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        selectNote(note.id);
-                        const pt = clientToWorld(e.clientX, e.clientY);
-                        setDragMode({
-                          kind: "moveNote",
-                          noteId: note.id,
-                          startWorldX: pt.x,
-                          startWorldY: pt.y,
-                          origX: note.x,
-                          origY: note.y,
-                          historyCaptured: false,
-                        });
-                      }}
+                      className="cb-note-paper"
+                      style={{ backgroundColor: note.color }}
                     >
-                      <span>Note</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
+                      <div
+                        className="cb-note-head"
+                        title="Drag sticky note"
+                        onMouseDown={(e) => {
                           e.stopPropagation();
                           selectNote(note.id);
-                          deleteSelected();
+                          const pt = clientToWorld(e.clientX, e.clientY);
+                          setDragMode({
+                            kind: "moveNote",
+                            noteId: note.id,
+                            startWorldX: pt.x,
+                            startWorldY: pt.y,
+                            origX: note.x,
+                            origY: note.y,
+                            historyCaptured: false,
+                          });
                         }}
-                        style={{
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                          fontSize: 12,
-                          lineHeight: 1,
-                          color: "inherit",
-                          padding: "0 2px",
-                        }}
-                        title="Delete note"
                       >
-                        ×
-                      </button>
+                        <button
+                          type="button"
+                          className="cb-note-delete"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectNote(note.id);
+                            deleteSelected();
+                          }}
+                          aria-label="Delete note"
+                          title="Delete note"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <textarea
+                        className="cb-note-textarea"
+                        placeholder="Write a note..."
+                        value={note.text}
+                        onFocus={() => captureHistory()}
+                        onChange={(e) =>
+                          updateNote(note.id, { text: e.target.value }, false)
+                        }
+                      />
                     </div>
-                    <textarea
-                      className="cb-note-textarea"
-                      value={note.text}
-                      onFocus={() => captureHistory()}
-                      onChange={(e) =>
-                        updateNote(note.id, { text: e.target.value }, false)
-                      }
-                    />
+                    <svg
+                      className="cb-note-curl"
+                      viewBox="0 0 16 16"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M0 16 L16 0 L3.2 0 C1.6 0 0 1.6 0 3.2 Z"
+                        fill={note.color}
+                      />
+                      <path
+                        d="M0 16 L16 0 L3.2 0 C1.6 0 0 1.6 0 3.2 Z"
+                        fill="rgba(255, 255, 255, 0.34)"
+                      />
+                      <path
+                        d="M0 16 L16 0 L13.8 2.2 L2.2 13.8 Z"
+                        fill="rgba(0, 0, 0, 0.09)"
+                      />
+                    </svg>
                   </div>
                 </foreignObject>
               );

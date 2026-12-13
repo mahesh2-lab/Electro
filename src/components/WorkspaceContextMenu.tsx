@@ -431,7 +431,10 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
                 className={`cb-context-swatch ${activeNote.color === color ? 'selected' : ''}`}
                 style={{ background: color }}
                 aria-label={`Note color ${color}`}
-                onClick={() => runAndClose(() => updateNote(activeNote.id, { color }, true))}
+                onClick={() => runAndClose(() => {
+                  playSfx('noteFlip');
+                  updateNote(activeNote.id, { color }, true);
+                })}
               />
             ))}
           </div>

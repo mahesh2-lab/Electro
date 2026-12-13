@@ -581,6 +581,10 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     ) {
       return;
     }
+    const noteOnly =
+      Boolean(selectedNoteId) &&
+      selectedPartIds.length === 0 &&
+      selectedWireIds.length === 0;
     const partSet = new Set(selectedPartIds);
     const wireSet = new Set(selectedWireIds);
     set((s) => ({
@@ -599,7 +603,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       selectedWireIds: [],
       selectedNoteId: null,
     }));
-    playSfx("partDelete");
+    playSfx(noteOnly ? "noteDelete" : "partDelete");
   },
 
   copySelected: () => {
@@ -779,10 +783,10 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       id: makeId("note"),
       x: nx,
       y: ny,
-      text: "Note...",
+      text: "",
       color: "#fef08a",
-      width: 180,
-      height: 120,
+      width: 176,
+      height: 152,
     };
     set((s) => ({
       ...pushHistory(s),
@@ -792,6 +796,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       selectedPartIds: [],
       selectedWireIds: [],
     }));
+    playSfx("noteStick");
   },
 
   selectNote: (id) =>
