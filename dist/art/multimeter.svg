@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -44 72 86">
+  <rect x="-34" y="-42" width="68" height="74" rx="7" fill="#e4a91a" stroke="#c89010" stroke-width="0.8"/>
+  <rect x="-29.5" y="-37.5" width="59" height="65" rx="4.5" fill="#2d3239"/>
+  <rect x="-25" y="-33" width="50" height="20" rx="2" fill="#4e5251"/>
+  <rect x="-23.5" y="-31.5" width="47" height="17" rx="1.2" fill="#dae5e9"/>
+  <text x="-21.5" y="-26" font-size="3.8" font-weight="700" fill="#4e5251" font-family="sans-serif">DC</text>
+  <text x="21.5" y="-17.2" text-anchor="end" font-size="8.2" font-weight="700" fill="#363a3e" font-family="monospace">0.00 V</text>
+  <text x="-16" y="-4" text-anchor="middle" font-size="5.2" font-weight="700" fill="#cbd2da">V</text>
+  <text x="0" y="-8" text-anchor="middle" font-size="5.2" font-weight="700" fill="#cbd2da">&#937;</text>
+  <text x="16" y="-4" text-anchor="middle" font-size="5.2" font-weight="700" fill="#cbd2da">A</text>
+  <circle cx="0" cy="4" r="10.5" fill="#434952" stroke="#5b626d" stroke-width="0.8"/>
+  <g transform="translate(0, 4) rotate(-50)">
+    <rect x="-2" y="-9.2" width="4" height="18.4" rx="1.5" fill="#5c636e"/>
+    <polygon points="-1.4,-8.6 1.4,-8.6 0,-10.2" fill="#e4a91a"/>
+    <line x1="0" y1="-8" x2="0" y2="-2" stroke="#e4a91a" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <line x1="-10" y1="22" x2="-10" y2="40" stroke="#af1c1c" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="10" y1="22" x2="10" y2="40" stroke="#2f3338" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="-10" cy="20.5" r="4.8" fill="#af1c1c"/>
+  <circle cx="-10" cy="20.5" r="2" fill="#26292e"/>
+  <circle cx="10" cy="20.5" r="4.8" fill="#3c4046"/>
+  <circle cx="10" cy="20.5" r="2" fill="#202327"/>
+</svg>

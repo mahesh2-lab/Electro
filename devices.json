@@ -1,0 +1,699 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "id": "resistor",
+      "name": "Resistor",
+      "category": "Basic",
+      "refPrefix": "R",
+      "model": "resistor",
+      "art": "art/resistor.svg",
+      "pins": [
+        {
+          "id": "1",
+          "name": "Terminal 1",
+          "x": 0,
+          "y": 20
+        },
+        {
+          "id": "2",
+          "name": "Terminal 2",
+          "x": 0,
+          "y": -20
+        }
+      ],
+      "properties": [
+        {
+          "id": "resistance",
+          "label": "Resistance",
+          "type": "number",
+          "default": 1000,
+          "unit": "Ω",
+          "min": 0.1,
+          "max": 100000000
+        },
+        {
+          "id": "powerRating",
+          "label": "Power rating",
+          "type": "number",
+          "default": 0.25,
+          "unit": "W",
+          "min": 0.125,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "led-rgb",
+      "name": "RGB LED",
+      "category": "Output",
+      "refPrefix": "D",
+      "model": "rgbLedCommonCathode",
+      "art": "art/led-rgb.svg",
+      "pins": [
+        {
+          "id": "r",
+          "name": "Red",
+          "x": -15,
+          "y": 0
+        },
+        {
+          "id": "k",
+          "name": "Cathode",
+          "x": -5,
+          "y": 0
+        },
+        {
+          "id": "b",
+          "name": "Blue",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "id": "g",
+          "name": "Green",
+          "x": 15,
+          "y": 0
+        }
+      ],
+      "properties": [
+        {
+          "id": "vfRed",
+          "label": "Red forward voltage",
+          "type": "number",
+          "default": 2,
+          "unit": "V",
+          "min": 1.5,
+          "max": 2.6
+        },
+        {
+          "id": "vfGreen",
+          "label": "Green forward voltage",
+          "type": "number",
+          "default": 3,
+          "unit": "V",
+          "min": 2,
+          "max": 3.6
+        },
+        {
+          "id": "vfBlue",
+          "label": "Blue forward voltage",
+          "type": "number",
+          "default": 3,
+          "unit": "V",
+          "min": 2.5,
+          "max": 3.6
+        },
+        {
+          "id": "maxCurrent",
+          "label": "Maximum current per colour",
+          "type": "number",
+          "default": 0.02,
+          "unit": "A",
+          "min": 0.001,
+          "max": 0.05
+        }
+      ]
+    },
+    {
+      "id": "power-supply",
+      "name": "Power supply",
+      "category": "Power",
+      "refPrefix": "PS",
+      "model": "benchSupply",
+      "art": "art/power-supply.svg",
+      "pins": [
+        {
+          "id": "pos",
+          "name": "Positive",
+          "x": -10,
+          "y": 40
+        },
+        {
+          "id": "neg",
+          "name": "Negative",
+          "x": 10,
+          "y": 40
+        }
+      ],
+      "properties": [
+        {
+          "id": "voltage",
+          "label": "Voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "id": "currentLimit",
+          "label": "Current limit",
+          "type": "number",
+          "default": 1,
+          "unit": "A",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "id": "on",
+          "label": "Output on",
+          "type": "boolean",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "capacitor",
+      "name": "Capacitor",
+      "category": "Basic",
+      "refPrefix": "C",
+      "model": "capacitor",
+      "art": "art/capacitor.svg",
+      "pins": [
+        {
+          "id": "pos",
+          "name": "Anode (+)",
+          "x": -10,
+          "y": 20
+        },
+        {
+          "id": "neg",
+          "name": "Cathode (-)",
+          "x": 10,
+          "y": 20
+        }
+      ],
+      "properties": [
+        {
+          "id": "capacitance",
+          "label": "Capacitance",
+          "type": "number",
+          "default": 0.0001,
+          "unit": "F",
+          "min": 1e-12,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "diode",
+      "name": "Diode",
+      "category": "Basic",
+      "refPrefix": "D",
+      "model": "diode",
+      "art": "art/diode.svg",
+      "pins": [
+        {
+          "id": "anode",
+          "name": "Anode (A)",
+          "x": -20,
+          "y": 0
+        },
+        {
+          "id": "cathode",
+          "name": "Cathode (K)",
+          "x": 20,
+          "y": 0
+        }
+      ],
+      "properties": [
+        {
+          "id": "forwardVoltage",
+          "label": "Forward voltage",
+          "type": "number",
+          "default": 0.7,
+          "unit": "V",
+          "min": 0.2,
+          "max": 2
+        },
+        {
+          "id": "maxCurrent",
+          "label": "Maximum current",
+          "type": "number",
+          "default": 1,
+          "unit": "A",
+          "min": 0.01,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "led",
+      "name": "LED",
+      "category": "Output",
+      "refPrefix": "D",
+      "model": "led",
+      "art": "art/led.svg",
+      "pins": [
+        {
+          "id": "anode",
+          "name": "Anode (+)",
+          "x": -10,
+          "y": 0
+        },
+        {
+          "id": "cathode",
+          "name": "Cathode (-)",
+          "x": 10,
+          "y": 0
+        }
+      ],
+      "properties": [
+        {
+          "id": "color",
+          "label": "Colour",
+          "type": "select",
+          "default": "red",
+          "options": [
+            {
+              "label": "Red",
+              "value": "red"
+            },
+            {
+              "label": "Green",
+              "value": "green"
+            },
+            {
+              "label": "Blue",
+              "value": "blue"
+            },
+            {
+              "label": "Yellow",
+              "value": "yellow"
+            },
+            {
+              "label": "White",
+              "value": "white"
+            }
+          ]
+        },
+        {
+          "id": "forwardVoltage",
+          "label": "Forward voltage",
+          "type": "number",
+          "default": 2,
+          "unit": "V",
+          "min": 1.2,
+          "max": 4
+        },
+        {
+          "id": "maxCurrent",
+          "label": "Maximum current",
+          "type": "number",
+          "default": 0.02,
+          "unit": "A",
+          "min": 0.001,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "id": "potentiometer",
+      "name": "Potentiometer",
+      "category": "Basic",
+      "refPrefix": "RV",
+      "model": "potentiometer",
+      "art": "art/potentiometer.svg",
+      "pins": [
+        {
+          "id": "t1",
+          "name": "Terminal 1 (CCW)",
+          "x": -15,
+          "y": 20
+        },
+        {
+          "id": "wiper",
+          "name": "Wiper (W)",
+          "x": 0,
+          "y": 20
+        },
+        {
+          "id": "t3",
+          "name": "Terminal 3 (CW)",
+          "x": 15,
+          "y": 20
+        }
+      ],
+      "properties": [
+        {
+          "id": "resistance",
+          "label": "Total resistance",
+          "type": "number",
+          "default": 10000,
+          "unit": "Ω",
+          "min": 10,
+          "max": 10000000
+        },
+        {
+          "id": "wiper",
+          "label": "Wiper position",
+          "type": "number",
+          "default": 50,
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "switch",
+      "name": "Slide Switch",
+      "category": "Input",
+      "refPrefix": "SW",
+      "model": "switch",
+      "art": "art/switch.svg",
+      "pins": [
+        {
+          "id": "1",
+          "name": "Terminal 1",
+          "x": -20,
+          "y": 0
+        },
+        {
+          "id": "2",
+          "name": "Terminal 2",
+          "x": 20,
+          "y": 0
+        }
+      ],
+      "properties": [
+        {
+          "id": "closed",
+          "label": "Closed (ON)",
+          "type": "boolean",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "push-button",
+      "name": "Push Button",
+      "category": "Input",
+      "refPrefix": "PB",
+      "model": "pushButton",
+      "art": "art/push-button.svg",
+      "pins": [
+        {
+          "id": "1a",
+          "name": "Terminal 1A",
+          "x": -15,
+          "y": -20
+        },
+        {
+          "id": "2a",
+          "name": "Terminal 2A",
+          "x": 15,
+          "y": -20
+        },
+        {
+          "id": "1b",
+          "name": "Terminal 1B",
+          "x": -15,
+          "y": 20
+        },
+        {
+          "id": "2b",
+          "name": "Terminal 2B",
+          "x": 15,
+          "y": 20
+        }
+      ],
+      "properties": [
+        {
+          "id": "pressed",
+          "label": "Pressed (Closed)",
+          "type": "boolean",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "npn-transistor",
+      "name": "NPN Transistor",
+      "category": "Basic",
+      "refPrefix": "Q",
+      "model": "npnBjt",
+      "art": "art/npn-transistor.svg",
+      "pins": [
+        {
+          "id": "e",
+          "name": "Emitter (E)",
+          "x": -15,
+          "y": 20
+        },
+        {
+          "id": "b",
+          "name": "Base (B)",
+          "x": 0,
+          "y": 20
+        },
+        {
+          "id": "c",
+          "name": "Collector (C)",
+          "x": 15,
+          "y": 20
+        }
+      ],
+      "properties": [
+        {
+          "id": "beta",
+          "label": "Gain (hFE / β)",
+          "type": "number",
+          "default": 100,
+          "min": 10,
+          "max": 1000,
+          "step": 10
+        },
+        {
+          "id": "vbe",
+          "label": "Vbe threshold",
+          "type": "number",
+          "default": 0.7,
+          "unit": "V",
+          "min": 0.3,
+          "max": 1.2,
+          "step": 0.05
+        }
+      ]
+    },
+    {
+      "id": "dc-motor",
+      "name": "DC Motor",
+      "category": "Output",
+      "refPrefix": "M",
+      "model": "dcMotor",
+      "art": "art/dc-motor.svg",
+      "pins": [
+        {
+          "id": "pos",
+          "name": "Positive (+)",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "neg",
+          "name": "Negative (-)",
+          "x": -30,
+          "y": 10
+        }
+      ],
+      "properties": [
+        {
+          "id": "resistance",
+          "label": "Armature resistance",
+          "type": "number",
+          "default": 12,
+          "unit": "Ω",
+          "min": 0.5,
+          "max": 1000
+        },
+        {
+          "id": "kv",
+          "label": "Speed constant",
+          "type": "number",
+          "default": 1200,
+          "unit": "RPM/V",
+          "min": 50,
+          "max": 10000,
+          "step": 100
+        }
+      ]
+    },
+    {
+      "id": "multimeter",
+      "name": "Multimeter",
+      "category": "Instruments",
+      "refPrefix": "MM",
+      "model": "multimeter",
+      "art": "art/multimeter.svg",
+      "pins": [
+        {
+          "id": "pos",
+          "name": "VΩmA (+)",
+          "x": -10,
+          "y": 40
+        },
+        {
+          "id": "com",
+          "name": "COM (-)",
+          "x": 10,
+          "y": 40
+        }
+      ],
+      "properties": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "type": "select",
+          "default": "V",
+          "options": [
+            {
+              "label": "DC Voltage (V)",
+              "value": "V"
+            },
+            {
+              "label": "DC Current (A)",
+              "value": "A"
+            },
+            {
+              "label": "Resistance (Ω)",
+              "value": "Ω"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "battery-9v",
+      "name": "9V Battery",
+      "category": "Power",
+      "refPrefix": "BAT",
+      "model": "battery9v",
+      "art": "art/battery-9v.svg",
+      "pins": [
+        {
+          "id": "neg",
+          "name": "Negative (-)",
+          "x": -40,
+          "y": -10
+        },
+        {
+          "id": "pos",
+          "name": "Positive (+)",
+          "x": -40,
+          "y": 10
+        }
+      ],
+      "properties": [
+        {
+          "id": "voltage",
+          "label": "Voltage",
+          "type": "number",
+          "default": 9,
+          "unit": "V",
+          "min": 0.5,
+          "max": 12,
+          "step": 0.1
+        },
+        {
+          "id": "internalResistance",
+          "label": "Internal resistance",
+          "type": "number",
+          "default": 1.5,
+          "unit": "Ω",
+          "min": 0.05,
+          "max": 50,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "battery-pack",
+      "name": "AA Battery Pack",
+      "category": "Power",
+      "refPrefix": "BAT",
+      "model": "batteryPack",
+      "art": "art/battery-pack.svg",
+      "pins": [
+        {
+          "id": "neg",
+          "name": "Negative (-)",
+          "x": -10,
+          "y": -50
+        },
+        {
+          "id": "pos",
+          "name": "Positive (+)",
+          "x": 10,
+          "y": -50
+        }
+      ],
+      "properties": [
+        {
+          "id": "count",
+          "label": "Count",
+          "type": "select",
+          "default": "1",
+          "options": [
+            {
+              "label": "1 battery (1.5V)",
+              "value": "1"
+            },
+            {
+              "label": "2 batteries (3.0V)",
+              "value": "2"
+            },
+            {
+              "label": "3 batteries (4.5V)",
+              "value": "3"
+            },
+            {
+              "label": "4 batteries (6.0V)",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "id": "cellType",
+          "label": "Type",
+          "type": "select",
+          "default": "AA",
+          "options": [
+            {
+              "label": "AA",
+              "value": "AA"
+            },
+            {
+              "label": "AAA",
+              "value": "AAA"
+            }
+          ]
+        },
+        {
+          "id": "builtInSwitch",
+          "label": "Built-in Switch",
+          "type": "select",
+          "default": "no",
+          "options": [
+            {
+              "label": "no",
+              "value": "no"
+            },
+            {
+              "label": "yes",
+              "value": "yes"
+            }
+          ]
+        },
+        {
+          "id": "switchOn",
+          "label": "Switch ON",
+          "type": "boolean",
+          "default": true
+        }
+      ]
+    }
+  ]
+}

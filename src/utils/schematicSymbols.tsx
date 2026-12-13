@@ -1,0 +1,613 @@
+import React from 'react';
+import { getDeviceProp, normalizeArtPath } from '../registry/deviceLoader';
+import { ComponentSimOutput, DeviceDefinition, PlacedPart, Point } from '../types/circuit';
+import { formatValueWithUnit } from './units';
+
+export interface SchematicBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+export interface RenderedSchematicSymbol {
+  /** Full visual bounding box including symbol geometry & labels */
+  bounds: SchematicBounds;
+  /** Tight interior body box (strictly inside pin terminals) avoided by wire router */
+  bodyBounds: SchematicBounds;
+  /** Standard schematic pin positions in local symbol coordinates (multiples of 10) */
+  pins: Record<string, Point>;
+  /** Secondary component value string (e.g. '220 Ω', '5 V', '100 µF') */
+  valueLabel?: string;
+  element: React.ReactNode;
+}
+
+const SYM_RED = '#dc4a4a';
+const LABEL_MUTED = '#475569';
+
+/**
+ * Render an authentic IEEE/IEC engineering schematic symbol for any registered device,
+ * using standard schematic pin layouts (on 10px grid steps) rather than breadboard offsets.
+ */
+export function getSchematicSymbol(
+  device: DeviceDefinition,
+  part: PlacedPart,
+  simOutput?: ComponentSimOutput,
+  isRunning?: boolean
+): RenderedSchematicSymbol {
+  const key = normalizeArtPath(device.art);
+
+  switch (key) {
+    case 'art/power-supply.svg': {
+      const setV = getDeviceProp(device, part, 'voltage', 5);
+      const dispV =
+        isRunning && simOutput?.supplyVoltage !== undefined
+          ? simOutput.supplyVoltage
+          : setV;
+      return {
+        bounds: { minX: -32, minY: -18, maxX: 32, maxY: 18 },
+        bodyBounds: { minX: -14, minY: -16, maxX: 14, maxY: 16 },
+        pins: { pos: { x: -30, y: 0 }, neg: { x: 30, y: 0 } },
+        valueLabel: `${Number(dispV.toFixed(2))} V`,
+        element: (
+          <g>
+            {/* Left axial lead to positive long plate */}
+            <line x1={-30} y1={0} x2={-9} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* Right axial lead to negative short plate */}
+            <line x1={9} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* Multi-cell DC battery / bench source plates (long thin +, short thick -) */}
+            <line x1={-9} y1={-13} x2={-9} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <line x1={-3} y1={-7} x2={-3} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+            <line x1={3} y1={-13} x2={3} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <line x1={9} y1={-7} x2={9} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+            <text
+              x={-16}
+              y={-5}
+              textAnchor="middle"
+              fontSize={7.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              +
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/battery-9v.svg': {
+      const setV = getDeviceProp(device, part, 'voltage', 9);
+      return {
+        bounds: { minX: -32, minY: -18, maxX: 32, maxY: 18 },
+        bodyBounds: { minX: -14, minY: -16, maxX: 14, maxY: 16 },
+        pins: { pos: { x: -30, y: 0 }, neg: { x: 30, y: 0 } },
+        valueLabel: `${Number(setV.toFixed(1))} V`,
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-11} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={11} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-11} y1={-13} x2={-11} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <line x1={-5.5} y1={-7} x2={-5.5} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+            <line x1={0} y1={-13} x2={0} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <line x1={5.5} y1={-7} x2={5.5} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+            <line x1={11} y1={-13} x2={11} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <text x={-18} y={-5} textAnchor="middle" fontSize={7.5} fontWeight={700} fill={SYM_RED} fontFamily="Inter, sans-serif">
+              +
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/battery-pack.svg': {
+      const count = Math.max(1, Math.min(4, Number(part.properties.count ?? 1) || 1));
+      const hasSwitch = String(part.properties.builtInSwitch ?? 'no') === 'yes';
+      const switchOn = hasSwitch ? getDeviceProp(device, part, 'switchOn', true) : true;
+      const totalV = count * 1.5;
+      return {
+        bounds: { minX: -32, minY: -18, maxX: 32, maxY: 18 },
+        bodyBounds: { minX: -14, minY: -16, maxX: 14, maxY: 16 },
+        pins: { pos: { x: -30, y: 0 }, neg: { x: 30, y: 0 } },
+        valueLabel: hasSwitch && !switchOn ? `${totalV.toFixed(1)} V (OFF)` : `${totalV.toFixed(1)} V`,
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-9} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={9} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-9} y1={-13} x2={-9} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+            <line x1={-3} y1={-7} x2={-3} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+            {count > 1 && (
+              <>
+                <line x1={3} y1={-13} x2={3} y2={13} stroke={SYM_RED} strokeWidth={1.4} />
+                <line x1={9} y1={-7} x2={9} y2={7} stroke={SYM_RED} strokeWidth={2.4} />
+              </>
+            )}
+            <text x={-16} y={-5} textAnchor="middle" fontSize={7.5} fontWeight={700} fill={SYM_RED} fontFamily="Inter, sans-serif">
+              +
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/dc-motor.svg': {
+      return {
+        bounds: { minX: -34, minY: -20, maxX: 34, maxY: 20 },
+        bodyBounds: { minX: -22, minY: -18, maxX: 22, maxY: 18 },
+        pins: { pos: { x: -30, y: 0 }, neg: { x: 30, y: 0 } },
+        element: (
+          <g>
+            {/* Left & Right axial leads */}
+            <line x1={-30} y1={0} x2={-20} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={20} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* Side brush blocks */}
+            <rect
+              x={-20}
+              y={-5.5}
+              width={5}
+              height={11}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.3}
+            />
+            <rect
+              x={15}
+              y={-5.5}
+              width={5}
+              height={11}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.3}
+            />
+            {/* Motor circle + M glyph */}
+            <circle cx={0} cy={0} r={15.5} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.6} />
+            <text
+              x={0}
+              y={5}
+              textAnchor="middle"
+              fontSize={14}
+              fontWeight={600}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              M
+            </text>
+            <text
+              x={-24}
+              y={-4.5}
+              textAnchor="middle"
+              fontSize={6.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              +
+            </text>
+            <text
+              x={24}
+              y={-4.5}
+              textAnchor="middle"
+              fontSize={7.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              -
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/resistor.svg': {
+      const ohms = getDeviceProp(device, part, 'resistance', 1000);
+      return {
+        bounds: { minX: -10, minY: -32, maxX: 10, maxY: 32 },
+        bodyBounds: { minX: -8, minY: -18, maxX: 8, maxY: 18 },
+        pins: { '1': { x: 0, y: 30 }, '2': { x: 0, y: -30 } },
+        valueLabel: formatValueWithUnit(ohms, 'Ω'),
+        element: (
+          <polyline
+            points="0,-30 0,-16 -5.5,-13 5.5,-8 -5.5,-3 5.5,2 -5.5,7 5.5,12 0,15 0,30"
+            fill="none"
+            stroke={SYM_RED}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        ),
+      };
+    }
+
+    case 'art/capacitor.svg': {
+      const uF = getDeviceProp(device, part, 'capacitance', 100e-6);
+      return {
+        bounds: { minX: -14, minY: -32, maxX: 14, maxY: 32 },
+        bodyBounds: { minX: -12, minY: -8, maxX: 12, maxY: 8 },
+        pins: { pos: { x: 0, y: -30 }, neg: { x: 0, y: 30 } },
+        valueLabel: formatValueWithUnit(uF, 'F'),
+        element: (
+          <g>
+            <line x1={0} y1={-30} x2={0} y2={-3.5} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={0} y1={4.5} x2={0} y2={30} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* Straight anode plate */}
+            <line x1={-11} y1={-3.5} x2={11} y2={-3.5} stroke={SYM_RED} strokeWidth={1.7} />
+            {/* Curved polarized cathode plate */}
+            <path
+              d="M -11 6.5 Q 0 1 11 6.5"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.7}
+              strokeLinecap="round"
+            />
+            <text
+              x={-8}
+              y={-8}
+              textAnchor="middle"
+              fontSize={7.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              +
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/diode.svg': {
+      return {
+        bounds: { minX: -32, minY: -14, maxX: 32, maxY: 14 },
+        bodyBounds: { minX: -12, minY: -12, maxX: 12, maxY: 12 },
+        pins: { anode: { x: -30, y: 0 }, cathode: { x: 30, y: 0 } },
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-9} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={9} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <polygon
+              points="-9,-9 -9,9 9,0"
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+            />
+            <line x1={9} y1={-9} x2={9} y2={9} stroke={SYM_RED} strokeWidth={1.8} />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/led.svg': {
+      const colorName = getDeviceProp(device, part, 'color', 'Red');
+      return {
+        bounds: { minX: -32, minY: -22, maxX: 32, maxY: 14 },
+        bodyBounds: { minX: -12, minY: -16, maxX: 14, maxY: 12 },
+        pins: { anode: { x: -30, y: 0 }, cathode: { x: 30, y: 0 } },
+        valueLabel: colorName,
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-9} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={9} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <polygon
+              points="-9,-9 -9,9 9,0"
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+            />
+            <line x1={9} y1={-9} x2={9} y2={9} stroke={SYM_RED} strokeWidth={1.8} />
+            {/* Photon emission arrows */}
+            <path
+              d="M 1,-11 L 7,-17 M 4,-17 L 7,-17 L 7,-14"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 7,-9 L 13,-15 M 10,-15 L 13,-15 L 13,-12"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/led-rgb.svg': {
+      return {
+        bounds: { minX: -32, minY: -28, maxX: 32, maxY: 28 },
+        bodyBounds: { minX: -18, minY: -26, maxX: 20, maxY: 26 },
+        pins: {
+          r: { x: -30, y: -20 },
+          b: { x: -30, y: 0 },
+          g: { x: -30, y: 20 },
+          k: { x: 30, y: 0 },
+        },
+        valueLabel: 'RGB',
+        element: (
+          <g>
+            {([-20, 0, 20] as const).map((y, idx) => (
+              <g key={idx}>
+                <line x1={-30} y1={y} x2={-8} y2={y} stroke={SYM_RED} strokeWidth={1.4} />
+                <polygon
+                  points={`-8,${y - 5.5} -8,${y + 5.5} 4,${y}`}
+                  fill="#ffffff"
+                  stroke={SYM_RED}
+                  strokeWidth={1.4}
+                  strokeLinejoin="round"
+                />
+                <line x1={4} y1={y - 5.5} x2={4} y2={y + 5.5} stroke={SYM_RED} strokeWidth={1.5} />
+                <line x1={4} y1={y} x2={16} y2={y} stroke={SYM_RED} strokeWidth={1.4} />
+              </g>
+            ))}
+            {/* Common cathode bus */}
+            <line x1={16} y1={-20} x2={16} y2={20} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={16} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <text x={-22} y={-23} fontSize={6.5} fill={LABEL_MUTED} fontFamily="JetBrains Mono, monospace">R</text>
+            <text x={-22} y={-3} fontSize={6.5} fill={LABEL_MUTED} fontFamily="JetBrains Mono, monospace">B</text>
+            <text x={-22} y={17} fontSize={6.5} fill={LABEL_MUTED} fontFamily="JetBrains Mono, monospace">G</text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/potentiometer.svg': {
+      const rTotal = getDeviceProp(device, part, 'resistance', 10000);
+      return {
+        bounds: { minX: -12, minY: -32, maxX: 32, maxY: 32 },
+        bodyBounds: { minX: -8, minY: -18, maxX: 16, maxY: 18 },
+        pins: { t1: { x: 0, y: -30 }, t3: { x: 0, y: 30 }, wiper: { x: 30, y: 0 } },
+        valueLabel: formatValueWithUnit(rTotal, 'Ω'),
+        element: (
+          <g>
+            <polyline
+              points="0,-30 0,-16 -5.5,-13 5.5,-8 -5.5,-3 5.5,2 -5.5,7 5.5,12 0,15 0,30"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {/* Wiper arrow */}
+            <line x1={30} y1={0} x2={8} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <polygon points="6,0 12,-3.5 12,3.5" fill={SYM_RED} />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/switch.svg': {
+      const closed = getDeviceProp(device, part, 'closed', false);
+      return {
+        bounds: { minX: -32, minY: -16, maxX: 32, maxY: 10 },
+        bodyBounds: { minX: -16, minY: -14, maxX: 16, maxY: 8 },
+        pins: { '1': { x: -30, y: 0 }, '2': { x: 30, y: 0 } },
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-13} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={13} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line
+              x1={-11}
+              y1={0}
+              x2={closed ? 11 : 9}
+              y2={closed ? 0 : -11}
+              stroke={SYM_RED}
+              strokeWidth={1.7}
+              strokeLinecap="round"
+            />
+            <circle cx={-12} cy={0} r={2.3} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.4} />
+            <circle cx={12} cy={0} r={2.3} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.4} />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/push-button.svg': {
+      const pressed = getDeviceProp(device, part, 'pressed', false);
+      return {
+        bounds: { minX: -32, minY: -18, maxX: 32, maxY: 16 },
+        bodyBounds: { minX: -20, minY: -16, maxX: 20, maxY: 14 },
+        pins: {
+          '1a': { x: -30, y: -10 },
+          '1b': { x: -30, y: 10 },
+          '2a': { x: 30, y: -10 },
+          '2b': { x: 30, y: 10 },
+        },
+        element: (
+          <g>
+            {/* Left pair bridged */}
+            <line x1={-30} y1={-10} x2={-14} y2={-10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-30} y1={10} x2={-14} y2={10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-14} y1={-10} x2={-14} y2={10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-14} y1={0} x2={-10} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* Right pair bridged */}
+            <line x1={30} y1={-10} x2={14} y2={-10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={30} y1={10} x2={14} y2={10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={14} y1={-10} x2={14} y2={10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={10} y1={0} x2={14} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            {/* NO contact bridge + plunger */}
+            <line
+              x1={-10}
+              y1={pressed ? 0 : -7}
+              x2={10}
+              y2={pressed ? 0 : -7}
+              stroke={SYM_RED}
+              strokeWidth={1.7}
+              strokeLinecap="round"
+            />
+            <line
+              x1={0}
+              y1={pressed ? 0 : -7}
+              x2={0}
+              y2={pressed ? -7 : -14}
+              stroke={SYM_RED}
+              strokeWidth={1.4}
+            />
+            <circle cx={-10} cy={0} r={2} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.3} />
+            <circle cx={10} cy={0} r={2} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.3} />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/npn-transistor.svg': {
+      return {
+        bounds: { minX: -32, minY: -32, maxX: 24, maxY: 32 },
+        bodyBounds: { minX: -18, minY: -18, maxX: 16, maxY: 18 },
+        pins: { b: { x: -30, y: 0 }, c: { x: 20, y: -30 }, e: { x: 20, y: 30 } },
+        valueLabel: 'NPN',
+        element: (
+          <g>
+            <circle cx={-1} cy={0} r={16} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.4} />
+            {/* Base */}
+            <line x1={-30} y1={0} x2={-7} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-7} y1={-10} x2={-7} y2={10} stroke={SYM_RED} strokeWidth={2.2} />
+            {/* Collector */}
+            <polyline
+              points="-7,-5 8,-14 20,-14 20,-30"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+            />
+            {/* Emitter with outward arrow */}
+            <polyline
+              points="-7,5 8,14 20,14 20,30"
+              fill="none"
+              stroke={SYM_RED}
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+            />
+            <polygon points="8,14 1,13 4,8" fill={SYM_RED} />
+          </g>
+        ),
+      };
+    }
+
+    case 'art/multimeter.svg': {
+      const mode = getDeviceProp(device, part, 'mode', 'V');
+      return {
+        bounds: { minX: -34, minY: -20, maxX: 34, maxY: 20 },
+        bodyBounds: { minX: -20, minY: -18, maxX: 20, maxY: 18 },
+        pins: { pos: { x: -30, y: 0 }, com: { x: 30, y: 0 } },
+        element: (
+          <g>
+            <line x1={-30} y1={0} x2={-16} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={16} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+            <circle cx={0} cy={0} r={16} fill="#ffffff" stroke={SYM_RED} strokeWidth={1.6} />
+            <text
+              x={0}
+              y={5}
+              textAnchor="middle"
+              fontSize={13.5}
+              fontWeight={600}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              {mode}
+            </text>
+            <text
+              x={-23}
+              y={-4.5}
+              textAnchor="middle"
+              fontSize={6.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              +
+            </text>
+            <text
+              x={23}
+              y={-4.5}
+              textAnchor="middle"
+              fontSize={7.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              -
+            </text>
+          </g>
+        ),
+      };
+    }
+
+    default: {
+      // Standard IC / custom block schematic symbol with evenly spaced 10px-grid pin stubs
+      const halfLeft = Math.ceil(device.pins.length / 2);
+      const rows = Math.max(1, halfLeft);
+      const boxH = Math.max(36, rows * 20);
+      const halfH = boxH / 2;
+      const boxW = 56;
+      const halfW = boxW / 2;
+      const pinsMap: Record<string, Point> = {};
+
+      return {
+        bounds: {
+          minX: -halfW - 14,
+          minY: -halfH - 4,
+          maxX: halfW + 14,
+          maxY: halfH + 4,
+        },
+        bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
+        pins: (() => {
+          device.pins.forEach((pin, i) => {
+            const isLeft = i < halfLeft;
+            const rowIdx = isLeft ? i : i - halfLeft;
+            const countSide = isLeft ? halfLeft : Math.max(1, device.pins.length - halfLeft);
+            const y = Math.round(((rowIdx - (countSide - 1) / 2) * 20) / 10) * 10;
+            pinsMap[pin.id] = { x: isLeft ? -halfW - 12 : halfW + 12, y };
+          });
+          // Snap outer pins to multiples of 10
+          for (const k of Object.keys(pinsMap)) {
+            pinsMap[k] = {
+              x: Math.round(pinsMap[k].x / 10) * 10,
+              y: Math.round(pinsMap[k].y / 10) * 10,
+            };
+          }
+          return pinsMap;
+        })(),
+        element: (
+          <g>
+            <rect
+              x={-halfW}
+              y={-halfH}
+              width={boxW}
+              height={boxH}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.5}
+            />
+            {device.pins.map((pin, i) => {
+              const isLeft = i < halfLeft;
+              const p = pinsMap[pin.id];
+              const edgeX = isLeft ? -halfW : halfW;
+              return (
+                <g key={pin.id}>
+                  <line x1={edgeX} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
+                  <text
+                    x={isLeft ? -halfW + 4 : halfW - 4}
+                    y={p.y + 2.5}
+                    textAnchor={isLeft ? 'start' : 'end'}
+                    fontSize={6}
+                    fill={SYM_RED}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {pin.id.slice(0, 6)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        ),
+      };
+    }
+  }
+}

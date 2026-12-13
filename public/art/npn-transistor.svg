@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -26 44 48">
+  <path d="M -8 4.5 L -8 9.5 L -15 14.5 L -15 20" fill="none" stroke="#8f97a0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="0" y1="4.5" x2="0" y2="20" stroke="#8f97a0" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M 8 4.5 L 8 9.5 L 15 14.5 L 15 20" fill="none" stroke="#8f97a0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M -18 -9 A 18 11 0 0 1 18 -9 L 18 5 L -18 5 Z" fill="#262a31"/>
+  <path d="M -17 -9.2 A 17 10.2 0 0 1 17 -9.2 L 17 -5.5 L -17 -5.5 Z" fill="#3a404a"/>
+  <rect x="-17.5" y="-5.5" width="35" height="10.5" fill="#2c3139"/>
+  <rect x="11" y="-5.5" width="6.5" height="10.5" fill="#1b1f25"/>
+  <text x="0" y="-5.8" text-anchor="middle" font-size="5.2" font-weight="600" fill="#b8c0cb" font-family="monospace">2N2222</text>
+  <text x="-8" y="3.4" text-anchor="middle" font-size="4.2" font-weight="600" fill="#7e8794" font-family="monospace">E</text>
+  <text x="0" y="3.4" text-anchor="middle" font-size="4.2" font-weight="600" fill="#7e8794" font-family="monospace">B</text>
+  <text x="8" y="3.4" text-anchor="middle" font-size="4.2" font-weight="600" fill="#7e8794" font-family="monospace">C</text>
+</svg>

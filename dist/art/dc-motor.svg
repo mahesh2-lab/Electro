@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -24 76 50">
+  <defs>
+    <linearGradient id="mot-c" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d0d6dd"/>
+      <stop offset="22%" stop-color="#ebeff3"/>
+      <stop offset="58%" stop-color="#bfc6cf"/>
+      <stop offset="100%" stop-color="#8d96a1"/>
+    </linearGradient>
+    <linearGradient id="mot-s" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e5e9ee"/>
+      <stop offset="50%" stop-color="#c5ccd4"/>
+      <stop offset="100%" stop-color="#87909b"/>
+    </linearGradient>
+  </defs>
+  <line x1="-30" y1="-10" x2="-20" y2="-10" stroke="#af1c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="-30" y1="10" x2="-20" y2="10" stroke="#2f3338" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="-21" y="-17" width="8" height="34" rx="2.5" fill="#363b42"/>
+  <rect x="-22.4" y="-11.8" width="3.6" height="3.6" rx="0.6" fill="#c49448"/>
+  <rect x="-22.4" y="8.2" width="3.6" height="3.6" rx="0.6" fill="#c49448"/>
+  <rect x="-14" y="-20" width="38" height="40" rx="4.5" fill="url(#mot-c)" stroke="#a0a8b2" stroke-width="0.65"/>
+  <line x1="-8" y1="-19.5" x2="-8" y2="19.5" stroke="#9ca4ae" stroke-width="0.75"/>
+  <line x1="18" y1="-19.5" x2="18" y2="19.5" stroke="#9ca4ae" stroke-width="0.75"/>
+  <rect x="24" y="-10" width="5.5" height="20" rx="1.5" fill="#9ca4ae"/>
+  <rect x="29.5" y="-5.5" width="2.5" height="11" rx="0.8" fill="#c49448"/>
+  <rect x="32" y="-3" width="10" height="6" rx="1.2" fill="url(#mot-s)"/>
+  <g transform="translate(5, -2)">
+    <circle r="9.5" fill="#252930" stroke="#98a0aa" stroke-width="0.8"/>
+    <line x1="-6.5" y1="0" x2="6.5" y2="0" stroke="#7f8791" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#7f8791" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="0" cy="-4.6" r="1.3" fill="#e2e8f0"/>
+    <circle r="2.4" fill="#cfd5dd"/>
+  </g>
+  <rect x="-5.5" y="10.2" width="21" height="6.6" rx="1.2" fill="#3c4148"/>
+  <text x="5" y="15" text-anchor="middle" font-size="4.2" font-weight="700" fill="#dce3eb" font-family="monospace">DC 12V</text>
+</svg>

@@ -1,0 +1,405 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Copy, RotateCw, Trash2, X } from "lucide-react";
+import { buildPartLabels } from "../simulation/netlist";
+import { useCircuitStore } from "../store/useCircuitStore";
+import { DeviceProperty, PlacedPart } from "../types/circuit";
+import {
+  formatEditableSi,
+  formatValueWithUnit,
+  parseValueWithUnit,
+} from "../utils/units";
+
+interface NumericPropertyFieldProps {
+  part: PlacedPart;
+  schema: DeviceProperty;
+  onCommit: (value: number, recordHistory: boolean) => void;
+}
+
+const NumericPropertyField: React.FC<NumericPropertyFieldProps> = ({
+  part,
+  schema,
+  onCommit,
+}) => {
+  const currentNum = Number(part.properties[schema.id] ?? schema.default);
+  const [draft, setDraft] = useState<string>(() =>
+    formatEditableSi(currentNum, schema.unit ?? ""),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const historyRecordedRef = useRef(false);
+
+  // Sync draft when part selection or external value (e.g. knob drag / undo) changes
+  useEffect(() => {
+    if (!focused) {
+      setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
+      setError(null);
+    }
+  }, [part.id, currentNum, focused, schema.unit]);
+
+  const handleTextChange = (raw: string) => {
+    setDraft(raw);
+    const parsed = parseValueWithUnit(raw, {
+      min: schema.min,
+      max: schema.max,
+      unit: schema.unit,
+      label: schema.label,
+    });
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    setError(null);
+    onCommit(parsed.value, !historyRecordedRef.current);
+    historyRecordedRef.current = true;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
+      setError(null);
+      (e.target as HTMLInputElement).blur();
+    } else if (e.key === "Enter" && !error) {
+      (e.target as HTMLInputElement).blur();
+    }
+  };
+
+  const showSlider =
+    schema.min !== undefined &&
+    schema.max !== undefined &&
+    schema.max - schema.min <= 1000;
+  const sliderStep =
+    schema.step ??
+    (schema.max !== undefined && schema.min !== undefined
+      ? Number(((schema.max - schema.min) / 100).toPrecision(2))
+      : 1);
+
+  return (
+    <div className="cb-prop-field">
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <label
+          className="cb-prop-label"
+          htmlFor={`prop-${part.id}-${schema.id}`}
+        >
+          {schema.label}
+        </label>
+        <span
+          style={{
+            fontSize: 11,
+            fontFamily: "var(--font-mono)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          {formatValueWithUnit(currentNum, schema.unit ?? "")}
+        </span>
+      </div>
+
+      {showSlider && (
+        <input
+          type="range"
+          min={schema.min}
+          max={schema.max}
+          step={sliderStep}
+          value={currentNum}
+          aria-label={`${schema.label} slider`}
+          onPointerDown={() => {
+            historyRecordedRef.current = false;
+          }}
+          onChange={(e) => {
+            onCommit(Number(e.target.value), !historyRecordedRef.current);
+            historyRecordedRef.current = true;
+          }}
+        />
+      )}
+
+      <div className="cb-prop-input-wrap">
+        <input
+          id={`prop-${part.id}-${schema.id}`}
+          type="text"
+          className={`cb-prop-input ${error ? "invalid" : ""}`}
+          style={{ flex: 1, fontFamily: "var(--font-mono)" }}
+          value={draft}
+          onFocus={() => {
+            setFocused(true);
+            historyRecordedRef.current = false;
+          }}
+          onBlur={() => {
+            setFocused(false);
+            historyRecordedRef.current = false;
+            // Keep error visible if user left invalid value, or format clean if valid
+            if (!error) {
+              setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
+            }
+          }}
+          onChange={(e) => handleTextChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="e.g. 1k, 100u, 4.7M"
+          aria-invalid={Boolean(error)}
+        />
+        {schema.unit && (
+          <span className="cb-prop-unit-badge">{schema.unit}</span>
+        )}
+      </div>
+
+      {error && (
+        <div className="cb-prop-error" role="alert">
+          {error}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const PropertyInspector: React.FC = () => {
+  const selectedIds = useCircuitStore((s) => s.selectedPartIds);
+  const parts = useCircuitStore((s) => s.parts);
+  const deviceMap = useCircuitStore((s) => s.deviceMap);
+  const updatePartProperty = useCircuitStore((s) => s.updatePartProperty);
+  const renamePart = useCircuitStore((s) => s.renamePart);
+  const rotateSelected = useCircuitStore((s) => s.rotateSelected);
+  const duplicateSelected = useCircuitStore((s) => s.duplicateSelected);
+  const deleteSelected = useCircuitStore((s) => s.deleteSelected);
+  const clearSelection = useCircuitStore((s) => s.clearSelection);
+
+  const partLabels = useMemo(
+    () => buildPartLabels(parts, deviceMap),
+    [parts, deviceMap],
+  );
+  const [nameDraft, setNameDraft] = useState("");
+  const [nameFocused, setNameFocused] = useState(false);
+  const nameHistoryRef = useRef(false);
+
+  const singlePart =
+    selectedIds.length === 1
+      ? parts.find((p) => p.id === selectedIds[0])
+      : null;
+  const singleRefLabel = singlePart
+    ? (partLabels[singlePart.id] ??
+      deviceMap[singlePart.deviceId]?.refPrefix ??
+      "")
+    : "";
+
+  useEffect(() => {
+    if (!nameFocused && singlePart) {
+      setNameDraft(singlePart.name ?? singleRefLabel);
+    }
+  }, [singlePart?.id, singlePart?.name, singleRefLabel, nameFocused]);
+
+  if (selectedIds.length === 0) return null;
+
+  if (selectedIds.length > 1) {
+    return (
+      <div className="cb-inspector" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="cb-inspector-head">
+          <span className="cb-inspector-title">
+            {selectedIds.length} Selected
+          </span>
+          <button
+            type="button"
+            className="cb-tool-btn"
+            onClick={clearSelection}
+            aria-label="Clear selection"
+          >
+            <X size={14} />
+          </button>
+        </div>
+        <div
+          className="cb-inspector-body"
+          style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}
+        >
+          <button
+            type="button"
+            className="cb-file-btn"
+            onClick={() => rotateSelected()}
+            title="Rotate 90° (R)"
+          >
+            <RotateCw size={13} /> Rotate
+          </button>
+          <button
+            type="button"
+            className="cb-file-btn"
+            onClick={duplicateSelected}
+            title="Duplicate (Ctrl+D)"
+          >
+            <Copy size={13} /> Duplicate
+          </button>
+          <button
+            type="button"
+            className="cb-file-btn"
+            style={{ color: "var(--danger)" }}
+            onClick={deleteSelected}
+            title="Delete (Del)"
+          >
+            <Trash2 size={13} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const part = parts.find((p) => p.id === selectedIds[0]);
+  if (!part) return null;
+  const def = deviceMap[part.deviceId];
+  if (!def) return null;
+
+  const refLabel = partLabels[part.id] ?? def.refPrefix;
+
+  return (
+    <div className="cb-inspector" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="cb-inspector-head">
+        <span className="cb-inspector-title">{def.name}</span>
+        <div style={{ display: "flex", gap: 2 }}>
+          <button
+            type="button"
+            className="cb-tool-btn"
+            onClick={() => rotateSelected()}
+            title="Rotate (R)"
+            aria-label="Rotate"
+          >
+            <RotateCw size={13} />
+          </button>
+          <button
+            type="button"
+            className="cb-tool-btn"
+            onClick={duplicateSelected}
+            title="Duplicate (Ctrl+D)"
+            aria-label="Duplicate"
+          >
+            <Copy size={13} />
+          </button>
+          <button
+            type="button"
+            className="cb-tool-btn"
+            style={{ color: "var(--danger)" }}
+            onClick={deleteSelected}
+            title="Delete (Del)"
+            aria-label="Delete"
+          >
+            <Trash2 size={13} />
+          </button>
+        </div>
+      </div>
+
+      <div className="cb-inspector-body">
+        <div className="cb-name-field">
+          <label className="cb-name-badge" htmlFor={`part-name-${part.id}`}>
+            Name
+          </label>
+          <input
+            id={`part-name-${part.id}`}
+            type="text"
+            className="cb-name-input"
+            aria-label="Component name"
+            value={nameDraft}
+            placeholder={refLabel}
+            onFocus={() => {
+              setNameFocused(true);
+              nameHistoryRef.current = false;
+            }}
+            onChange={(e) => {
+              const next = e.target.value;
+              setNameDraft(next);
+              renamePart(part.id, next, !nameHistoryRef.current);
+              nameHistoryRef.current = true;
+            }}
+            onBlur={() => {
+              setNameFocused(false);
+              nameHistoryRef.current = false;
+              if (!nameDraft.trim()) {
+                setNameDraft(refLabel);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === "Escape") {
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+          />
+        </div>
+
+        {def.properties.map((schema) => {
+          if (
+            def.model === "batteryPack" &&
+            schema.id === "switchOn" &&
+            String(part.properties.builtInSwitch ?? "no") !== "yes"
+          ) {
+            return null;
+          }
+          const val = part.properties[schema.id] ?? schema.default;
+
+          if (schema.type === "boolean") {
+            return (
+              <label key={schema.id} className="cb-prop-check">
+                <span>{schema.label}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(val)}
+                  onChange={(e) =>
+                    updatePartProperty(part.id, schema.id, e.target.checked)
+                  }
+                />
+              </label>
+            );
+          }
+
+          if (schema.type === "select" || schema.type === "string") {
+            const fieldId = `prop-${part.id}-${schema.id}`;
+            return (
+              <div key={schema.id} className="cb-prop-field">
+                <label className="cb-prop-label" htmlFor={fieldId}>
+                  {schema.label}
+                </label>
+                {schema.type === "select" && schema.options ? (
+                  <select
+                    id={fieldId}
+                    className="cb-prop-input"
+                    value={String(val ?? "")}
+                    onChange={(e) =>
+                      updatePartProperty(part.id, schema.id, e.target.value)
+                    }
+                  >
+                    {schema.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={fieldId}
+                    type="text"
+                    className="cb-prop-input"
+                    value={String(val ?? "")}
+                    onChange={(e) =>
+                      updatePartProperty(part.id, schema.id, e.target.value)
+                    }
+                  />
+                )}
+              </div>
+            );
+          }
+
+          if (schema.type === "number") {
+            return (
+              <NumericPropertyField
+                key={schema.id}
+                part={part}
+                schema={schema}
+                onCommit={(numVal, recordHistory) =>
+                  updatePartProperty(part.id, schema.id, numVal, recordHistory)
+                }
+              />
+            );
+          }
+
+          return null;
+        })}
+      </div>
+    </div>
+  );
+};
