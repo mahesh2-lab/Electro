@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
 import { Copy, RotateCw, Trash2, X } from "lucide-react";
 import { buildPartLabels } from "../simulation/netlist";
 import { useCircuitStore } from "../store/useCircuitStore";
@@ -21,23 +23,27 @@ const NumericPropertyField: React.FC<NumericPropertyFieldProps> = ({
   onCommit,
 }) => {
   const currentNum = Number(part.properties[schema.id] ?? schema.default);
-  const [draft, setDraft] = useState<string>(() =>
-    formatEditableSi(currentNum, schema.unit ?? ""),
-  );
-  const [error, setError] = useState<string | null>(null);
+  const [editState, setEditState] = useState<{
+    partId: string;
+    num: number;
+    draft: string;
+    error: string | null;
+  } | null>(null);
   const [focused, setFocused] = useState(false);
   const historyRecordedRef = useRef(false);
 
-  // Sync draft when part selection or external value (e.g. knob drag / undo) changes
-  useEffect(() => {
-    if (!focused) {
-      setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
-      setError(null);
-    }
-  }, [part.id, currentNum, focused, schema.unit]);
+  const activeEdit =
+    editState &&
+    editState.partId === part.id &&
+    (focused || editState.num === currentNum)
+      ? editState
+      : null;
+  const draft = activeEdit
+    ? activeEdit.draft
+    : formatEditableSi(currentNum, schema.unit ?? "");
+  const error = activeEdit ? activeEdit.error : null;
 
   const handleTextChange = (raw: string) => {
-    setDraft(raw);
     const parsed = parseValueWithUnit(raw, {
       min: schema.min,
       max: schema.max,
@@ -45,18 +51,27 @@ const NumericPropertyField: React.FC<NumericPropertyFieldProps> = ({
       label: schema.label,
     });
     if (!parsed.ok) {
-      setError(parsed.error);
+      setEditState({
+        partId: part.id,
+        num: currentNum,
+        draft: raw,
+        error: parsed.error,
+      });
       return;
     }
-    setError(null);
+    setEditState({
+      partId: part.id,
+      num: parsed.value,
+      draft: raw,
+      error: null,
+    });
     onCommit(parsed.value, !historyRecordedRef.current);
     historyRecordedRef.current = true;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
-      setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
-      setError(null);
+      setEditState(null);
       (e.target as HTMLInputElement).blur();
     } else if (e.key === "Enter" && !error) {
       (e.target as HTMLInputElement).blur();
@@ -127,13 +142,23 @@ const NumericPropertyField: React.FC<NumericPropertyFieldProps> = ({
           onFocus={() => {
             setFocused(true);
             historyRecordedRef.current = false;
+            setEditState((prev) =>
+              prev && prev.partId === part.id && prev.error
+                ? prev
+                : {
+                    partId: part.id,
+                    num: currentNum,
+                    draft: formatEditableSi(currentNum, schema.unit ?? ""),
+                    error: null,
+                  },
+            );
           }}
           onBlur={() => {
             setFocused(false);
             historyRecordedRef.current = false;
             // Keep error visible if user left invalid value, or format clean if valid
             if (!error) {
-              setDraft(formatEditableSi(currentNum, schema.unit ?? ""));
+              setEditState(null);
             }
           }}
           onChange={(e) => handleTextChange(e.target.value)}
@@ -165,30 +190,17 @@ export const PropertyInspector: React.FC = () => {
   const duplicateSelected = useCircuitStore((s) => s.duplicateSelected);
   const deleteSelected = useCircuitStore((s) => s.deleteSelected);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
+  const isSimulating = useCircuitStore((s) => s.isSimulating);
 
   const partLabels = useMemo(
     () => buildPartLabels(parts, deviceMap),
     [parts, deviceMap],
   );
-  const [nameDraft, setNameDraft] = useState("");
-  const [nameFocused, setNameFocused] = useState(false);
+  const [nameEdit, setNameEdit] = useState<{
+    partId: string;
+    draft: string;
+  } | null>(null);
   const nameHistoryRef = useRef(false);
-
-  const singlePart =
-    selectedIds.length === 1
-      ? parts.find((p) => p.id === selectedIds[0])
-      : null;
-  const singleRefLabel = singlePart
-    ? (partLabels[singlePart.id] ??
-      deviceMap[singlePart.deviceId]?.refPrefix ??
-      "")
-    : "";
-
-  useEffect(() => {
-    if (!nameFocused && singlePart) {
-      setNameDraft(singlePart.name ?? singleRefLabel);
-    }
-  }, [singlePart?.id, singlePart?.name, singleRefLabel, nameFocused]);
 
   if (selectedIds.length === 0) return null;
 
@@ -215,6 +227,7 @@ export const PropertyInspector: React.FC = () => {
           <button
             type="button"
             className="cb-file-btn"
+            disabled={isSimulating}
             onClick={() => rotateSelected()}
             title="Rotate 90° (R)"
           >
@@ -223,6 +236,7 @@ export const PropertyInspector: React.FC = () => {
           <button
             type="button"
             className="cb-file-btn"
+            disabled={isSimulating}
             onClick={duplicateSelected}
             title="Duplicate (Ctrl+D)"
           >
@@ -232,6 +246,7 @@ export const PropertyInspector: React.FC = () => {
             type="button"
             className="cb-file-btn"
             style={{ color: "var(--danger)" }}
+            disabled={isSimulating}
             onClick={deleteSelected}
             title="Delete (Del)"
           >
@@ -257,6 +272,7 @@ export const PropertyInspector: React.FC = () => {
           <button
             type="button"
             className="cb-tool-btn"
+            disabled={isSimulating}
             onClick={() => rotateSelected()}
             title="Rotate (R)"
             aria-label="Rotate"
@@ -266,6 +282,7 @@ export const PropertyInspector: React.FC = () => {
           <button
             type="button"
             className="cb-tool-btn"
+            disabled={isSimulating}
             onClick={duplicateSelected}
             title="Duplicate (Ctrl+D)"
             aria-label="Duplicate"
@@ -276,6 +293,7 @@ export const PropertyInspector: React.FC = () => {
             type="button"
             className="cb-tool-btn"
             style={{ color: "var(--danger)" }}
+            disabled={isSimulating}
             onClick={deleteSelected}
             title="Delete (Del)"
             aria-label="Delete"
@@ -295,27 +313,34 @@ export const PropertyInspector: React.FC = () => {
             type="text"
             className="cb-name-input"
             aria-label="Component name"
-            value={nameDraft}
+            value={
+              nameEdit && nameEdit.partId === part.id
+                ? nameEdit.draft
+                : (part.name ?? refLabel)
+            }
             placeholder={refLabel}
             onFocus={() => {
-              setNameFocused(true);
+              setNameEdit({
+                partId: part.id,
+                draft: part.name ?? refLabel,
+              });
               nameHistoryRef.current = false;
             }}
             onChange={(e) => {
               const next = e.target.value;
-              setNameDraft(next);
+              setNameEdit({ partId: part.id, draft: next });
               renamePart(part.id, next, !nameHistoryRef.current);
               nameHistoryRef.current = true;
             }}
             onBlur={() => {
-              setNameFocused(false);
+              setNameEdit(null);
               nameHistoryRef.current = false;
-              if (!nameDraft.trim()) {
-                setNameDraft(refLabel);
-              }
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === "Escape") {
+                if (e.key === "Escape") {
+                  setNameEdit(null);
+                }
                 (e.target as HTMLInputElement).blur();
               }
             }}

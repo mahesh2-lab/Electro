@@ -23,7 +23,7 @@ import {
   getPartWorldBounds,
   snapToGrid,
 } from "../utils/geometry";
-import { getSfxEnabledState, playSfx, setSfxEnabledState } from "../utils/sfx";
+import { playSfx, setSfxEnabledState } from "../utils/sfx";
 import { sanitizePlacedPart } from "../utils/storage";
 
 export const WIRE_COLORS = [
@@ -218,6 +218,7 @@ export interface CircuitStoreState {
   toggleShowNotes: () => void;
   setShortcutsModalOpen: (open: boolean) => void;
   toggleSfx: () => void;
+  syncSfxEnabled: (enabled: boolean) => void;
   setViewport: (
     updater: Partial<ViewportState> | ((prev: ViewportState) => ViewportState),
   ) => void;
@@ -308,7 +309,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   wireStyle: "orthogonal",
   showNotes: true,
   shortcutsModalOpen: false,
-  sfxEnabled: getSfxEnabledState(),
+  sfxEnabled: true,
 
   parts: [],
   wires: [],
@@ -394,12 +395,14 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   setSidebarViewMode: (sidebarViewMode) => set({ sidebarViewMode }),
 
   setWireColor: (wireColor) => {
+    if (get().isSimulating) return;
     set({ wireColor });
     if (get().selectedWireIds.length > 0) {
       get().setSelectedWireColor(wireColor);
     }
   },
   setWireStyle: (wireStyle) => {
+    if (get().isSimulating) return;
     set({ wireStyle });
     if (get().selectedWireIds.length > 0) {
       get().setSelectedWireStyle(wireStyle);
@@ -413,6 +416,10 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       setSfxEnabledState(next);
       return { sfxEnabled: next };
     }),
+  syncSfxEnabled: (enabled) => {
+    setSfxEnabledState(enabled, false);
+    set({ sfxEnabled: enabled });
+  },
 
   setViewport: (updater) =>
     set((s) => ({
@@ -484,9 +491,13 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
 
   setSimulationResult: (simulationResult) => set({ simulationResult }),
 
-  captureHistory: () => set((s) => pushHistory(s)),
+  captureHistory: () => {
+    if (get().isSimulating) return;
+    set((s) => pushHistory(s));
+  },
 
   addPart: (deviceId, x, y) => {
+    if (get().isSimulating) return null;
     const def = get().deviceMap[deviceId];
     if (!def) return null;
     const item: PlacedPart = {
@@ -509,7 +520,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   moveParts: (moves, recordHistory = false) => {
-    if (moves.length === 0) return;
+    if (get().isSimulating || moves.length === 0) return;
     const map = new Map(moves.map((m) => [m.id, m]));
     set((s) => ({
       ...(recordHistory ? pushHistory(s) : {}),
@@ -558,6 +569,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     }),
 
   rotateSelected: (deltaDeg = 90) => {
+    if (get().isSimulating) return;
     const { selectedPartIds } = get();
     if (selectedPartIds.length === 0) return;
     const setIds = new Set(selectedPartIds);
@@ -573,6 +585,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   deleteSelected: () => {
+    if (get().isSimulating) return;
     const { selectedPartIds, selectedWireIds, selectedNoteId } = get();
     if (
       selectedPartIds.length === 0 &&
@@ -623,6 +636,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   pasteClipboard: () => {
+    if (get().isSimulating) return;
     const { clipboard, parts, wires } = get();
     if (!clipboard || clipboard.parts.length === 0) return;
     const res = cloneSelectionWithOffset(
@@ -647,6 +661,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   duplicateSelected: () => {
+    if (get().isSimulating) return;
     const { selectedPartIds, parts, wires } = get();
     if (selectedPartIds.length === 0) return;
     const setIds = new Set(selectedPartIds);
@@ -688,6 +703,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     }),
 
   addWire: (from, to, points) => {
+    if (get().isSimulating) return;
     if (from.partId === to.partId && from.pinId === to.pinId) return;
     const { wireColor, wireStyle } = get();
     const wire: Wire = {
@@ -718,7 +734,8 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       selectedNoteId: null,
     })),
 
-  updateWirePoints: (wireId, points, recordHistory = true) =>
+  updateWirePoints: (wireId, points, recordHistory = true) => {
+    if (get().isSimulating) return;
     set((s) => ({
       ...(recordHistory ? pushHistory(s) : {}),
       wires: s.wires.map((w) =>
@@ -732,9 +749,11 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
             }
           : w,
       ),
-    })),
+    }));
+  },
 
   reconnectWireEnd: (wireId, end, endpoint) => {
+    if (get().isSimulating) return;
     const wire = get().wires.find((w) => w.id === wireId);
     if (!wire) return;
     const other = end === "from" ? wire.to : wire.from;
@@ -756,6 +775,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   setSelectedWireStyle: (style) => {
+    if (get().isSimulating) return;
     const { selectedWireIds } = get();
     if (selectedWireIds.length === 0) return;
     const setIds = new Set(selectedWireIds);
@@ -766,6 +786,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   setSelectedWireColor: (color) => {
+    if (get().isSimulating) return;
     const { selectedWireIds } = get();
     if (selectedWireIds.length === 0) return;
     const setIds = new Set(selectedWireIds);
@@ -776,6 +797,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   addNote: (x, y) => {
+    if (get().isSimulating) return;
     const { viewport } = get();
     const nx = x ?? snapToGrid((280 - viewport.panX) / viewport.zoom);
     const ny = y ?? snapToGrid((160 - viewport.panY) / viewport.zoom);
@@ -806,13 +828,16 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       selectedWireIds: [],
     }),
 
-  updateNote: (id, patch, recordHistory = false) =>
+  updateNote: (id, patch, recordHistory = false) => {
+    if (get().isSimulating) return;
     set((s) => ({
       ...(recordHistory ? pushHistory(s) : {}),
       notes: s.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
-    })),
+    }));
+  },
 
   undo: () => {
+    if (get().isSimulating) return;
     const { past } = get();
     if (past.length === 0) return;
     const prev = past[past.length - 1];
@@ -831,6 +856,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   redo: () => {
+    if (get().isSimulating) return;
     const { future } = get();
     if (future.length === 0) return;
     const next = future[0];

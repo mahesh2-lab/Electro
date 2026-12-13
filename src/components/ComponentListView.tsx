@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useMemo } from 'react';
 import { buildPartLabels } from '../simulation/netlist';
 import { useCircuitStore } from '../store/useCircuitStore';

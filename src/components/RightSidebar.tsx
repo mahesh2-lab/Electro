@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useMemo } from "react";
 import {
   ChevronLeft,
@@ -46,6 +48,7 @@ export const RightSidebar: React.FC = () => {
   const setViewMode = useCircuitStore((s) => s.setSidebarViewMode);
   const addPart = useCircuitStore((s) => s.addPart);
   const viewport = useCircuitStore((s) => s.viewport);
+  const isSimulating = useCircuitStore((s) => s.isSimulating);
 
   const categories = useMemo(
     () => Array.from(new Set(devices.map((d) => d.category))),
@@ -53,6 +56,7 @@ export const RightSidebar: React.FC = () => {
   );
 
   const quickPlace = (deviceId: string) => {
+    if (isSimulating) return;
     const cx = (400 - viewport.panX) / viewport.zoom;
     const cy = (300 - viewport.panY) / viewport.zoom;
     addPart(deviceId, cx, cy);
@@ -83,6 +87,10 @@ export const RightSidebar: React.FC = () => {
   }, [devices, categories, category, search]);
 
   const handleDragStart = (e: React.DragEvent, deviceId: string) => {
+    if (isSimulating) {
+      e.preventDefault();
+      return;
+    }
     e.dataTransfer.setData("application/x-circuitbench-component", deviceId);
     e.dataTransfer.setData("text/plain", deviceId);
     e.dataTransfer.effectAllowed = "copy";
@@ -229,10 +237,19 @@ export const RightSidebar: React.FC = () => {
                           key={dev.id}
                           className="cb-comp-card"
                           data-device-id={dev.id}
-                          draggable
+                          draggable={!isSimulating}
                           onDragStart={(e) => handleDragStart(e, dev.id)}
                           onDoubleClick={() => quickPlace(dev.id)}
-                          title={`${dev.name} — Drag onto canvas or double-click to place`}
+                          style={
+                            isSimulating
+                              ? { opacity: 0.65, cursor: "not-allowed" }
+                              : undefined
+                          }
+                          title={
+                            isSimulating
+                              ? "Stop simulation to place components"
+                              : `${dev.name} — Drag onto canvas or double-click to place`
+                          }
                         >
                           <div className="cb-comp-thumb">
                             <DeviceThumb device={dev} />
@@ -248,10 +265,19 @@ export const RightSidebar: React.FC = () => {
                           key={dev.id}
                           className="cb-comp-list-item"
                           data-device-id={dev.id}
-                          draggable
+                          draggable={!isSimulating}
                           onDragStart={(e) => handleDragStart(e, dev.id)}
                           onDoubleClick={() => quickPlace(dev.id)}
-                          title={`${dev.name} (${dev.pins.length} pins)`}
+                          style={
+                            isSimulating
+                              ? { opacity: 0.65, cursor: "not-allowed" }
+                              : undefined
+                          }
+                          title={
+                            isSimulating
+                              ? "Stop simulation to place components"
+                              : `${dev.name} (${dev.pins.length} pins)`
+                          }
                         >
                           <div className="cb-comp-list-thumb">
                             <DeviceThumb device={dev} />

@@ -1,11 +1,3 @@
-import knobUrl from '../../audiofx/knob.wav';
-import multimeterUrl from '../../audiofx/multimeter.wav';
-import psSwitchOnUrl from '../../audiofx/pa_switch_on.wav';
-import psSwitchOffUrl from '../../audiofx/ps_switch_off.wav';
-import pushButtonUrl from '../../audiofx/push_button.wav';
-import slideSwitchOffUrl from '../../audiofx/slide_switcch_off.wav';
-import slideSwitchOnUrl from '../../audiofx/slide_switch_on.wav';
-
 export type SfxId =
   | 'knob'
   | 'multimeter'
@@ -42,13 +34,13 @@ type FoleySampleKey = 'paperStick' | 'paperPeel' | 'paperBrush';
 type BaseSampleKey = FileSampleKey | FoleySampleKey;
 
 const SAMPLE_URLS: Record<FileSampleKey, string> = {
-  knob: knobUrl,
-  multimeter: multimeterUrl,
-  psOn: psSwitchOnUrl,
-  psOff: psSwitchOffUrl,
-  push: pushButtonUrl,
-  slideOn: slideSwitchOnUrl,
-  slideOff: slideSwitchOffUrl,
+  knob: '/audiofx/knob.wav',
+  multimeter: '/audiofx/multimeter.wav',
+  psOn: '/audiofx/pa_switch_on.wav',
+  psOff: '/audiofx/ps_switch_off.wav',
+  push: '/audiofx/push_button.wav',
+  slideOn: '/audiofx/slide_switch_on.wav',
+  slideOff: '/audiofx/slide_switcch_off.wav',
 };
 
 interface SfxRecipe {
@@ -66,160 +58,185 @@ interface SfxRecipe {
 const SFX_RECIPES: Record<SfxId, SfxRecipe> = {
   knob: {
     sample: 'knob',
-    gain: 0.3,
-    rate: 1.0,
+    gain: 0.22,
+    rate: 0.94,
     jitter: 0.03,
     cooldownMs: 28,
+    filterType: 'lowpass',
+    filterFreq: 2500,
+    filterQ: 0.6,
   },
   multimeter: {
     sample: 'multimeter',
-    gain: 0.52,
-    rate: 1.0,
+    gain: 0.34,
+    rate: 0.96,
     cooldownMs: 45,
+    filterType: 'lowpass',
+    filterFreq: 2600,
+    filterQ: 0.6,
   },
   psSwitchOn: {
     sample: 'psOn',
-    gain: 0.5,
-    rate: 1.0,
+    gain: 0.34,
+    rate: 0.96,
     cooldownMs: 60,
+    filterType: 'lowpass',
+    filterFreq: 2400,
+    filterQ: 0.6,
   },
   psSwitchOff: {
     sample: 'psOff',
-    gain: 0.48,
-    rate: 1.0,
+    gain: 0.32,
+    rate: 0.95,
     cooldownMs: 60,
+    filterType: 'lowpass',
+    filterFreq: 2200,
+    filterQ: 0.6,
   },
   pushButton: {
     sample: 'push',
-    gain: 0.48,
-    rate: 1.0,
+    gain: 0.32,
+    rate: 0.96,
     cooldownMs: 40,
+    filterType: 'lowpass',
+    filterFreq: 2500,
+    filterQ: 0.6,
   },
   pushRelease: {
     sample: 'slideOff',
-    gain: 0.22,
-    rate: 1.32,
+    gain: 0.14,
+    rate: 1.12,
     cooldownMs: 35,
     maxDurationSec: 0.036,
-    filterType: 'highpass',
-    filterFreq: 700,
+    filterType: 'bandpass',
+    filterFreq: 1150,
+    filterQ: 0.6,
   },
   slideSwitchOn: {
     sample: 'slideOn',
-    gain: 0.44,
-    rate: 1.0,
+    gain: 0.3,
+    rate: 0.96,
     cooldownMs: 40,
+    filterType: 'lowpass',
+    filterFreq: 2400,
+    filterQ: 0.6,
   },
   slideSwitchOff: {
     sample: 'slideOff',
-    gain: 0.44,
-    rate: 1.0,
+    gain: 0.3,
+    rate: 0.95,
     cooldownMs: 40,
+    filterType: 'lowpass',
+    filterFreq: 2200,
+    filterQ: 0.6,
   },
   // Tactile Wiring & Workspace Editing carved directly from hardware WAV transients
   wireSnap: {
     sample: 'knob',
-    gain: 0.14,
-    rate: 1.55,
+    gain: 0.1,
+    rate: 1.24,
     jitter: 0.02,
     cooldownMs: 45,
     maxDurationSec: 0.022,
-    filterType: 'highpass',
-    filterFreq: 1400,
+    filterType: 'bandpass',
+    filterFreq: 1650,
+    filterQ: 0.65,
   },
   wireLatch: {
     sample: 'slideOn',
-    gain: 0.34,
-    rate: 1.24,
+    gain: 0.24,
+    rate: 1.08,
     jitter: 0.02,
     cooldownMs: 40,
     maxDurationSec: 0.044,
     filterType: 'bandpass',
-    filterFreq: 1900,
+    filterFreq: 1450,
     filterQ: 0.7,
   },
   wireBend: {
     sample: 'knob',
-    gain: 0.22,
-    rate: 0.88,
+    gain: 0.16,
+    rate: 0.84,
     jitter: 0.03,
     cooldownMs: 35,
     maxDurationSec: 0.028,
     filterType: 'lowpass',
-    filterFreq: 2600,
+    filterFreq: 1750,
   },
   partPlace: {
     sample: 'psOff',
-    gain: 0.34,
-    rate: 0.68,
+    gain: 0.26,
+    rate: 0.65,
     jitter: 0.02,
     cooldownMs: 50,
     maxDurationSec: 0.062,
     filterType: 'lowpass',
-    filterFreq: 1150,
-    filterQ: 0.8,
+    filterFreq: 900,
+    filterQ: 0.75,
   },
   partRotate: {
     sample: 'knob',
-    gain: 0.24,
-    rate: 1.18,
+    gain: 0.17,
+    rate: 1.04,
     jitter: 0.02,
     cooldownMs: 35,
     maxDurationSec: 0.032,
-  },
-  partDelete: {
-    sample: 'slideOff',
-    gain: 0.22,
-    rate: 0.82,
-    cooldownMs: 45,
-    maxDurationSec: 0.045,
     filterType: 'lowpass',
     filterFreq: 2000,
   },
+  partDelete: {
+    sample: 'slideOff',
+    gain: 0.16,
+    rate: 0.8,
+    cooldownMs: 45,
+    maxDurationSec: 0.045,
+    filterType: 'lowpass',
+    filterFreq: 1500,
+  },
   undo: {
     sample: 'knob',
-    gain: 0.16,
-    rate: 0.9,
+    gain: 0.12,
+    rate: 0.86,
     cooldownMs: 35,
     maxDurationSec: 0.028,
     filterType: 'lowpass',
-    filterFreq: 2400,
+    filterFreq: 1650,
   },
   redo: {
     sample: 'knob',
-    gain: 0.16,
-    rate: 1.1,
+    gain: 0.12,
+    rate: 1.02,
     cooldownMs: 35,
     maxDurationSec: 0.028,
     filterType: 'lowpass',
-    filterFreq: 2800,
+    filterFreq: 1950,
   },
   // Subtle physical sticky note paper & adhesive foley
   noteStick: {
     sample: 'paperStick',
-    gain: 0.14,
-    rate: 1.0,
+    gain: 0.12,
+    rate: 0.96,
     jitter: 0.04,
     cooldownMs: 60,
   },
   notePeel: {
     sample: 'paperPeel',
-    gain: 0.11,
-    rate: 1.0,
+    gain: 0.09,
+    rate: 0.94,
     jitter: 0.04,
     cooldownMs: 85,
   },
   noteDelete: {
     sample: 'paperPeel',
-    gain: 0.14,
-    rate: 1.2,
+    gain: 0.11,
+    rate: 1.1,
     jitter: 0.03,
     cooldownMs: 55,
   },
   noteFlip: {
     sample: 'paperBrush',
-    gain: 0.1,
-    rate: 1.05,
+    gain: 0.08,
+    rate: 0.98,
     jitter: 0.04,
     cooldownMs: 45,
   },
@@ -247,7 +264,7 @@ export function writeStoredSfxEnabled(enabled: boolean): void {
   }
 }
 
-let sfxEnabled = readStoredSfxEnabled();
+let sfxEnabled = true;
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 const decodedBuffers = new Map<BaseSampleKey, AudioBuffer>();
@@ -278,8 +295,21 @@ function ensureAudioContext(): AudioContext | null {
     compressor.release.value = 0.06;
 
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.9;
-    masterGain.connect(compressor);
+    masterGain.gain.value = 0.58;
+
+    const dampShelf = audioCtx.createBiquadFilter();
+    dampShelf.type = 'highshelf';
+    dampShelf.frequency.value = 2100;
+    dampShelf.gain.value = -5.5;
+
+    const dampLowpass = audioCtx.createBiquadFilter();
+    dampLowpass.type = 'lowpass';
+    dampLowpass.frequency.value = 3400;
+    dampLowpass.Q.value = 0.55;
+
+    masterGain.connect(dampShelf);
+    dampShelf.connect(dampLowpass);
+    dampLowpass.connect(compressor);
     compressor.connect(audioCtx.destination);
     return audioCtx;
   } catch {
@@ -464,22 +494,22 @@ function renderCrispPaperBuffer(
 function ensurePaperFoleyBuffers(ctx: AudioContext): void {
   if (decodedBuffers.has('paperPeel')) return;
 
-  // 1) paperPeel: light dry paper peel lifting off (upward brightness sweep 2.2kHz -> 4.3kHz)
+  // 1) paperPeel: damped matte paper peel lifting off (1.75kHz -> 3.1kHz)
   decodedBuffers.set(
     'paperPeel',
-    renderCrispPaperBuffer(ctx, 0.09, 0x51a7c3, 2200, 4300, 1.25, 1650, 7000, 0.9, 0.65),
+    renderCrispPaperBuffer(ctx, 0.088, 0x51a7c3, 1750, 3100, 1.15, 1300, 4400, 0.9, 0.7),
   );
 
-  // 2) paperStick: feather-light matte paper settling flat onto desk (downward settle 3.7kHz -> 1.9kHz)
+  // 2) paperStick: damped feather-light matte paper settling onto desk (2.6kHz -> 1.55kHz)
   decodedBuffers.set(
     'paperStick',
-    renderCrispPaperBuffer(ctx, 0.052, 0x28e9b1, 3700, 1900, 1.1, 1500, 6200, 0.55, 1.15),
+    renderCrispPaperBuffer(ctx, 0.052, 0x28e9b1, 2600, 1550, 1.05, 1150, 4000, 0.55, 1.2),
   );
 
-  // 3) paperBrush: quick light corner page brush on color swap (44ms)
+  // 3) paperBrush: damped corner page brush on color swap (44ms)
   decodedBuffers.set(
     'paperBrush',
-    renderCrispPaperBuffer(ctx, 0.044, 0x7c41d2, 2600, 4600, 1.05, 1850, 7200, 0.8, 0.85),
+    renderCrispPaperBuffer(ctx, 0.044, 0x7c41d2, 2000, 3300, 1.0, 1350, 4400, 0.8, 0.9),
   );
 }
 
@@ -532,9 +562,11 @@ export function warmUpSfx(): void {
   });
 }
 
-export function setSfxEnabledState(enabled: boolean): void {
+export function setSfxEnabledState(enabled: boolean, persist = true): void {
   sfxEnabled = enabled;
-  writeStoredSfxEnabled(enabled);
+  if (persist) {
+    writeStoredSfxEnabled(enabled);
+  }
 }
 
 export function getSfxEnabledState(): boolean {

@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useRef, useState } from 'react';
 import { getDeviceProp, normalizeArtPath } from '../registry/deviceLoader';
 import type {
@@ -1301,13 +1303,18 @@ const PushButtonView: React.FC<{ ctx: DeviceArtContext }> = ({ ctx }) => {
   const plateGradId = `pb-plate-${makeSvgUid(ctx)}`;
   const holdingRef = useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const onActionRef = useRef(ctx.onInteractiveAction);
+
+  useEffect(() => {
+    onActionRef.current = ctx.onInteractiveAction;
+  }, [ctx.onInteractiveAction]);
 
   useEffect(() => {
     return () => {
       cleanupRef.current?.();
       if (holdingRef.current) {
         holdingRef.current = false;
-        ctx.onInteractiveAction?.('setProp', {
+        onActionRef.current?.('setProp', {
           key: 'pressed',
           value: false,
           record: false,
