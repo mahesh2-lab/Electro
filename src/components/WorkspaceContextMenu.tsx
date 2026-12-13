@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -277,12 +279,14 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
         icon={<RotateCw size={14} />}
         label={inCanvasMenu ? 'Rotate Selected' : 'Rotate 90°'}
         shortcut="R"
+        disabled={isSimulating}
         onClick={() => runAndClose(rotateSelected)}
       />
       <MenuItem
         icon={<CopyPlus size={14} />}
         label={inCanvasMenu ? 'Duplicate Selected' : 'Duplicate'}
         shortcut="Ctrl+D"
+        disabled={isSimulating}
         onClick={() => runAndClose(duplicateSelected)}
       />
       <MenuItem
@@ -319,7 +323,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             icon={<ClipboardPaste size={14} />}
             label="Paste"
             shortcut="Ctrl+V"
-            disabled={!clipboard}
+            disabled={isSimulating || !clipboard}
             onClick={() => runAndClose(pasteClipboard)}
           />
           <div className="cb-context-divider" />
@@ -334,6 +338,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             label="Delete"
             shortcut="Del"
             danger
+            disabled={isSimulating}
             onClick={() => runAndClose(deleteSelected)}
           />
         </>
@@ -347,6 +352,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
           <MenuItem
             icon={<GitCommitHorizontal size={14} />}
             label="Add Bend Point Here"
+            disabled={isSimulating}
             onClick={() =>
               runAndClose(() => {
                 const fromPart = parts.find((p) => p.id === activeWire.from.partId);
@@ -378,6 +384,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             <MenuItem
               icon={<X size={14} />}
               label="Clear Bend Points"
+              disabled={isSimulating}
               onClick={() => runAndClose(() => updateWirePoints(activeWire.id, [], true))}
             />
           )}
@@ -387,6 +394,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
               <button
                 key={st.id}
                 type="button"
+                disabled={isSimulating}
                 className={`cb-context-pill ${activeWire.style === st.id ? 'active' : ''}`}
                 onClick={() => runAndClose(() => setSelectedWireStyle(st.id))}
               >
@@ -401,6 +409,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
               <button
                 key={color}
                 type="button"
+                disabled={isSimulating}
                 className={`cb-context-swatch ${activeWire.color === color ? 'selected' : ''}`}
                 style={{ background: color }}
                 aria-label={`Wire color ${color}`}
@@ -414,6 +423,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             label="Delete Wire"
             shortcut="Del"
             danger
+            disabled={isSimulating}
             onClick={() => runAndClose(deleteSelected)}
           />
         </>
@@ -428,6 +438,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
               <button
                 key={color}
                 type="button"
+                disabled={isSimulating}
                 className={`cb-context-swatch ${activeNote.color === color ? 'selected' : ''}`}
                 style={{ background: color }}
                 aria-label={`Note color ${color}`}
@@ -449,6 +460,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             label="Delete Note"
             shortcut="Del"
             danger
+            disabled={isSimulating}
             onClick={() => runAndClose(deleteSelected)}
           />
         </>
@@ -475,6 +487,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
                 label="Delete Selected"
                 shortcut="Del"
                 danger
+                disabled={isSimulating}
                 onClick={() => runAndClose(deleteSelected)}
               />
               <div className="cb-context-divider" />
@@ -484,13 +497,14 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             icon={<ClipboardPaste size={14} />}
             label="Paste"
             shortcut="Ctrl+V"
-            disabled={!clipboard}
+            disabled={isSimulating || !clipboard}
             onClick={() => runAndClose(pasteClipboard)}
           />
           <MenuItem
             icon={<StickyNote size={14} />}
             label="Add Note Here"
             shortcut="N"
+            disabled={isSimulating}
             onClick={() => runAndClose(() => addNote(snapToGrid(menu.worldX), snapToGrid(menu.worldY)))}
           />
           <MenuItem
@@ -517,14 +531,14 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             icon={<Undo2 size={14} />}
             label="Undo"
             shortcut="Ctrl+Z"
-            disabled={past.length === 0}
+            disabled={isSimulating || past.length === 0}
             onClick={() => runAndClose(undo)}
           />
           <MenuItem
             icon={<Redo2 size={14} />}
             label="Redo"
             shortcut="Ctrl+Y"
-            disabled={future.length === 0}
+            disabled={isSimulating || future.length === 0}
             onClick={() => runAndClose(redo)}
           />
           <div className="cb-context-divider" />

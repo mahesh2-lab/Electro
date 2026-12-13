@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileCode2,
@@ -152,15 +154,22 @@ export const SchematicView: React.FC = () => {
     };
   }, [scene]);
 
-  const dateStr = useMemo(() => {
-    return new Date().toLocaleString([], {
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      second: '2-digit',
-    });
+  const [dateStr, setDateStr] = useState('');
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDateStr(
+        new Date().toLocaleString([], {
+          year: 'numeric',
+          month: 'numeric',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [projectName, parts.length, wires.length]);
 
   const safeFileSlug =

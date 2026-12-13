@@ -18,8 +18,9 @@
   --danger-hover: #912018;
   --warning: #a16207;
   --font-sans:
-    "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    var(--font-inter), "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.14);
@@ -40,8 +41,7 @@
 }
 
 html,
-body,
-#root {
+body {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -206,6 +206,7 @@ textarea {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-secondary);
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color 0.12s,
@@ -666,6 +667,7 @@ textarea {
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
+  text-decoration: none;
   cursor: pointer;
   box-shadow: -2px 1px 4px rgba(15, 23, 42, 0.05);
   z-index: 22;
@@ -733,6 +735,7 @@ textarea {
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -1890,7 +1893,7 @@ textarea {
   background: #f4f4f5;
   border: 1px solid #e4e4e7;
   color: var(--text-muted);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
   line-height: 1.4;

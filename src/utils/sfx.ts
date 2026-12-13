@@ -1,11 +1,3 @@
-import knobUrl from '../../audiofx/knob.wav';
-import multimeterUrl from '../../audiofx/multimeter.wav';
-import psSwitchOnUrl from '../../audiofx/pa_switch_on.wav';
-import psSwitchOffUrl from '../../audiofx/ps_switch_off.wav';
-import pushButtonUrl from '../../audiofx/push_button.wav';
-import slideSwitchOffUrl from '../../audiofx/slide_switcch_off.wav';
-import slideSwitchOnUrl from '../../audiofx/slide_switch_on.wav';
-
 export type SfxId =
   | 'knob'
   | 'multimeter'
@@ -42,13 +34,13 @@ type FoleySampleKey = 'paperStick' | 'paperPeel' | 'paperBrush';
 type BaseSampleKey = FileSampleKey | FoleySampleKey;
 
 const SAMPLE_URLS: Record<FileSampleKey, string> = {
-  knob: knobUrl,
-  multimeter: multimeterUrl,
-  psOn: psSwitchOnUrl,
-  psOff: psSwitchOffUrl,
-  push: pushButtonUrl,
-  slideOn: slideSwitchOnUrl,
-  slideOff: slideSwitchOffUrl,
+  knob: '/audiofx/knob.wav',
+  multimeter: '/audiofx/multimeter.wav',
+  psOn: '/audiofx/pa_switch_on.wav',
+  psOff: '/audiofx/ps_switch_off.wav',
+  push: '/audiofx/push_button.wav',
+  slideOn: '/audiofx/slide_switch_on.wav',
+  slideOff: '/audiofx/slide_switcch_off.wav',
 };
 
 interface SfxRecipe {
@@ -272,7 +264,7 @@ export function writeStoredSfxEnabled(enabled: boolean): void {
   }
 }
 
-let sfxEnabled = readStoredSfxEnabled();
+let sfxEnabled = true;
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 const decodedBuffers = new Map<BaseSampleKey, AudioBuffer>();
@@ -570,9 +562,11 @@ export function warmUpSfx(): void {
   });
 }
 
-export function setSfxEnabledState(enabled: boolean): void {
+export function setSfxEnabledState(enabled: boolean, persist = true): void {
   sfxEnabled = enabled;
-  writeStoredSfxEnabled(enabled);
+  if (persist) {
+    writeStoredSfxEnabled(enabled);
+  }
 }
 
 export function getSfxEnabledState(): boolean {

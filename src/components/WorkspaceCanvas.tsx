@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
 import { OverloadSpark, renderDeviceArt } from "../art/artRegistry";
 import { useCircuitStore } from "../store/useCircuitStore";
@@ -255,6 +257,8 @@ export const WorkspaceCanvas: React.FC = () => {
   } | null>(null);
   const [contextMenu, setContextMenu] =
     useState<WorkspaceContextMenuState | null>(null);
+  const [contextMenuRect, setContextMenuRect] = useState<DOMRect | null>(null);
+  const [svgOrigin, setSvgOrigin] = useState<Point>({ x: 0, y: 0 });
   const [seatingPartIds, setSeatingPartIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -270,6 +274,48 @@ export const WorkspaceCanvas: React.FC = () => {
   const prevWireEndsRef = useRef<Map<string, { from: string; to: string }> | null>(
     null,
   );
+
+  const adjustZoom = useCallback(
+    (factor: number, centerClient?: Point) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      const cx = centerClient
+        ? centerClient.x - (rect?.left ?? 0)
+        : (rect?.width ?? 800) / 2;
+      const cy = centerClient
+        ? centerClient.y - (rect?.top ?? 0)
+        : (rect?.height ?? 600) / 2;
+      setViewport((prev) => {
+        const nextZoom = Math.min(3, Math.max(0.25, prev.zoom * factor));
+        const scale = nextZoom / prev.zoom;
+        return {
+          zoom: nextZoom,
+          panX: cx - (cx - prev.panX) * scale,
+          panY: cy - (cy - prev.panY) * scale,
+        };
+      });
+    },
+    [setViewport],
+  );
+
+  useEffect(() => {
+    const updateOrigin = () => {
+      const rect = svgRef.current?.getBoundingClientRect();
+      if (rect) {
+        setSvgOrigin({ x: rect.left, y: rect.top });
+      }
+    };
+    updateOrigin();
+    window.addEventListener("resize", updateOrigin);
+    const ro =
+      typeof ResizeObserver !== "undefined" && svgRef.current
+        ? new ResizeObserver(updateOrigin)
+        : null;
+    if (ro && svgRef.current) ro.observe(svgRef.current);
+    return () => {
+      window.removeEventListener("resize", updateOrigin);
+      ro?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -317,7 +363,15 @@ export const WorkspaceCanvas: React.FC = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawingWire, contextMenu, clearSelection, zoomToFit]);
+  }, [
+    drawingWire,
+    dragMode.kind,
+    contextMenu,
+    clearSelection,
+    zoomToFit,
+    adjustZoom,
+    setViewport,
+  ]);
 
   const { pinPositionLookup, pinTargets } = useMemo(() => {
     const map = new Map<string, Point>();
@@ -400,19 +454,20 @@ export const WorkspaceCanvas: React.FC = () => {
     }
 
     if (freshLatches.length === 0) return;
-    setWireLatches((cur) => [...cur, ...freshLatches]);
     const keys = new Set(freshLatches.map((l) => l.key));
-    const t = window.setTimeout(() => {
+    const showTimer = window.setTimeout(() => {
+      setWireLatches((cur) => [...cur, ...freshLatches]);
+    }, 0);
+    const hideTimer = window.setTimeout(() => {
       setWireLatches((cur) => cur.filter((l) => !keys.has(l.key)));
     }, 180);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, [wires, pinPositionLookup]);
 
-  useEffect(() => {
-    if (!isSimulating) {
-      setHoveredWarning(null);
-    }
-  }, [isSimulating]);
+  const activeHoveredWarning = isSimulating ? hoveredWarning : null;
 
   const resolveSnappedPin = (
     pt: Point,
@@ -432,15 +487,6 @@ export const WorkspaceCanvas: React.FC = () => {
     return {
       x: (clientX - rect.left - viewport.panX) / viewport.zoom,
       y: (clientY - rect.top - viewport.panY) / viewport.zoom,
-    };
-  };
-
-  const worldToClient = (pt: Point): Point => {
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 0, y: 0 };
-    return {
-      x: rect.left + pt.x * viewport.zoom + viewport.panX,
-      y: rect.top + pt.y * viewport.zoom + viewport.panY,
     };
   };
 
@@ -471,25 +517,6 @@ export const WorkspaceCanvas: React.FC = () => {
     zoomToFit(rect?.width ?? 1000, rect?.height ?? 700);
   };
 
-  const adjustZoom = (factor: number, centerClient?: Point) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    const cx = centerClient
-      ? centerClient.x - (rect?.left ?? 0)
-      : (rect?.width ?? 800) / 2;
-    const cy = centerClient
-      ? centerClient.y - (rect?.top ?? 0)
-      : (rect?.height ?? 600) / 2;
-    setViewport((prev) => {
-      const nextZoom = Math.min(3, Math.max(0.25, prev.zoom * factor));
-      const scale = nextZoom / prev.zoom;
-      return {
-        zoom: nextZoom,
-        panX: cx - (cx - prev.panX) * scale,
-        panY: cy - (cy - prev.panY) * scale,
-      };
-    });
-  };
-
   const openContextMenu = (
     kind: WorkspaceContextMenuState["kind"],
     e: React.MouseEvent,
@@ -498,6 +525,7 @@ export const WorkspaceCanvas: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     const pt = clientToWorld(e.clientX, e.clientY);
+    setContextMenuRect(containerRef.current?.getBoundingClientRect() ?? null);
     setContextMenu({
       kind,
       clientX: e.clientX,
@@ -518,28 +546,31 @@ export const WorkspaceCanvas: React.FC = () => {
     adjustZoom(factor, { x: e.clientX, y: e.clientY });
   };
 
+  const activeDrawingWire = isSimulating ? null : drawingWire;
+
   const handleSvgMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
     if (contextMenu) setContextMenu(null);
-    if (drawingWire) {
+    if (activeDrawingWire) {
       if (e.button === 0) {
         const pt = clientToWorld(e.clientX, e.clientY);
         const target = resolveSnappedPin(
           pt,
-          drawingWire.from,
-          drawingWire.snappedPin,
+          activeDrawingWire.from,
+          activeDrawingWire.snappedPin,
         );
         if (target) {
           addWire(
-            drawingWire.from,
+            activeDrawingWire.from,
             { partId: target.partId, pinId: target.pinId },
-            drawingWire.bendPoints,
+            activeDrawingWire.bendPoints,
           );
           setDrawingWire(null);
           return;
         }
         const anchor =
-          drawingWire.bendPoints[drawingWire.bendPoints.length - 1] ??
-          drawingWire.startPos;
+          activeDrawingWire.bendPoints[
+            activeDrawingWire.bendPoints.length - 1
+          ] ?? activeDrawingWire.startPos;
         const snapped = snapWireCursorPoint(pt, [anchor]);
         setDrawingWire((prev) =>
           prev ? { ...prev, bendPoints: [...prev.bendPoints, snapped] } : null,
@@ -573,7 +604,7 @@ export const WorkspaceCanvas: React.FC = () => {
   };
 
   const handlePartMouseDown = (e: React.MouseEvent, partId: string) => {
-    if (drawingWire) return;
+    if (activeDrawingWire) return;
     e.stopPropagation();
     if (e.button !== 0) return;
 
@@ -583,6 +614,8 @@ export const WorkspaceCanvas: React.FC = () => {
     } else if (!alreadySelected) {
       selectPart(partId, false);
     }
+
+    if (isSimulating) return;
 
     const activeIds = e.shiftKey
       ? alreadySelected
@@ -613,9 +646,9 @@ export const WorkspaceCanvas: React.FC = () => {
     pos: Point,
   ) => {
     e.stopPropagation();
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isSimulating) return;
 
-    if (!drawingWire) {
+    if (!activeDrawingWire) {
       setDrawingWire({
         from: { partId, pinId },
         startPos: pos,
@@ -628,19 +661,23 @@ export const WorkspaceCanvas: React.FC = () => {
     }
 
     if (
-      drawingWire.from.partId === partId &&
-      drawingWire.from.pinId === pinId
+      activeDrawingWire.from.partId === partId &&
+      activeDrawingWire.from.pinId === pinId
     ) {
       setDrawingWire(null);
       return;
     }
 
-    addWire(drawingWire.from, { partId, pinId }, drawingWire.bendPoints);
+    addWire(
+      activeDrawingWire.from,
+      { partId, pinId },
+      activeDrawingWire.bendPoints,
+    );
     setDrawingWire(null);
   };
 
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (drawingWire) {
+    if (activeDrawingWire) {
       const pt = clientToWorld(e.clientX, e.clientY);
       setDrawingWire((prev) => {
         if (!prev) return null;
@@ -924,6 +961,11 @@ export const WorkspaceCanvas: React.FC = () => {
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (isSimulating) {
+      e.dataTransfer.dropEffect = "none";
+      if (dropPreview) setDropPreview(null);
+      return;
+    }
     e.dataTransfer.dropEffect = "copy";
     const deviceId = e.dataTransfer.getData(
       "application/x-circuitbench-component",
@@ -937,6 +979,7 @@ export const WorkspaceCanvas: React.FC = () => {
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDropPreview(null);
+    if (isSimulating) return;
     const deviceId =
       e.dataTransfer.getData("application/x-circuitbench-component") ||
       e.dataTransfer.getData("text/plain");
@@ -950,8 +993,10 @@ export const WorkspaceCanvas: React.FC = () => {
   const gridOffsetY = ((viewport.panY % gridStep) + gridStep) % gridStep;
 
   const activeSnappedPin =
-    drawingWire?.snappedPin ??
-    (dragMode.kind === "reconnectWireEnd" ? dragMode.snappedPin : null);
+    activeDrawingWire?.snappedPin ??
+    (!isSimulating && dragMode.kind === "reconnectWireEnd"
+      ? dragMode.snappedPin
+      : null);
 
   const prevSnappedPinKeyRef = useRef<string | null>(null);
   const activeSnappedPinKey = activeSnappedPin
@@ -970,16 +1015,19 @@ export const WorkspaceCanvas: React.FC = () => {
 
   const snappedTooltipPin: HoveredPinState | null =
     !hoveredPin && activeSnappedPin
-      ? (() => {
-          const client = worldToClient(activeSnappedPin.pos);
-          return {
-            partId: activeSnappedPin.partId,
-            pinId: activeSnappedPin.pinId,
-            name: activeSnappedPin.name,
-            clientX: client.x,
-            clientY: client.y,
-          };
-        })()
+      ? {
+          partId: activeSnappedPin.partId,
+          pinId: activeSnappedPin.pinId,
+          name: activeSnappedPin.name,
+          clientX:
+            svgOrigin.x +
+            activeSnappedPin.pos.x * viewport.zoom +
+            viewport.panX,
+          clientY:
+            svgOrigin.y +
+            activeSnappedPin.pos.y * viewport.zoom +
+            viewport.panY,
+        }
       : null;
 
   const activeTooltipPin = hoveredPin ?? snappedTooltipPin;
@@ -1008,7 +1056,7 @@ export const WorkspaceCanvas: React.FC = () => {
         ref={svgRef}
         className="cb-canvas-svg"
         style={{
-          cursor: drawingWire
+          cursor: activeDrawingWire
             ? "crosshair"
             : dragMode.kind === "pan"
               ? "grabbing"
@@ -1095,10 +1143,10 @@ export const WorkspaceCanvas: React.FC = () => {
             const rendered = renderDeviceArt(def.art, artContext);
             const isSeating = seatingPartIds.has(part.id);
             const isWarningTarget = Boolean(
-              hoveredWarning?.partIds.includes(part.id),
+              activeHoveredWarning?.partIds.includes(part.id),
             );
             const warningStroke =
-              hoveredWarning?.severity === "error" ? "#b42318" : "#b45309";
+              activeHoveredWarning?.severity === "error" ? "#b42318" : "#b45309";
 
             return (
               <g
@@ -1106,13 +1154,19 @@ export const WorkspaceCanvas: React.FC = () => {
                 data-part-id={part.id}
                 onMouseDown={(e) => handlePartMouseDown(e, part.id)}
                 onContextMenu={(e) => {
-                  if (drawingWire) return;
+                  if (activeDrawingWire) return;
                   if (!selectedPartIds.includes(part.id)) {
                     selectPart(part.id, false);
                   }
                   openContextMenu("part", e, { partId: part.id });
                 }}
-                style={{ cursor: drawingWire ? "crosshair" : "move" }}
+                style={{
+                  cursor: activeDrawingWire
+                    ? "crosshair"
+                    : isSimulating
+                      ? "pointer"
+                      : "move",
+                }}
               >
                 <g transform={transform}>
                   <g className={isSeating ? "cb-part-seat" : undefined}>
@@ -1203,7 +1257,7 @@ export const WorkspaceCanvas: React.FC = () => {
                 data-wire-id={wire.id}
                 opacity={isReconnecting ? 0.25 : 1}
                 onContextMenu={(e) => {
-                  if (drawingWire) return;
+                  if (activeDrawingWire) return;
                   if (!selectedWireIds.includes(wire.id)) {
                     selectWire(wire.id, false);
                   }
@@ -1216,14 +1270,16 @@ export const WorkspaceCanvas: React.FC = () => {
                   fill="none"
                   stroke="transparent"
                   strokeWidth={12}
-                  style={{ cursor: drawingWire ? "crosshair" : "pointer" }}
+                  style={{
+                    cursor: activeDrawingWire ? "crosshair" : "pointer",
+                  }}
                   onMouseDown={(e) => {
-                    if (drawingWire) return;
+                    if (activeDrawingWire) return;
                     e.stopPropagation();
                     if (!selectedWireIds.includes(wire.id) || e.shiftKey) {
                       selectWire(wire.id, e.shiftKey);
                     }
-                    if (e.button === 0 && !e.shiftKey) {
+                    if (!isSimulating && e.button === 0 && !e.shiftKey) {
                       setDragMode({
                         kind: "pendingWireDrag",
                         wireId: wire.id,
@@ -1234,6 +1290,7 @@ export const WorkspaceCanvas: React.FC = () => {
                   }}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
+                    if (isSimulating) return;
                     const pt = clientToWorld(e.clientX, e.clientY);
                     const next = insertBendPointInNearestSegment(
                       pt,
@@ -1286,7 +1343,8 @@ export const WorkspaceCanvas: React.FC = () => {
           })}
 
           {/* Reconnect Wire Endpoint Preview */}
-          {dragMode.kind === "reconnectWireEnd" &&
+          {!isSimulating &&
+            dragMode.kind === "reconnectWireEnd" &&
             (() => {
               const wire = wires.find((w) => w.id === dragMode.wireId);
               if (!wire) return null;
@@ -1314,23 +1372,26 @@ export const WorkspaceCanvas: React.FC = () => {
             })()}
 
           {/* Active Wire Drawing Preview */}
-          {drawingWire &&
+          {activeDrawingWire &&
             (() => {
               const anchor =
-                drawingWire.bendPoints[drawingWire.bendPoints.length - 1] ??
-                drawingWire.startPos;
+                activeDrawingWire.bendPoints[
+                  activeDrawingWire.bendPoints.length - 1
+                ] ?? activeDrawingWire.startPos;
               const axisAlignedX =
-                !drawingWire.snappedPin && drawingWire.cursorPos.x === anchor.x;
+                !activeDrawingWire.snappedPin &&
+                activeDrawingWire.cursorPos.x === anchor.x;
               const axisAlignedY =
-                !drawingWire.snappedPin && drawingWire.cursorPos.y === anchor.y;
+                !activeDrawingWire.snappedPin &&
+                activeDrawingWire.cursorPos.y === anchor.y;
               return (
                 <g style={{ pointerEvents: "none" }}>
                   {(axisAlignedX || axisAlignedY) && (
                     <line
                       x1={anchor.x}
                       y1={anchor.y}
-                      x2={drawingWire.cursorPos.x}
-                      y2={drawingWire.cursorPos.y}
+                      x2={activeDrawingWire.cursorPos.x}
+                      y2={activeDrawingWire.cursorPos.y}
                       stroke="#1e5a8a"
                       strokeWidth={1}
                       strokeDasharray="3 3"
@@ -1340,9 +1401,9 @@ export const WorkspaceCanvas: React.FC = () => {
                   <path
                     d={
                       buildWirePath(
-                        drawingWire.startPos,
-                        drawingWire.cursorPos,
-                        drawingWire.bendPoints,
+                        activeDrawingWire.startPos,
+                        activeDrawingWire.cursorPos,
+                        activeDrawingWire.bendPoints,
                         wireStyle,
                       ).d
                     }
@@ -1353,7 +1414,7 @@ export const WorkspaceCanvas: React.FC = () => {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  {drawingWire.bendPoints.map((bp, i) => (
+                  {activeDrawingWire.bendPoints.map((bp, i) => (
                     <circle
                       key={i}
                       cx={bp.x}
@@ -1362,8 +1423,8 @@ export const WorkspaceCanvas: React.FC = () => {
                       fill={wireColor}
                     />
                   ))}
-                  {drawingWire.snappedPin && (
-                    <PinSnapIndicator pos={drawingWire.snappedPin.pos} />
+                  {activeDrawingWire.snappedPin && (
+                    <PinSnapIndicator pos={activeDrawingWire.snappedPin.pos} />
                   )}
                 </g>
               );
@@ -1379,8 +1440,8 @@ export const WorkspaceCanvas: React.FC = () => {
               const isHovered =
                 hoveredPin?.partId === part.id && hoveredPin?.pinId === pin.id;
               const isWireStart =
-                drawingWire?.from.partId === part.id &&
-                drawingWire?.from.pinId === pin.id;
+                activeDrawingWire?.from.partId === part.id &&
+                activeDrawingWire?.from.pinId === pin.id;
               const isSnappedTarget =
                 activeSnappedPin?.partId === part.id &&
                 activeSnappedPin?.pinId === pin.id;
@@ -1388,7 +1449,8 @@ export const WorkspaceCanvas: React.FC = () => {
 
               const isActivePin = isHovered || isWireStart || isSnappedTarget;
               const isWiring =
-                Boolean(drawingWire) || dragMode.kind === "reconnectWireEnd";
+                Boolean(activeDrawingWire) ||
+                (!isSimulating && dragMode.kind === "reconnectWireEnd");
               const polarity = getPinPolarity(pin);
               const palette = PIN_PALETTE[polarity];
               const pointRadius = isActivePin
@@ -1464,7 +1526,7 @@ export const WorkspaceCanvas: React.FC = () => {
                     r={isDense ? 4.8 : 7}
                     fill="transparent"
                     data-pin-id={`${part.id}:${pin.id}`}
-                    style={{ cursor: "crosshair" }}
+                    style={{ cursor: isSimulating ? "default" : "crosshair" }}
                     onMouseEnter={(e) =>
                       setHoveredPin({
                         partId: part.id,
@@ -1492,7 +1554,8 @@ export const WorkspaceCanvas: React.FC = () => {
           })}
 
           {/* Selected Wire Re-Routing & Reconnection Handles */}
-          {!drawingWire &&
+          {!isSimulating &&
+            !activeDrawingWire &&
             dragMode.kind !== "reconnectWireEnd" &&
             wires.map((wire) => {
               if (!selectedWireIds.includes(wire.id)) return null;
@@ -1712,10 +1775,16 @@ export const WorkspaceCanvas: React.FC = () => {
                     >
                       <div
                         className="cb-note-head"
-                        title="Drag sticky note"
+                        title={
+                          isSimulating
+                            ? "Sticky note (locked during simulation)"
+                            : "Drag sticky note"
+                        }
+                        style={{ cursor: isSimulating ? "default" : undefined }}
                         onMouseDown={(e) => {
                           e.stopPropagation();
                           selectNote(note.id);
+                          if (isSimulating) return;
                           const pt = clientToWorld(e.clientX, e.clientY);
                           setDragMode({
                             kind: "moveNote",
@@ -1731,8 +1800,10 @@ export const WorkspaceCanvas: React.FC = () => {
                         <button
                           type="button"
                           className="cb-note-delete"
+                          disabled={isSimulating}
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (isSimulating) return;
                             selectNote(note.id);
                             deleteSelected();
                           }}
@@ -1746,7 +1817,10 @@ export const WorkspaceCanvas: React.FC = () => {
                         className="cb-note-textarea"
                         placeholder="Write a note..."
                         value={note.text}
-                        onFocus={() => captureHistory()}
+                        readOnly={isSimulating}
+                        onFocus={() => {
+                          if (!isSimulating) captureHistory();
+                        }}
                         onChange={(e) =>
                           updateNote(note.id, { text: e.target.value }, false)
                         }
@@ -1851,7 +1925,7 @@ export const WorkspaceCanvas: React.FC = () => {
 
       <WorkspaceContextMenu
         menu={contextMenu}
-        containerRect={containerRef.current?.getBoundingClientRect() ?? null}
+        containerRect={contextMenuRect}
         onClose={() => setContextMenu(null)}
         onZoomIn={() => adjustZoom(1.15)}
         onZoomOut={() => adjustZoom(1 / 1.15)}

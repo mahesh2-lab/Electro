@@ -314,4 +314,54 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
     useCircuitStore.getState().renamePart(m.id, '   ');
     expect(useCircuitStore.getState().parts[0].name).toBeUndefined();
   });
+
+  it('locks structural canvas edits while simulation is running but keeps live controls and pan/zoom working', () => {
+    const s = useCircuitStore.getState();
+    const ps = s.addPart('power-supply', 100, 100)!;
+    const sw = s.addPart('switch', 260, 100)!;
+    s.addWire({ partId: ps.id, pinId: 'pos' }, { partId: sw.id, pinId: '1' }, []);
+    s.selectPart(sw.id);
+    s.copySelected();
+    s.addNote(400, 200);
+    const noteId = useCircuitStore.getState().notes[0].id;
+    s.selectPart(sw.id);
+
+    useCircuitStore.getState().toggleSimulation();
+    expect(useCircuitStore.getState().isSimulating).toBe(true);
+
+    // Structural edits are blocked
+    expect(useCircuitStore.getState().addPart('resistor', 300, 300)).toBeNull();
+    useCircuitStore.getState().moveParts([{ id: sw.id, x: 500, y: 500 }], true);
+    useCircuitStore.getState().rotateSelected(90);
+    useCircuitStore.getState().duplicateSelected();
+    useCircuitStore.getState().pasteClipboard();
+    useCircuitStore.getState().addWire({ partId: ps.id, pinId: 'neg' }, { partId: sw.id, pinId: '2' }, []);
+    const wireId = useCircuitStore.getState().wires[0].id;
+    useCircuitStore.getState().updateWirePoints(wireId, [{ x: 180, y: 180 }], true);
+    useCircuitStore.getState().reconnectWireEnd(wireId, 'to', { partId: sw.id, pinId: '2' });
+    useCircuitStore.getState().setWireStyle('curved');
+    useCircuitStore.getState().setWireColor('#dc2626');
+    useCircuitStore.getState().addNote(10, 10);
+    useCircuitStore.getState().updateNote(noteId, { text: 'changed' }, true);
+    useCircuitStore.getState().deleteSelected();
+    useCircuitStore.getState().undo();
+    useCircuitStore.getState().redo();
+
+    const duringSim = useCircuitStore.getState();
+    expect(duringSim.parts).toHaveLength(2);
+    expect(duringSim.parts.find((p) => p.id === sw.id)?.x).toBe(260);
+    expect(duringSim.parts.find((p) => p.id === sw.id)?.rotation).toBe(0);
+    expect(duringSim.wires).toHaveLength(1);
+    expect(duringSim.wires[0].points).toEqual([]);
+    expect(duringSim.wires[0].to).toEqual({ partId: sw.id, pinId: '1' });
+    expect(duringSim.wires[0].style).toBe('orthogonal');
+    expect(duringSim.notes).toHaveLength(1);
+    expect(duringSim.notes[0].text).toBe('');
+
+    // Interactive controls & viewport pan/zoom still work
+    useCircuitStore.getState().updatePartProperty(sw.id, 'closed', true);
+    expect(useCircuitStore.getState().parts.find((p) => p.id === sw.id)?.properties.closed).toBe(true);
+    useCircuitStore.getState().setViewport({ panX: 40, zoom: 1.5 });
+    expect(useCircuitStore.getState().viewport).toEqual({ panX: 40, panY: 0, zoom: 1.5 });
+  });
 });

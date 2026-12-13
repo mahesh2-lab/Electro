@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useRef, useEffect } from "react";
 import {
   Cable,
@@ -80,9 +82,12 @@ export const Toolbar: React.FC = () => {
 
   useEffect(() => {
     if (!lastCopiedAt) return;
-    setJustCopied(true);
-    const t = window.setTimeout(() => setJustCopied(false), 1100);
-    return () => window.clearTimeout(t);
+    const showTimer = window.setTimeout(() => setJustCopied(true), 0);
+    const hideTimer = window.setTimeout(() => setJustCopied(false), 1100);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, [lastCopiedAt]);
 
   useEffect(() => {
@@ -127,7 +132,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Paste (Ctrl+V)"
             aria-label="Paste"
-            disabled={!clipboard}
+            disabled={isSimulating || !clipboard}
             onClick={pasteClipboard}
           >
             <ClipboardPaste size={15} strokeWidth={1.75} />
@@ -137,7 +142,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn cb-tool-btn-danger"
             title="Delete (Delete)"
             aria-label="Delete selected"
-            disabled={!hasSelection}
+            disabled={isSimulating || !hasSelection}
             onClick={deleteSelected}
           >
             <Trash2 size={15} strokeWidth={1.75} />
@@ -150,7 +155,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Undo (Ctrl+Z)"
             aria-label="Undo"
-            disabled={past.length === 0}
+            disabled={isSimulating || past.length === 0}
             onClick={undo}
           >
             <Undo2 size={15} strokeWidth={1.75} />
@@ -160,7 +165,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Redo (Ctrl+Y)"
             aria-label="Redo"
-            disabled={future.length === 0}
+            disabled={isSimulating || future.length === 0}
             onClick={redo}
           >
             <Redo2 size={15} strokeWidth={1.75} />
@@ -173,7 +178,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Rotate 90° CCW (Shift+R)"
             aria-label="Rotate counter-clockwise"
-            disabled={!hasPartSelection}
+            disabled={isSimulating || !hasPartSelection}
             onClick={() => rotateSelected(-90)}
           >
             <RotateCcw size={15} strokeWidth={1.75} />
@@ -183,7 +188,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Rotate 90° CW (R)"
             aria-label="Rotate clockwise"
-            disabled={!hasPartSelection}
+            disabled={isSimulating || !hasPartSelection}
             onClick={() => rotateSelected(90)}
           >
             <RotateCw size={15} strokeWidth={1.75} />
@@ -195,6 +200,7 @@ export const Toolbar: React.FC = () => {
             type="button"
             className="cb-tool-btn"
             title="Add Note (N)"
+            disabled={isSimulating}
             onClick={() => addNote()}
           >
             <StickyNote size={15} strokeWidth={1.75} />
@@ -221,7 +227,8 @@ export const Toolbar: React.FC = () => {
             className="cb-color-trigger"
             title="Wire Color"
             aria-label="Wire color"
-            aria-expanded={colorMenuOpen}
+            aria-expanded={!isSimulating && colorMenuOpen}
+            disabled={isSimulating}
             onClick={() => setColorMenuOpen((v) => !v)}
           >
             <Cable size={14} strokeWidth={1.75} />
@@ -232,7 +239,7 @@ export const Toolbar: React.FC = () => {
             <span>Wire</span>
             <ChevronDown size={13} strokeWidth={1.75} />
           </button>
-          {colorMenuOpen && (
+          {!isSimulating && colorMenuOpen && (
             <div className="cb-color-popover">
               {WIRE_COLORS.map((c) => (
                 <button
@@ -267,6 +274,7 @@ export const Toolbar: React.FC = () => {
                 data-wire-style={opt.id}
                 className={`cb-seg-btn ${active ? "active" : ""}`}
                 title={`${opt.label} routing (${opt.shortcut})`}
+                disabled={isSimulating}
                 onClick={() => setWireStyle(opt.id)}
               >
                 {opt.icon}

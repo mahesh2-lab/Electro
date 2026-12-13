@@ -1,27 +1,37 @@
-import React, { useEffect } from "react";
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { OctagonAlert, RefreshCw } from "lucide-react";
-import { TopBar } from "./components/TopBar";
-import { Toolbar } from "./components/Toolbar";
-import { WorkspaceCanvas } from "./components/WorkspaceCanvas";
-import { SchematicView } from "./components/SchematicView";
-import { RightSidebar } from "./components/RightSidebar";
-import { ComponentListView } from "./components/ComponentListView";
-import { AdminPage } from "./components/AdminPage";
-import { ShortcutsModal } from "./components/ShortcutsModal";
-import { useCircuitStore } from "./store/useCircuitStore";
-import { solveCircuit } from "./simulation/mnaSolver";
-import { isEditableTarget } from "./utils/dom";
-import { warmUpSfx } from "./utils/sfx";
+import { TopBar } from "./TopBar";
+import { Toolbar } from "./Toolbar";
+import { ShortcutsModal } from "./ShortcutsModal";
+import { useCircuitStore } from "../store/useCircuitStore";
+import { solveCircuit } from "../simulation/mnaSolver";
+import { ViewMode } from "../types/circuit";
+import { isEditableTarget } from "../utils/dom";
+import { readStoredSfxEnabled, warmUpSfx } from "../utils/sfx";
 import {
   downloadProjectJson,
   formatSavedTime,
   loadFromLocalStorage,
   saveToLocalStorage,
   serializeProject,
-} from "./utils/storage";
+} from "../utils/storage";
 
-export const App: React.FC = () => {
-  const viewMode = useCircuitStore((s) => s.viewMode);
+function pathnameToViewMode(pathname: string): ViewMode {
+  if (pathname === "/schematic") return "schematic";
+  if (pathname === "/components") return "components";
+  if (pathname === "/admin") return "admin";
+  return "circuit";
+}
+
+export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+
   const projectName = useCircuitStore((s) => s.projectName);
   const parts = useCircuitStore((s) => s.parts);
   const wires = useCircuitStore((s) => s.wires);
@@ -32,6 +42,11 @@ export const App: React.FC = () => {
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const loadDevices = useCircuitStore((s) => s.loadDevices);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    useCircuitStore.getState().setViewMode(pathnameToViewMode(pathname));
+  }, [pathname]);
 
   useEffect(() => {
     void loadDevices();
@@ -47,6 +62,7 @@ export const App: React.FC = () => {
   }, [isSimulating, projectName, parts, wires, deviceMap]);
 
   useEffect(() => {
+    useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
     const saved = loadFromLocalStorage();
     if (saved) {
       useCircuitStore.getState().loadProjectData(saved);
@@ -125,17 +141,21 @@ export const App: React.FC = () => {
 
       if (mod && (key === "z" || e.code === "KeyZ")) {
         e.preventDefault();
-        if (e.shiftKey) {
-          state.redo();
-        } else {
-          state.undo();
+        if (!state.isSimulating) {
+          if (e.shiftKey) {
+            state.redo();
+          } else {
+            state.undo();
+          }
         }
         return;
       }
 
       if (mod && (key === "y" || e.code === "KeyY")) {
         e.preventDefault();
-        state.redo();
+        if (!state.isSimulating) {
+          state.redo();
+        }
         return;
       }
 
@@ -147,20 +167,24 @@ export const App: React.FC = () => {
 
       if (mod && (key === "v" || e.code === "KeyV")) {
         e.preventDefault();
-        state.pasteClipboard();
+        if (!state.isSimulating) {
+          state.pasteClipboard();
+        }
         return;
       }
 
       if (mod && (key === "d" || e.code === "KeyD")) {
         if (state.selectedPartIds.length > 0) {
           e.preventDefault();
-          state.duplicateSelected();
+          if (!state.isSimulating) {
+            state.duplicateSelected();
+          }
         }
         return;
       }
 
       const isCanvasView =
-        state.viewMode === "circuit" || state.viewMode === "schematic";
+        pathnameRef.current === "/" || pathnameRef.current === "/schematic";
 
       if (mod && (key === "a" || e.code === "KeyA") && isCanvasView) {
         e.preventDefault();
@@ -171,21 +195,27 @@ export const App: React.FC = () => {
 
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
-        state.deleteSelected();
+        if (!state.isSimulating) {
+          state.deleteSelected();
+        }
         return;
       }
 
       if (!mod && (key === "r" || e.code === "KeyR")) {
         if (state.selectedPartIds.length > 0) {
           e.preventDefault();
-          state.rotateSelected(e.shiftKey ? -90 : 90);
+          if (!state.isSimulating) {
+            state.rotateSelected(e.shiftKey ? -90 : 90);
+          }
         }
         return;
       }
 
       if (!mod && (key === "n" || e.code === "KeyN") && isCanvasView) {
         e.preventDefault();
-        state.addNote();
+        if (!state.isSimulating) {
+          state.addNote();
+        }
         return;
       }
 
@@ -201,9 +231,11 @@ export const App: React.FC = () => {
         (e.key === "1" || e.key === "2" || e.key === "3")
       ) {
         e.preventDefault();
-        const style =
-          e.key === "1" ? "orthogonal" : e.key === "2" ? "straight" : "curved";
-        state.setWireStyle(style);
+        if (!state.isSimulating) {
+          const style =
+            e.key === "1" ? "orthogonal" : e.key === "2" ? "straight" : "curved";
+          state.setWireStyle(style);
+        }
         return;
       }
 
@@ -221,17 +253,19 @@ export const App: React.FC = () => {
           e.key === "ArrowRight")
       ) {
         e.preventDefault();
-        const step = e.shiftKey ? 20 : 10;
-        const dx =
-          e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0;
-        const dy =
-          e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0;
-        const selSet = new Set(state.selectedPartIds);
-        const moves = state.parts
-          .filter((p) => selSet.has(p.id))
-          .map((p) => ({ id: p.id, x: p.x + dx, y: p.y + dy }));
-        if (moves.length > 0) {
-          state.moveParts(moves, true);
+        if (!state.isSimulating) {
+          const step = e.shiftKey ? 20 : 10;
+          const dx =
+            e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0;
+          const dy =
+            e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0;
+          const selSet = new Set(state.selectedPartIds);
+          const moves = state.parts
+            .filter((p) => selSet.has(p.id))
+            .map((p) => ({ id: p.id, x: p.x + dx, y: p.y + dy }));
+          if (moves.length > 0) {
+            state.moveParts(moves, true);
+          }
         }
         return;
       }
@@ -256,7 +290,7 @@ export const App: React.FC = () => {
   return (
     <div className="cb-app">
       <TopBar />
-      {viewMode === "circuit" && <Toolbar />}
+      {pathname === "/" && <Toolbar />}
       {devicesError && (
         <div
           role="alert"
@@ -295,23 +329,8 @@ export const App: React.FC = () => {
           </button>
         </div>
       )}
-      <main className="cb-main">
-        {viewMode === "admin" ? (
-          <AdminPage />
-        ) : viewMode === "components" ? (
-          <ComponentListView />
-        ) : viewMode === "schematic" ? (
-          <SchematicView />
-        ) : (
-          <>
-            <WorkspaceCanvas />
-            <RightSidebar />
-          </>
-        )}
-      </main>
+      <main className="cb-main">{children}</main>
       <ShortcutsModal />
     </div>
   );
 };
-
-export default App;

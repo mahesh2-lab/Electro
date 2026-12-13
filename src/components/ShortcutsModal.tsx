@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect } from "react";
 import { Keyboard, X } from "lucide-react";
 import { useCircuitStore } from "../store/useCircuitStore";

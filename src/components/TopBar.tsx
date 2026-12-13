@@ -1,4 +1,8 @@
+"use client";
+
 import React, { useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Check,
   CircuitBoard,
@@ -24,11 +28,10 @@ import {
 } from "../utils/storage";
 
 export const TopBar: React.FC = () => {
+  const pathname = usePathname();
   const projectName = useCircuitStore((s) => s.projectName);
   const setProjectName = useCircuitStore((s) => s.setProjectName);
   const lastSavedAt = useCircuitStore((s) => s.lastSavedAt);
-  const viewMode = useCircuitStore((s) => s.viewMode);
-  const setViewMode = useCircuitStore((s) => s.setViewMode);
 
   const parts = useCircuitStore((s) => s.parts);
   const wires = useCircuitStore((s) => s.wires);
@@ -49,9 +52,12 @@ export const TopBar: React.FC = () => {
 
   React.useEffect(() => {
     if (!lastManualSaveAt) return;
-    setJustSaved(true);
-    const t = window.setTimeout(() => setJustSaved(false), 1400);
-    return () => window.clearTimeout(t);
+    const showTimer = window.setTimeout(() => setJustSaved(true), 0);
+    const hideTimer = window.setTimeout(() => setJustSaved(false), 1400);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, [lastManualSaveAt]);
 
   const startEdit = () => {
@@ -113,26 +119,31 @@ export const TopBar: React.FC = () => {
 
   const tabs: {
     id: ViewMode;
+    href: string;
     label: string;
     icon: React.ReactNode;
   }[] = [
     {
       id: "circuit",
+      href: "/",
       label: "Circuit",
       icon: <CircuitBoard size={14} strokeWidth={1.75} />,
     },
     {
       id: "schematic",
+      href: "/schematic",
       label: "Schematic",
       icon: <Workflow size={14} strokeWidth={1.75} />,
     },
     {
       id: "components",
+      href: "/components",
       label: "Component List",
       icon: <Layers size={14} strokeWidth={1.75} />,
     },
     {
       id: "admin",
+      href: "/admin",
       label: "Admin",
       icon: <SlidersHorizontal size={14} strokeWidth={1.75} />,
     },
@@ -189,15 +200,15 @@ export const TopBar: React.FC = () => {
 
       <nav className="cb-view-tabs" aria-label="Workspace view">
         {tabs.map((tab) => (
-          <button
+          <Link
             key={tab.id}
-            type="button"
-            className={`cb-view-tab ${viewMode === tab.id ? "active" : ""}`}
-            onClick={() => setViewMode(tab.id)}
+            href={tab.href}
+            className={`cb-view-tab ${pathname === tab.href ? "active" : ""}`}
+            aria-current={pathname === tab.href ? "page" : undefined}
           >
             {tab.icon}
             <span>{tab.label}</span>
-          </button>
+          </Link>
         ))}
       </nav>
 

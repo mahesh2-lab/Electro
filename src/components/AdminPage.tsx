@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -685,7 +687,7 @@ export const AdminPage: React.FC = () => {
             </h3>
             {draft.properties.length === 0 ? (
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                No editable properties defined. Click "Add Property" if this component should be configurable.
+                No editable properties defined. Click &quot;Add Property&quot; if this component should be configurable.
               </div>
             ) : (
               <table className="cb-admin-table">
