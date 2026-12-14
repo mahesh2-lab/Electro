@@ -11,7 +11,6 @@ import {
   WireStyle,
 } from "../types/circuit";
 
-const AUTOSAVE_KEY = "circuitbench:autosave:v1";
 const VALID_WIRE_STYLES = new Set<WireStyle>([
   "orthogonal",
   "straight",
@@ -172,20 +171,83 @@ export function validateProjectJson(raw: unknown): SavedProject | null {
   };
 }
 
-export function saveToLocalStorage(project: SavedProject): void {
+export interface PersistedProject extends SavedProject {
+  id: string;
+}
+
+export async function saveProjectToDb(
+  project: SavedProject,
+  projectId?: string,
+): Promise<string | null> {
   try {
-    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(project));
-  } catch {
-    // Ignore storage quota errors
+    const url = projectId
+      ? `/api/projects/${encodeURIComponent(projectId)}`
+      : "/api/projects";
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(project),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+      console.error(
+        "Failed to save project to database:",
+        body?.error ?? `${res.status} ${res.statusText}`.trim()
+      );
+      return null;
+    }
+    const body: unknown = await res.json().catch(() => null);
+    if (
+      !isPlainObject(body) ||
+      !isPlainObject(body.project) ||
+      typeof body.project.id !== "string"
+    ) {
+      console.error("Project save succeeded without returning a project id.");
+      return null;
+    }
+    return body.project.id;
+  } catch (err) {
+    console.error("Failed to save project to database:", err);
+    return null;
   }
 }
 
-export function loadFromLocalStorage(): SavedProject | null {
+export async function loadProjectFromDb(
+  projectId?: string,
+): Promise<PersistedProject | null> {
   try {
-    const raw = localStorage.getItem(AUTOSAVE_KEY);
-    if (!raw) return null;
-    return validateProjectJson(JSON.parse(raw));
-  } catch {
+    const url = projectId
+      ? `/api/projects?projectId=${encodeURIComponent(projectId)}`
+      : "/api/projects";
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+      console.error(
+        "Failed to load project from database:",
+        body?.error ?? `${res.status} ${res.statusText}`.trim()
+      );
+      return null;
+    }
+    const data: unknown = await res.json();
+    if (!isPlainObject(data) || !("project" in data) || data.project === null) {
+      return null;
+    }
+    if (!isPlainObject(data.project) || typeof data.project.id !== "string") {
+      console.error("Database returned a project without an id.");
+      return null;
+    }
+    const project = validateProjectJson(data.project);
+    if (!project) {
+      console.error("Database returned an invalid project payload.");
+      return null;
+    }
+    return { ...project, id: data.project.id };
+  } catch (err) {
+    console.error("Failed to load project from database:", err);
     return null;
   }
 }

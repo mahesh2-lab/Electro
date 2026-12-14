@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { WorkspaceShell } from "../components/WorkspaceShell";
 import "../styles/index.css";
+import "../styles/tailwind.css";
 
 const inter = localFont({
   src: [
@@ -72,9 +72,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body>
-        <WorkspaceShell>{children}</WorkspaceShell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

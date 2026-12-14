@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { Keyboard, X } from "lucide-react";
 import { useCircuitStore } from "../store/useCircuitStore";
+import { Modal } from "./ui/modal";
 
 interface ShortcutEntry {
   keys: string;
@@ -75,62 +76,47 @@ export const ShortcutsModal: React.FC = () => {
   const open = useCircuitStore((s) => s.shortcutsModalOpen);
   const setOpen = useCircuitStore((s) => s.setShortcutsModalOpen);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, setOpen]);
-
-  if (!open) return null;
+  const closeModal = () => setOpen(false);
 
   return (
-    <div className="cb-modal-backdrop" onClick={() => setOpen(false)}>
-      <div
-        className="cb-modal cb-shortcuts-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cb-shortcuts-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="cb-modal-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Keyboard size={16} style={{ color: "var(--text-secondary)" }} />
-            <h3 id="cb-shortcuts-title" className="cb-modal-title">
-              Keyboard Shortcuts
-            </h3>
-          </div>
-          <button
-            type="button"
-            className="cb-tool-btn"
-            onClick={() => setOpen(false)}
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
+    <Modal
+      open={open}
+      onClose={closeModal}
+      labelledBy="cb-shortcuts-title"
+      className="cb-shortcuts-modal"
+    >
+      <div className="cb-modal-header">
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Keyboard size={16} style={{ color: "var(--text-secondary)" }} />
+          <h3 id="cb-shortcuts-title" className="cb-modal-title">
+            Keyboard Shortcuts
+          </h3>
         </div>
-
-        <div className="cb-modal-body cb-shortcuts-grid">
-          {SHORTCUT_GROUPS.map((group) => (
-            <section key={group.title} className="cb-shortcuts-group">
-              <h4 className="cb-shortcuts-group-title">{group.title}</h4>
-              <div className="cb-shortcuts-list">
-                {group.items.map((item) => (
-                  <div key={item.keys} className="cb-shortcuts-row">
-                    <span className="cb-shortcuts-label">{item.label}</span>
-                    <kbd className="cb-context-kbd">{item.keys}</kbd>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        <button
+          type="button"
+          className="cb-tool-btn"
+          onClick={closeModal}
+          aria-label="Close"
+        >
+          <X size={16} />
+        </button>
       </div>
-    </div>
+
+      <div className="cb-modal-body cb-shortcuts-grid">
+        {SHORTCUT_GROUPS.map((group) => (
+          <section key={group.title} className="cb-shortcuts-group">
+            <h4 className="cb-shortcuts-group-title">{group.title}</h4>
+            <div className="cb-shortcuts-list">
+              {group.items.map((item) => (
+                <div key={item.keys} className="cb-shortcuts-row">
+                  <span className="cb-shortcuts-label">{item.label}</span>
+                  <kbd className="cb-context-kbd">{item.keys}</kbd>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </Modal>
   );
 };

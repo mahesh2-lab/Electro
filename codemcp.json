@@ -1,0 +1,8 @@
+{
+  "id": "circuitbench",
+  "name": "circuitbench",
+  "description": "CircuitBench — Browser-based electronics design and simulation tool",
+  "permission": "both",
+  "approval": false,
+  "contextFile": "CONTEXT.md"
+}

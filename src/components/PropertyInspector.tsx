@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { Copy, RotateCw, Trash2, X } from "lucide-react";
 import { buildPartLabels } from "../simulation/netlist";
 import { useCircuitStore } from "../store/useCircuitStore";
@@ -180,10 +180,36 @@ const NumericPropertyField: React.FC<NumericPropertyFieldProps> = ({
   );
 };
 
-export const PropertyInspector: React.FC = () => {
-  const selectedIds = useCircuitStore((s) => s.selectedPartIds);
-  const parts = useCircuitStore((s) => s.parts);
-  const deviceMap = useCircuitStore((s) => s.deviceMap);
+export const PropertyInspector: React.FC = React.memo(() => {
+  const selectedCount = useCircuitStore((s) => s.selectedPartIds.length);
+  const singleSelectedId = useCircuitStore((s) =>
+    s.selectedPartIds.length === 1 ? s.selectedPartIds[0] : null,
+  );
+  const part = useCircuitStore(
+    useCallback(
+      (s) =>
+        singleSelectedId
+          ? s.parts.find((p) => p.id === singleSelectedId)
+          : undefined,
+      [singleSelectedId],
+    ),
+  );
+  const def = useCircuitStore(
+    useCallback(
+      (s) => (part ? s.deviceMap[part.deviceId] : undefined),
+      [part],
+    ),
+  );
+  const refLabel = useCircuitStore(
+    useCallback(
+      (s) => {
+        if (!singleSelectedId) return "";
+        const labels = buildPartLabels(s.parts, s.deviceMap);
+        return labels[singleSelectedId] ?? "";
+      },
+      [singleSelectedId],
+    ),
+  );
   const updatePartProperty = useCircuitStore((s) => s.updatePartProperty);
   const renamePart = useCircuitStore((s) => s.renamePart);
   const rotateSelected = useCircuitStore((s) => s.rotateSelected);
@@ -192,24 +218,20 @@ export const PropertyInspector: React.FC = () => {
   const clearSelection = useCircuitStore((s) => s.clearSelection);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
 
-  const partLabels = useMemo(
-    () => buildPartLabels(parts, deviceMap),
-    [parts, deviceMap],
-  );
   const [nameEdit, setNameEdit] = useState<{
     partId: string;
     draft: string;
   } | null>(null);
   const nameHistoryRef = useRef(false);
 
-  if (selectedIds.length === 0) return null;
+  if (selectedCount === 0) return null;
 
-  if (selectedIds.length > 1) {
+  if (selectedCount > 1) {
     return (
       <div className="cb-inspector" onMouseDown={(e) => e.stopPropagation()}>
         <div className="cb-inspector-head">
           <span className="cb-inspector-title">
-            {selectedIds.length} Selected
+            {selectedCount} Selected
           </span>
           <button
             type="button"
@@ -257,12 +279,9 @@ export const PropertyInspector: React.FC = () => {
     );
   }
 
-  const part = parts.find((p) => p.id === selectedIds[0]);
-  if (!part) return null;
-  const def = deviceMap[part.deviceId];
-  if (!def) return null;
+  if (!part || !def) return null;
 
-  const refLabel = partLabels[part.id] ?? def.refPrefix;
+  const displayRefLabel = refLabel || def.refPrefix;
 
   return (
     <div className="cb-inspector" onMouseDown={(e) => e.stopPropagation()}>
@@ -316,13 +335,13 @@ export const PropertyInspector: React.FC = () => {
             value={
               nameEdit && nameEdit.partId === part.id
                 ? nameEdit.draft
-                : (part.name ?? refLabel)
+                : (part.name ?? displayRefLabel)
             }
-            placeholder={refLabel}
+            placeholder={displayRefLabel}
             onFocus={() => {
               setNameEdit({
                 partId: part.id,
-                draft: part.name ?? refLabel,
+                draft: part.name ?? displayRefLabel,
               });
               nameHistoryRef.current = false;
             }}
@@ -427,4 +446,5 @@ export const PropertyInspector: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+PropertyInspector.displayName = "PropertyInspector";

@@ -2,10 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
-import { OverloadSpark, renderDeviceArt } from "../art/artRegistry";
+import { renderDeviceArt } from "../art/artRegistry";
 import { useCircuitStore } from "../store/useCircuitStore";
 import {
-  DevicePin,
   Point,
   WarningSeverity,
   WireEndpoint,
@@ -18,34 +17,29 @@ import {
   computeDraggedWirePoints,
   findNearestPinTarget,
   findNearestSegmentIndex,
-  getPartSvgTransform,
   getPartWorldBounds,
   getPinSnapRadius,
   getPinWorldPos,
   getSegmentDragAxis,
-  getWireEndpointGripPos,
-  insertBendPointInNearestSegment,
   PinTarget,
   SegmentDragAxis,
   simplifyOrthogonalPoints,
   snapToGrid,
   snapWireCursorPoint,
 } from "../utils/geometry";
+import {
+  CanvasNotesLayer,
+  CanvasPartsLayer,
+  CanvasPinsLayer,
+  CanvasWireHandlesLayer,
+  CanvasWiresLayer,
+} from "./canvas/CanvasLayers";
 import { CanvasZoomControls } from "./CanvasZoomControls";
 import { PropertyInspector } from "./PropertyInspector";
 import {
   WorkspaceContextMenu,
   WorkspaceContextMenuState,
 } from "./WorkspaceContextMenu";
-
-function getNoteTiltDeg(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = (h * 31 + id.charCodeAt(i)) | 0;
-  }
-  const tilts = [-1.1, -0.55, 0.45, 0.95, -0.8, 0.7];
-  return tilts[Math.abs(h) % tilts.length];
-}
 
 type DragMode =
   | { kind: "none" }
@@ -61,7 +55,6 @@ type DragMode =
       startWorldX: number;
       startWorldY: number;
       origins: { id: string; x: number; y: number }[];
-      historyCaptured: boolean;
     }
   | {
       kind: "marquee";
@@ -74,7 +67,6 @@ type DragMode =
       kind: "moveBendPoint";
       wireId: string;
       index: number;
-      historyCaptured: boolean;
     }
   | {
       kind: "pendingWireDrag";
@@ -91,7 +83,6 @@ type DragMode =
       basePoints: Point[];
       segIdx: number;
       axis: SegmentDragAxis;
-      historyCaptured: boolean;
     }
   | {
       kind: "reconnectWireEnd";
@@ -110,69 +101,7 @@ type DragMode =
       startWorldY: number;
       origX: number;
       origY: number;
-      historyCaptured: boolean;
     };
-
-type PinPolarity = "pos" | "neg" | "neutral";
-
-function getPinPolarity(pin: Pick<DevicePin, "id" | "name">): PinPolarity {
-  const id = pin.id.toLowerCase();
-  const name = pin.name.toLowerCase();
-  if (
-    id === "pos" ||
-    id === "anode" ||
-    id === "vcc" ||
-    id === "v+" ||
-    name.includes("(+)") ||
-    name.includes("positive") ||
-    name.includes("anode")
-  ) {
-    return "pos";
-  }
-  if (
-    id === "neg" ||
-    id === "cathode" ||
-    id === "com" ||
-    id === "gnd" ||
-    id === "k" ||
-    id === "v-" ||
-    name.includes("(-)") ||
-    name.includes("negative") ||
-    name.includes("cathode")
-  ) {
-    return "neg";
-  }
-  return "neutral";
-}
-
-const PIN_PALETTE: Record<
-  PinPolarity,
-  {
-    stroke: string;
-    idleFill: string;
-    wiringFill: string;
-    hoverRingFill: string;
-  }
-> = {
-  pos: {
-    stroke: "#b42318",
-    idleFill: "#b42318",
-    wiringFill: "#fef2f2",
-    hoverRingFill: "rgba(180, 35, 24, 0.14)",
-  },
-  neg: {
-    stroke: "#18181b",
-    idleFill: "#18181b",
-    wiringFill: "#f4f4f5",
-    hoverRingFill: "rgba(24, 24, 27, 0.12)",
-  },
-  neutral: {
-    stroke: "#52525b",
-    idleFill: "#fafafa",
-    wiringFill: "#eef4f8",
-    hoverRingFill: "rgba(30, 90, 138, 0.14)",
-  },
-};
 
 interface DrawingWireState {
   from: WireEndpoint;
@@ -212,25 +141,53 @@ const PinSnapIndicator: React.FC<{ pos: Point }> = ({ pos }) => (
   </g>
 );
 
+const ReconnectWirePreview: React.FC<{
+  wireId: string;
+  end: "from" | "to";
+  fixedPos: Point;
+  cursorPos: Point;
+  snappedPin: PinTarget | null;
+}> = React.memo(({ wireId, end, fixedPos, cursorPos, snappedPin }) => {
+  const wire = useCircuitStore(
+    useCallback((s) => s.wires.find((w) => w.id === wireId), [wireId])
+  );
+  if (!wire) return null;
+  const start = end === "to" ? fixedPos : cursorPos;
+  const finish = end === "to" ? cursorPos : fixedPos;
+  const { d } = buildWirePath(start, finish, wire.points, wire.style);
+  return (
+    <g style={{ pointerEvents: "none" }}>
+      <path
+        d={d}
+        fill="none"
+        stroke={wire.color}
+        strokeWidth={2.8}
+        strokeDasharray="6 4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {snappedPin && <PinSnapIndicator pos={snappedPin.pos} />}
+    </g>
+  );
+});
+ReconnectWirePreview.displayName = "ReconnectWirePreview";
+
+const EMPTY_SEATING_SET = new Set<string>();
+
 export const WorkspaceCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const deviceMap = useCircuitStore((s) => s.deviceMap);
   const viewport = useCircuitStore((s) => s.viewport);
   const setViewport = useCircuitStore((s) => s.setViewport);
   const zoomToFit = useCircuitStore((s) => s.zoomToFit);
-  const parts = useCircuitStore((s) => s.parts);
-  const wires = useCircuitStore((s) => s.wires);
-  const notes = useCircuitStore((s) => s.notes);
-  const showNotes = useCircuitStore((s) => s.showNotes);
-  const selectedPartIds = useCircuitStore((s) => s.selectedPartIds);
-  const selectedWireIds = useCircuitStore((s) => s.selectedWireIds);
-  const selectedNoteId = useCircuitStore((s) => s.selectedNoteId);
+  const hasParts = useCircuitStore((s) => s.parts.length > 0);
   const wireColor = useCircuitStore((s) => s.wireColor);
   const wireStyle = useCircuitStore((s) => s.wireStyle);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
-  const simulationResult = useCircuitStore((s) => s.simulationResult);
+  const warnings = useCircuitStore((s) =>
+    s.isSimulating ? (s.simulationResult?.warnings ?? null) : null
+  );
 
   const addPart = useCircuitStore((s) => s.addPart);
   const moveParts = useCircuitStore((s) => s.moveParts);
@@ -238,17 +195,47 @@ export const WorkspaceCanvas: React.FC = () => {
   const selectPart = useCircuitStore((s) => s.selectPart);
   const setSelection = useCircuitStore((s) => s.setSelection);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
-  const updatePartProperty = useCircuitStore((s) => s.updatePartProperty);
   const addWire = useCircuitStore((s) => s.addWire);
   const selectWire = useCircuitStore((s) => s.selectWire);
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
   const reconnectWireEnd = useCircuitStore((s) => s.reconnectWireEnd);
   const selectNote = useCircuitStore((s) => s.selectNote);
   const updateNote = useCircuitStore((s) => s.updateNote);
-  const deleteSelected = useCircuitStore((s) => s.deleteSelected);
 
-  const [dragMode, setDragMode] = useState<DragMode>({ kind: "none" });
-  const [drawingWire, setDrawingWire] = useState<DrawingWireState | null>(null);
+  const [dragMode, setDragModeState] = useState<DragMode>({ kind: "none" });
+  const dragModeRef = useRef<DragMode>({ kind: "none" });
+  const dragHistoryCapturedRef = useRef(false);
+
+  const setDragMode = useCallback((next: DragMode) => {
+    dragModeRef.current = next;
+    setDragModeState(next);
+  }, []);
+
+  const [drawingWire, setDrawingWireState] = useState<DrawingWireState | null>(
+    null
+  );
+  const drawingWireRef = useRef<DrawingWireState | null>(null);
+  const setDrawingWire = useCallback(
+    (
+      updater:
+        | DrawingWireState
+        | null
+        | ((prev: DrawingWireState | null) => DrawingWireState | null)
+    ) => {
+      if (typeof updater === "function") {
+        setDrawingWireState((prev) => {
+          const next = updater(prev);
+          drawingWireRef.current = next;
+          return next;
+        });
+      } else {
+        drawingWireRef.current = updater;
+        setDrawingWireState(updater);
+      }
+    },
+    []
+  );
+
   const [hoveredPin, setHoveredPin] = useState<HoveredPinState | null>(null);
   const [dropPreview, setDropPreview] = useState<{
     deviceId: string;
@@ -260,7 +247,7 @@ export const WorkspaceCanvas: React.FC = () => {
   const [contextMenuRect, setContextMenuRect] = useState<DOMRect | null>(null);
   const [svgOrigin, setSvgOrigin] = useState<Point>({ x: 0, y: 0 });
   const [seatingPartIds, setSeatingPartIds] = useState<Set<string>>(
-    () => new Set(),
+    () => new Set()
   );
   const [wireLatches, setWireLatches] = useState<
     { key: string; x: number; y: number; color: string }[]
@@ -271,9 +258,15 @@ export const WorkspaceCanvas: React.FC = () => {
   } | null>(null);
 
   const prevPartIdsRef = useRef<Set<string> | null>(null);
-  const prevWireEndsRef = useRef<Map<string, { from: string; to: string }> | null>(
-    null,
-  );
+  const prevWireEndsRef = useRef<Map<
+    string,
+    { from: string; to: string }
+  > | null>(null);
+
+  const activeDrawingWire = isSimulating ? null : drawingWire;
+
+  const isDrawingActiveNow = () =>
+    !useCircuitStore.getState().isSimulating && drawingWireRef.current !== null;
 
   const adjustZoom = useCallback(
     (factor: number, centerClient?: Point) => {
@@ -294,7 +287,7 @@ export const WorkspaceCanvas: React.FC = () => {
         };
       });
     },
-    [setViewport],
+    [setViewport]
   );
 
   useEffect(() => {
@@ -324,7 +317,7 @@ export const WorkspaceCanvas: React.FC = () => {
       if (e.key === "Escape") {
         if (drawingWire) {
           setDrawingWire(null);
-        } else if (dragMode.kind === "reconnectWireEnd") {
+        } else if (dragModeRef.current.kind === "reconnectWireEnd") {
           setDragMode({ kind: "none" });
         } else if (!contextMenu && !isEditing) {
           clearSelection();
@@ -365,135 +358,181 @@ export const WorkspaceCanvas: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     drawingWire,
-    dragMode.kind,
     contextMenu,
     clearSelection,
     zoomToFit,
     adjustZoom,
     setViewport,
+    setDragMode,
   ]);
 
-  const { pinPositionLookup, pinTargets } = useMemo(() => {
-    const map = new Map<string, Point>();
-    const targets: PinTarget[] = [];
-    for (const part of parts) {
-      const def = deviceMap[part.deviceId];
-      if (!def) continue;
-      for (const pin of def.pins) {
-        const pos = getPinWorldPos(part, pin);
-        map.set(`${part.id}:${pin.id}`, pos);
-        targets.push({ partId: part.id, pinId: pin.id, name: pin.name, pos });
-      }
-    }
-    return { pinPositionLookup: map, pinTargets: targets };
-  }, [parts, deviceMap]);
-
-  // Subtle grid-seat confirmation for newly placed/pasted/duplicated parts
+  // Subtle grid-seat confirmation and wire latch rings via store subscription
   useEffect(() => {
-    const currIds = new Set(parts.map((p) => p.id));
-    const prev = prevPartIdsRef.current;
-    prevPartIdsRef.current = currIds;
-    if (!prev) return;
+    const timers: number[] = [];
 
-    const added = parts.filter((p) => !prev.has(p.id)).map((p) => p.id);
-    // Skip wholesale project loads (e.g. localStorage restore or JSON import)
-    if (added.length === 0 || (prev.size === 0 && added.length > 2) || (prev.size > 0 && added.length === parts.length)) {
-      return;
-    }
-    setSeatingPartIds((s) => {
-      const next = new Set(s);
-      for (const id of added) next.add(id);
-      return next;
-    });
-    const t = window.setTimeout(() => {
+    const handlePartsChange = (parts: ReturnType<typeof useCircuitStore.getState>["parts"]) => {
+      const currIds = new Set(parts.map((p) => p.id));
+      const prev = prevPartIdsRef.current;
+      prevPartIdsRef.current = currIds;
+      if (!prev) return;
+
+      const added = parts.filter((p) => !prev.has(p.id)).map((p) => p.id);
+      if (
+        added.length === 0 ||
+        (prev.size === 0 && added.length > 2) ||
+        (prev.size > 0 && added.length === parts.length)
+      ) {
+        return;
+      }
       setSeatingPartIds((s) => {
         const next = new Set(s);
-        for (const id of added) next.delete(id);
+        for (const id of added) next.add(id);
         return next;
       });
-    }, 170);
-    return () => window.clearTimeout(t);
-  }, [parts]);
+      const t = window.setTimeout(() => {
+        setSeatingPartIds((s) => {
+          const next = new Set(s);
+          for (const id of added) next.delete(id);
+          return next;
+        });
+      }, 170);
+      timers.push(t);
+    };
 
-  // Brief latch ring when a wire connects or reconnects to a pin
-  useEffect(() => {
-    const nextMap = new Map<string, { from: string; to: string }>();
-    for (const w of wires) {
-      nextMap.set(w.id, {
-        from: `${w.from.partId}:${w.from.pinId}`,
-        to: `${w.to.partId}:${w.to.pinId}`,
-      });
-    }
-    const prev = prevWireEndsRef.current;
-    prevWireEndsRef.current = nextMap;
-    if (!prev) return;
-
-    const freshLatches: { key: string; x: number; y: number; color: string }[] = [];
-    const pushLatch = (wireId: string, end: string, key: string) => {
-      const pos = pinPositionLookup.get(key);
-      if (pos) {
-        freshLatches.push({
-          key: `${wireId}-${end}-${Date.now()}`,
-          x: pos.x,
-          y: pos.y,
-          color: "#15803d",
+    const handleWiresChange = (
+      state: ReturnType<typeof useCircuitStore.getState>
+    ) => {
+      const nextMap = new Map<string, { from: string; to: string }>();
+      for (const w of state.wires) {
+        nextMap.set(w.id, {
+          from: `${w.from.partId}:${w.from.pinId}`,
+          to: `${w.to.partId}:${w.to.pinId}`,
         });
       }
-    };
+      const prev = prevWireEndsRef.current;
+      prevWireEndsRef.current = nextMap;
+      if (!prev) return;
 
-    for (const w of wires) {
-      const prevEnd = prev.get(w.id);
-      const fromKey = `${w.from.partId}:${w.from.pinId}`;
-      const toKey = `${w.to.partId}:${w.to.pinId}`;
-      if (!prevEnd && wires.length - prev.size <= 2) {
-        pushLatch(w.id, "to", toKey);
-      } else if (prevEnd) {
-        if (prevEnd.from !== fromKey) pushLatch(w.id, "from", fromKey);
-        if (prevEnd.to !== toKey) pushLatch(w.id, "to", toKey);
+      const freshLatches: { key: string; x: number; y: number; color: string }[] = [];
+      const pushLatch = (wireId: string, end: string, partId: string, pinId: string) => {
+        const part = state.parts.find((p) => p.id === partId);
+        const def = part ? state.deviceMap[part.deviceId] : undefined;
+        const pin = def?.pins.find((pn) => pn.id === pinId);
+        if (part && pin) {
+          const pos = getPinWorldPos(part, pin);
+          freshLatches.push({
+            key: `${wireId}-${end}-${Date.now()}`,
+            x: pos.x,
+            y: pos.y,
+            color: "#15803d",
+          });
+        }
+      };
+
+      for (const w of state.wires) {
+        const prevEnd = prev.get(w.id);
+        const fromKey = `${w.from.partId}:${w.from.pinId}`;
+        const toKey = `${w.to.partId}:${w.to.pinId}`;
+        if (!prevEnd && state.wires.length - prev.size <= 2) {
+          pushLatch(w.id, "to", w.to.partId, w.to.pinId);
+        } else if (prevEnd) {
+          if (prevEnd.from !== fromKey) {
+            pushLatch(w.id, "from", w.from.partId, w.from.pinId);
+          }
+          if (prevEnd.to !== toKey) {
+            pushLatch(w.id, "to", w.to.partId, w.to.pinId);
+          }
+        }
       }
-    }
 
-    if (freshLatches.length === 0) return;
-    const keys = new Set(freshLatches.map((l) => l.key));
-    const showTimer = window.setTimeout(() => {
-      setWireLatches((cur) => [...cur, ...freshLatches]);
-    }, 0);
-    const hideTimer = window.setTimeout(() => {
-      setWireLatches((cur) => cur.filter((l) => !keys.has(l.key)));
-    }, 180);
-    return () => {
-      window.clearTimeout(showTimer);
-      window.clearTimeout(hideTimer);
+      if (freshLatches.length === 0) return;
+      const keys = new Set(freshLatches.map((l) => l.key));
+      const showTimer = window.setTimeout(() => {
+        setWireLatches((cur) => [...cur, ...freshLatches]);
+      }, 0);
+      const hideTimer = window.setTimeout(() => {
+        setWireLatches((cur) => cur.filter((l) => !keys.has(l.key)));
+      }, 180);
+      timers.push(showTimer, hideTimer);
     };
-  }, [wires, pinPositionLookup]);
+
+    const initial = useCircuitStore.getState();
+    prevPartIdsRef.current = new Set(initial.parts.map((p) => p.id));
+    prevWireEndsRef.current = new Map(
+      initial.wires.map((w) => [
+        w.id,
+        {
+          from: `${w.from.partId}:${w.from.pinId}`,
+          to: `${w.to.partId}:${w.to.pinId}`,
+        },
+      ])
+    );
+
+    let prevParts = initial.parts;
+    let prevWires = initial.wires;
+    const unsubscribe = useCircuitStore.subscribe((next) => {
+      if (next.parts !== prevParts) {
+        prevParts = next.parts;
+        handlePartsChange(next.parts);
+      }
+      if (next.wires !== prevWires) {
+        prevWires = next.wires;
+        handleWiresChange(next);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, []);
 
   const activeHoveredWarning = isSimulating ? hoveredWarning : null;
 
-  const resolveSnappedPin = (
-    pt: Point,
-    exclude: WireEndpoint,
-    fallback: PinTarget | null = null,
-  ) =>
-    findNearestPinTarget(
-      pt,
-      pinTargets,
-      getPinSnapRadius(viewport.zoom),
-      exclude,
-    ) ?? fallback;
-
-  const clientToWorld = (clientX: number, clientY: number): Point => {
+  const clientToWorld = useCallback((clientX: number, clientY: number): Point => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
+    const vp = useCircuitStore.getState().viewport;
     return {
-      x: (clientX - rect.left - viewport.panX) / viewport.zoom,
-      y: (clientY - rect.top - viewport.panY) / viewport.zoom,
+      x: (clientX - rect.left - vp.panX) / vp.zoom,
+      y: (clientY - rect.top - vp.panY) / vp.zoom,
     };
-  };
+  }, []);
+
+  const resolveSnappedPinFromStore = useCallback(
+    (
+      pt: Point,
+      exclude: WireEndpoint,
+      fallback: PinTarget | null = null
+    ): PinTarget | null => {
+      const { parts, deviceMap, viewport: vp } = useCircuitStore.getState();
+      const targets: PinTarget[] = [];
+      for (const part of parts) {
+        const def = deviceMap[part.deviceId];
+        if (!def) continue;
+        for (const pin of def.pins) {
+          targets.push({
+            partId: part.id,
+            pinId: pin.id,
+            name: pin.name,
+            pos: getPinWorldPos(part, pin),
+          });
+        }
+      }
+      return (
+        findNearestPinTarget(pt, targets, getPinSnapRadius(vp.zoom), exclude) ??
+        fallback
+      );
+    },
+    []
+  );
 
   const focusWarningParts = (targetIds: string[]) => {
     if (targetIds.length === 0) return;
     setSelection(targetIds, []);
-    const targetPart = parts.find((p) => p.id === targetIds[0]);
+    const targetPart = useCircuitStore
+      .getState()
+      .parts.find((p) => p.id === targetIds[0]);
     const rect = containerRef.current?.getBoundingClientRect();
     if (!targetPart || !rect) return;
     const screenX = targetPart.x * viewport.zoom + viewport.panX;
@@ -512,29 +551,32 @@ export const WorkspaceCanvas: React.FC = () => {
     }
   };
 
-  const handleZoomToFit = () => {
+  const handleZoomToFit = useCallback(() => {
     const rect = containerRef.current?.getBoundingClientRect();
     zoomToFit(rect?.width ?? 1000, rect?.height ?? 700);
-  };
+  }, [zoomToFit]);
 
-  const openContextMenu = (
-    kind: WorkspaceContextMenuState["kind"],
-    e: React.MouseEvent,
-    extra?: { partId?: string; wireId?: string; noteId?: string },
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const pt = clientToWorld(e.clientX, e.clientY);
-    setContextMenuRect(containerRef.current?.getBoundingClientRect() ?? null);
-    setContextMenu({
-      kind,
-      clientX: e.clientX,
-      clientY: e.clientY,
-      worldX: pt.x,
-      worldY: pt.y,
-      ...extra,
-    });
-  };
+  const openContextMenu = useCallback(
+    (
+      kind: WorkspaceContextMenuState["kind"],
+      e: React.MouseEvent,
+      extra?: { partId?: string; wireId?: string; noteId?: string }
+    ) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pt = clientToWorld(e.clientX, e.clientY);
+      setContextMenuRect(containerRef.current?.getBoundingClientRect() ?? null);
+      setContextMenu({
+        kind,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        worldX: pt.x,
+        worldY: pt.y,
+        ...extra,
+      });
+    },
+    [clientToWorld]
+  );
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault();
@@ -546,23 +588,21 @@ export const WorkspaceCanvas: React.FC = () => {
     adjustZoom(factor, { x: e.clientX, y: e.clientY });
   };
 
-  const activeDrawingWire = isSimulating ? null : drawingWire;
-
   const handleSvgMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
     if (contextMenu) setContextMenu(null);
     if (activeDrawingWire) {
       if (e.button === 0) {
         const pt = clientToWorld(e.clientX, e.clientY);
-        const target = resolveSnappedPin(
+        const target = resolveSnappedPinFromStore(
           pt,
           activeDrawingWire.from,
-          activeDrawingWire.snappedPin,
+          activeDrawingWire.snappedPin
         );
         if (target) {
           addWire(
             activeDrawingWire.from,
             { partId: target.partId, pinId: target.pinId },
-            activeDrawingWire.bendPoints,
+            activeDrawingWire.bendPoints
           );
           setDrawingWire(null);
           return;
@@ -573,7 +613,7 @@ export const WorkspaceCanvas: React.FC = () => {
           ] ?? activeDrawingWire.startPos;
         const snapped = snapWireCursorPoint(pt, [anchor]);
         setDrawingWire((prev) =>
-          prev ? { ...prev, bendPoints: [...prev.bendPoints, snapped] } : null,
+          prev ? { ...prev, bendPoints: [...prev.bendPoints, snapped] } : null
         );
         playSfx("wireBend");
       } else if (e.button === 2) {
@@ -584,6 +624,7 @@ export const WorkspaceCanvas: React.FC = () => {
 
     if (e.button === 1 || (e.button === 0 && !e.shiftKey)) {
       if (e.button === 0) clearSelection();
+      dragHistoryCapturedRef.current = false;
       setDragMode({
         kind: "pan",
         startClientX: e.clientX,
@@ -593,6 +634,7 @@ export const WorkspaceCanvas: React.FC = () => {
       });
     } else if (e.button === 0 && e.shiftKey) {
       const pt = clientToWorld(e.clientX, e.clientY);
+      dragHistoryCapturedRef.current = false;
       setDragMode({
         kind: "marquee",
         startWorldX: pt.x,
@@ -603,85 +645,235 @@ export const WorkspaceCanvas: React.FC = () => {
     }
   };
 
-  const handlePartMouseDown = (e: React.MouseEvent, partId: string) => {
-    if (activeDrawingWire) return;
-    e.stopPropagation();
-    if (e.button !== 0) return;
+  const handlePartMouseDown = useCallback(
+    (e: React.MouseEvent, partId: string) => {
+      if (isDrawingActiveNow()) return;
+      e.stopPropagation();
+      if (e.button !== 0) return;
 
-    const alreadySelected = selectedPartIds.includes(partId);
-    if (e.shiftKey) {
-      selectPart(partId, true);
-    } else if (!alreadySelected) {
-      selectPart(partId, false);
-    }
+      const {
+        selectedPartIds,
+        parts,
+        isSimulating: simRunning,
+      } = useCircuitStore.getState();
+      const alreadySelected = selectedPartIds.includes(partId);
+      if (e.shiftKey) {
+        selectPart(partId, true);
+      } else if (!alreadySelected) {
+        selectPart(partId, false);
+      }
 
-    if (isSimulating) return;
+      if (simRunning) return;
 
-    const activeIds = e.shiftKey
-      ? alreadySelected
-        ? selectedPartIds
-        : [...selectedPartIds, partId]
-      : alreadySelected
-        ? selectedPartIds
-        : [partId];
+      const activeIds = e.shiftKey
+        ? alreadySelected
+          ? selectedPartIds
+          : [...selectedPartIds, partId]
+        : alreadySelected
+          ? selectedPartIds
+          : [partId];
 
-    const worldPt = clientToWorld(e.clientX, e.clientY);
-    const origins = parts
-      .filter((p) => activeIds.includes(p.id))
-      .map((p) => ({ id: p.id, x: p.x, y: p.y }));
+      const worldPt = clientToWorld(e.clientX, e.clientY);
+      const origins = parts
+        .filter((p) => activeIds.includes(p.id))
+        .map((p) => ({ id: p.id, x: p.x, y: p.y }));
 
-    setDragMode({
-      kind: "moveParts",
-      startWorldX: worldPt.x,
-      startWorldY: worldPt.y,
-      origins,
-      historyCaptured: false,
-    });
-  };
-
-  const handlePinMouseDown = (
-    e: React.MouseEvent,
-    partId: string,
-    pinId: string,
-    pos: Point,
-  ) => {
-    e.stopPropagation();
-    if (e.button !== 0 || isSimulating) return;
-
-    if (!activeDrawingWire) {
-      setDrawingWire({
-        from: { partId, pinId },
-        startPos: pos,
-        bendPoints: [],
-        cursorPos: pos,
-        snappedPin: null,
-        pointerDownClient: { x: e.clientX, y: e.clientY },
+      dragHistoryCapturedRef.current = false;
+      setDragMode({
+        kind: "moveParts",
+        startWorldX: worldPt.x,
+        startWorldY: worldPt.y,
+        origins,
       });
-      return;
-    }
+    },
+    [clientToWorld, selectPart, setDragMode]
+  );
 
-    if (
-      activeDrawingWire.from.partId === partId &&
-      activeDrawingWire.from.pinId === pinId
-    ) {
+  const handlePartContextMenu = useCallback(
+    (e: React.MouseEvent, partId: string) => {
+      if (isDrawingActiveNow()) return;
+      const { selectedPartIds } = useCircuitStore.getState();
+      if (!selectedPartIds.includes(partId)) {
+        selectPart(partId, false);
+      }
+      openContextMenu("part", e, { partId });
+    },
+    [openContextMenu, selectPart]
+  );
+
+  const handleWireMouseDown = useCallback(
+    (e: React.MouseEvent, wireId: string) => {
+      if (isDrawingActiveNow()) return;
+      e.stopPropagation();
+      const { selectedWireIds, isSimulating: simRunning } =
+        useCircuitStore.getState();
+      if (!selectedWireIds.includes(wireId) || e.shiftKey) {
+        selectWire(wireId, e.shiftKey);
+      }
+      if (!simRunning && e.button === 0 && !e.shiftKey) {
+        dragHistoryCapturedRef.current = false;
+        setDragMode({
+          kind: "pendingWireDrag",
+          wireId,
+          startClient: { x: e.clientX, y: e.clientY },
+          startWorld: clientToWorld(e.clientX, e.clientY),
+        });
+      }
+    },
+    [clientToWorld, selectWire, setDragMode]
+  );
+
+  const handleWireContextMenu = useCallback(
+    (e: React.MouseEvent, wireId: string) => {
+      if (isDrawingActiveNow()) return;
+      const { selectedWireIds } = useCircuitStore.getState();
+      if (!selectedWireIds.includes(wireId)) {
+        selectWire(wireId, false);
+      }
+      openContextMenu("wire", e, { wireId });
+    },
+    [openContextMenu, selectWire]
+  );
+
+  const handleStartSegmentDrag = useCallback(
+    (payload: {
+      wireId: string;
+      style: WireStyle;
+      p1: Point;
+      p2: Point;
+      basePoints: Point[];
+      segIdx: number;
+      axis: SegmentDragAxis;
+    }) => {
+      dragHistoryCapturedRef.current = false;
+      setDragMode({
+        kind: "dragWireSegment",
+        ...payload,
+      });
+    },
+    [setDragMode]
+  );
+
+  const handleStartBendDrag = useCallback(
+    (wireId: string, index: number) => {
+      dragHistoryCapturedRef.current = false;
+      setDragMode({
+        kind: "moveBendPoint",
+        wireId,
+        index,
+      });
+    },
+    [setDragMode]
+  );
+
+  const handleStartReconnectEnd = useCallback(
+    (payload: {
+      wireId: string;
+      end: "from" | "to";
+      fixedEndpoint: WireEndpoint;
+      fixedPos: Point;
+      origEndpoint: WireEndpoint;
+      cursorPos: Point;
+    }) => {
+      dragHistoryCapturedRef.current = false;
+      setDragMode({
+        kind: "reconnectWireEnd",
+        ...payload,
+        snappedPin: null,
+      });
+    },
+    [setDragMode]
+  );
+
+  const handleStartMoveNote = useCallback(
+    (e: React.MouseEvent, noteId: string, origX: number, origY: number) => {
+      e.stopPropagation();
+      selectNote(noteId);
+      if (useCircuitStore.getState().isSimulating) return;
+      const pt = clientToWorld(e.clientX, e.clientY);
+      dragHistoryCapturedRef.current = false;
+      setDragMode({
+        kind: "moveNote",
+        noteId,
+        startWorldX: pt.x,
+        startWorldY: pt.y,
+        origX,
+        origY,
+      });
+    },
+    [clientToWorld, selectNote, setDragMode]
+  );
+
+  const handleNoteContextMenu = useCallback(
+    (e: React.MouseEvent, noteId: string) => {
+      openContextMenu("note", e, { noteId });
+    },
+    [openContextMenu]
+  );
+
+  const handlePinMouseEnter = useCallback(
+    (
+      partId: string,
+      pinId: string,
+      name: string,
+      clientX: number,
+      clientY: number
+    ) => {
+      setHoveredPin({ partId, pinId, name, clientX, clientY });
+    },
+    []
+  );
+
+  const handlePinMouseMove = useCallback((clientX: number, clientY: number) => {
+    setHoveredPin((prev) => (prev ? { ...prev, clientX, clientY } : null));
+  }, []);
+
+  const handlePinMouseLeave = useCallback(() => {
+    setHoveredPin(null);
+  }, []);
+
+  const handlePinMouseDown = useCallback(
+    (e: React.MouseEvent, partId: string, pinId: string, pos: Point) => {
+      e.stopPropagation();
+      if (e.button !== 0 || useCircuitStore.getState().isSimulating) return;
+
+      const currentDrawing = drawingWireRef.current;
+      if (!currentDrawing) {
+        setDrawingWire({
+          from: { partId, pinId },
+          startPos: pos,
+          bendPoints: [],
+          cursorPos: pos,
+          snappedPin: null,
+          pointerDownClient: { x: e.clientX, y: e.clientY },
+        });
+        return;
+      }
+
+      if (
+        currentDrawing.from.partId === partId &&
+        currentDrawing.from.pinId === pinId
+      ) {
+        setDrawingWire(null);
+        return;
+      }
+
+      addWire(
+        currentDrawing.from,
+        { partId, pinId },
+        currentDrawing.bendPoints
+      );
       setDrawingWire(null);
-      return;
-    }
-
-    addWire(
-      activeDrawingWire.from,
-      { partId, pinId },
-      activeDrawingWire.bendPoints,
-    );
-    setDrawingWire(null);
-  };
+    },
+    [addWire, setDrawingWire]
+  );
 
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (activeDrawingWire) {
       const pt = clientToWorld(e.clientX, e.clientY);
       setDrawingWire((prev) => {
         if (!prev) return null;
-        const snappedPin = resolveSnappedPin(pt, prev.from);
+        const snappedPin = resolveSnappedPinFromStore(pt, prev.from);
         if (snappedPin) {
           return { ...prev, snappedPin, cursorPos: snappedPin.pos };
         }
@@ -695,57 +887,68 @@ export const WorkspaceCanvas: React.FC = () => {
       });
     }
 
-    if (dragMode.kind === "none") return;
+    const activeDrag = dragModeRef.current;
+    if (activeDrag.kind === "none") return;
 
-    if (dragMode.kind === "pan") {
-      const dx = e.clientX - dragMode.startClientX;
-      const dy = e.clientY - dragMode.startClientY;
+    if (activeDrag.kind === "pan") {
+      const dx = e.clientX - activeDrag.startClientX;
+      const dy = e.clientY - activeDrag.startClientY;
       setViewport({
-        panX: dragMode.origPanX + dx,
-        panY: dragMode.origPanY + dy,
+        panX: activeDrag.origPanX + dx,
+        panY: activeDrag.origPanY + dy,
       });
       return;
     }
 
-    if (dragMode.kind === "moveParts") {
+    if (activeDrag.kind === "moveParts") {
       const pt = clientToWorld(e.clientX, e.clientY);
-      const dx = pt.x - dragMode.startWorldX;
-      const dy = pt.y - dragMode.startWorldY;
+      const dx = pt.x - activeDrag.startWorldX;
+      const dy = pt.y - activeDrag.startWorldY;
       const snappedDx = snapToGrid(dx);
       const snappedDy = snapToGrid(dy);
-      if (snappedDx === 0 && snappedDy === 0 && !dragMode.historyCaptured)
+      if (
+        snappedDx === 0 &&
+        snappedDy === 0 &&
+        !dragHistoryCapturedRef.current
+      ) {
         return;
+      }
 
-      if (!dragMode.historyCaptured) {
+      if (!dragHistoryCapturedRef.current) {
+        dragHistoryCapturedRef.current = true;
         captureHistory();
-        setDragMode({ ...dragMode, historyCaptured: true });
       }
       moveParts(
-        dragMode.origins.map((o) => ({
+        activeDrag.origins.map((o) => ({
           id: o.id,
           x: o.x + snappedDx,
           y: o.y + snappedDy,
         })),
-        false,
+        false
       );
       return;
     }
 
-    if (dragMode.kind === "pendingWireDrag") {
+    if (activeDrag.kind === "pendingWireDrag") {
       const dist = Math.hypot(
-        e.clientX - dragMode.startClient.x,
-        e.clientY - dragMode.startClient.y,
+        e.clientX - activeDrag.startClient.x,
+        e.clientY - activeDrag.startClient.y
       );
       if (dist < 4) return;
-      const wire = wires.find((w) => w.id === dragMode.wireId);
+      const { wires, parts, deviceMap } = useCircuitStore.getState();
+      const wire = wires.find((w) => w.id === activeDrag.wireId);
       if (!wire) {
         setDragMode({ kind: "none" });
         return;
       }
-      const p1 = pinPositionLookup.get(
-        `${wire.from.partId}:${wire.from.pinId}`,
-      );
-      const p2 = pinPositionLookup.get(`${wire.to.partId}:${wire.to.pinId}`);
+      const getPos = (ep: WireEndpoint): Point | null => {
+        const part = parts.find((p) => p.id === ep.partId);
+        const def = part ? deviceMap[part.deviceId] : undefined;
+        const pin = def?.pins.find((pn) => pn.id === ep.pinId);
+        return part && pin ? getPinWorldPos(part, pin) : null;
+      };
+      const p1 = getPos(wire.from);
+      const p2 = getPos(wire.to);
       if (!p1 || !p2) {
         setDragMode({ kind: "none" });
         return;
@@ -754,7 +957,7 @@ export const WorkspaceCanvas: React.FC = () => {
       const basePoints =
         wire.style === "orthogonal" ? allPoints.slice(1, -1) : wire.points;
       const fullPoly = [p1, ...basePoints, p2];
-      const segIdx = findNearestSegmentIndex(dragMode.startWorld, fullPoly);
+      const segIdx = findNearestSegmentIndex(activeDrag.startWorld, fullPoly);
       const axis = getSegmentDragAxis(wire.style, fullPoly, segIdx);
       const pt = clientToWorld(e.clientX, e.clientY);
       const nextPts = computeDraggedWirePoints({
@@ -766,7 +969,10 @@ export const WorkspaceCanvas: React.FC = () => {
         axis,
         cursor: pt,
       });
-      updateWirePoints(wire.id, nextPts, true);
+
+      const recordFirst = !dragHistoryCapturedRef.current;
+      dragHistoryCapturedRef.current = true;
+      updateWirePoints(wire.id, nextPts, recordFirst);
       setDragMode({
         kind: "dragWireSegment",
         wireId: wire.id,
@@ -776,90 +982,94 @@ export const WorkspaceCanvas: React.FC = () => {
         basePoints,
         segIdx,
         axis,
-        historyCaptured: true,
       });
       return;
     }
 
-    if (dragMode.kind === "dragWireSegment") {
+    if (activeDrag.kind === "dragWireSegment") {
       const pt = clientToWorld(e.clientX, e.clientY);
       const nextPts = computeDraggedWirePoints({
-        style: dragMode.style,
-        p1: dragMode.p1,
-        p2: dragMode.p2,
-        basePoints: dragMode.basePoints,
-        segIdx: dragMode.segIdx,
-        axis: dragMode.axis,
+        style: activeDrag.style,
+        p1: activeDrag.p1,
+        p2: activeDrag.p2,
+        basePoints: activeDrag.basePoints,
+        segIdx: activeDrag.segIdx,
+        axis: activeDrag.axis,
         cursor: pt,
       });
-      updateWirePoints(dragMode.wireId, nextPts, !dragMode.historyCaptured);
-      if (!dragMode.historyCaptured) {
-        setDragMode({ ...dragMode, historyCaptured: true });
-      }
+      const recordFirst = !dragHistoryCapturedRef.current;
+      dragHistoryCapturedRef.current = true;
+      updateWirePoints(activeDrag.wireId, nextPts, recordFirst);
       return;
     }
 
-    if (dragMode.kind === "reconnectWireEnd") {
+    if (activeDrag.kind === "reconnectWireEnd") {
       const pt = clientToWorld(e.clientX, e.clientY);
-      const snappedPin = resolveSnappedPin(pt, dragMode.fixedEndpoint);
+      const snappedPin = resolveSnappedPinFromStore(
+        pt,
+        activeDrag.fixedEndpoint
+      );
       setDragMode({
-        ...dragMode,
+        ...activeDrag,
         snappedPin,
         cursorPos: snappedPin ? snappedPin.pos : pt,
       });
       return;
     }
 
-    if (dragMode.kind === "moveBendPoint") {
+    if (activeDrag.kind === "moveBendPoint") {
       const pt = clientToWorld(e.clientX, e.clientY);
-      const wire = wires.find((w) => w.id === dragMode.wireId);
+      const { wires, parts, deviceMap } = useCircuitStore.getState();
+      const wire = wires.find((w) => w.id === activeDrag.wireId);
       if (!wire) return;
-      const p1 = pinPositionLookup.get(
-        `${wire.from.partId}:${wire.from.pinId}`,
-      );
-      const p2 = pinPositionLookup.get(`${wire.to.partId}:${wire.to.pinId}`);
+      const getPos = (ep: WireEndpoint): Point | null => {
+        const part = parts.find((p) => p.id === ep.partId);
+        const def = part ? deviceMap[part.deviceId] : undefined;
+        const pin = def?.pins.find((pn) => pn.id === ep.pinId);
+        return part && pin ? getPinWorldPos(part, pin) : null;
+      };
+      const p1 = getPos(wire.from);
+      const p2 = getPos(wire.to);
       const prevAnchor =
-        dragMode.index > 0 ? wire.points[dragMode.index - 1] : p1;
+        activeDrag.index > 0 ? wire.points[activeDrag.index - 1] : p1;
       const nextAnchor =
-        dragMode.index < wire.points.length - 1
-          ? wire.points[dragMode.index + 1]
+        activeDrag.index < wire.points.length - 1
+          ? wire.points[activeDrag.index + 1]
           : p2;
       const anchors = [prevAnchor, nextAnchor].filter((a): a is Point =>
-        Boolean(a),
+        Boolean(a)
       );
       const snappedPt = snapWireCursorPoint(pt, anchors);
       const nextPts = wire.points.map((p, idx) =>
-        idx === dragMode.index ? snappedPt : p,
+        idx === activeDrag.index ? snappedPt : p
       );
-      updateWirePoints(dragMode.wireId, nextPts, !dragMode.historyCaptured);
-      if (!dragMode.historyCaptured) {
-        setDragMode({ ...dragMode, historyCaptured: true });
-      }
+      const recordFirst = !dragHistoryCapturedRef.current;
+      dragHistoryCapturedRef.current = true;
+      updateWirePoints(activeDrag.wireId, nextPts, recordFirst);
       return;
     }
 
-    if (dragMode.kind === "moveNote") {
+    if (activeDrag.kind === "moveNote") {
       const pt = clientToWorld(e.clientX, e.clientY);
-      const dx = snapToGrid(pt.x - dragMode.startWorldX);
-      const dy = snapToGrid(pt.y - dragMode.startWorldY);
-      if (dx === 0 && dy === 0 && !dragMode.historyCaptured) return;
-      if (!dragMode.historyCaptured) {
+      const dx = snapToGrid(pt.x - activeDrag.startWorldX);
+      const dy = snapToGrid(pt.y - activeDrag.startWorldY);
+      if (dx === 0 && dy === 0 && !dragHistoryCapturedRef.current) return;
+      const recordFirst = !dragHistoryCapturedRef.current;
+      if (recordFirst) {
+        dragHistoryCapturedRef.current = true;
         playSfx("notePeel");
       }
       updateNote(
-        dragMode.noteId,
-        { x: dragMode.origX + dx, y: dragMode.origY + dy },
-        !dragMode.historyCaptured,
+        activeDrag.noteId,
+        { x: activeDrag.origX + dx, y: activeDrag.origY + dy },
+        recordFirst
       );
-      if (!dragMode.historyCaptured) {
-        setDragMode({ ...dragMode, historyCaptured: true });
-      }
       return;
     }
 
-    if (dragMode.kind === "marquee") {
+    if (activeDrag.kind === "marquee") {
       const pt = clientToWorld(e.clientX, e.clientY);
-      setDragMode({ ...dragMode, currWorldX: pt.x, currWorldY: pt.y });
+      setDragMode({ ...activeDrag, currWorldX: pt.x, currWorldY: pt.y });
     }
   };
 
@@ -870,70 +1080,78 @@ export const WorkspaceCanvas: React.FC = () => {
         const dragDist = Math.hypot(e.clientX - down.x, e.clientY - down.y);
         if (dragDist >= 6) {
           const pt = clientToWorld(e.clientX, e.clientY);
-          const target = resolveSnappedPin(
+          const target = resolveSnappedPinFromStore(
             pt,
             drawingWire.from,
-            drawingWire.snappedPin,
+            drawingWire.snappedPin
           );
           if (target) {
             addWire(
               drawingWire.from,
               { partId: target.partId, pinId: target.pinId },
-              drawingWire.bendPoints,
+              drawingWire.bendPoints
             );
             setDrawingWire(null);
+            dragHistoryCapturedRef.current = false;
             setDragMode({ kind: "none" });
             return;
           }
         }
         setDrawingWire((prev) =>
-          prev ? { ...prev, pointerDownClient: undefined } : null,
+          prev ? { ...prev, pointerDownClient: undefined } : null
         );
       }
     }
 
-    if (dragMode.kind === "reconnectWireEnd") {
+    const activeDrag = dragModeRef.current;
+
+    if (activeDrag.kind === "reconnectWireEnd") {
       if (e.type === "mouseup") {
         const pt = clientToWorld(e.clientX, e.clientY);
-        const target = resolveSnappedPin(
+        const target = resolveSnappedPinFromStore(
           pt,
-          dragMode.fixedEndpoint,
-          dragMode.snappedPin,
+          activeDrag.fixedEndpoint,
+          activeDrag.snappedPin
         );
         if (target) {
-          reconnectWireEnd(dragMode.wireId, dragMode.end, {
+          reconnectWireEnd(activeDrag.wireId, activeDrag.end, {
             partId: target.partId,
             pinId: target.pinId,
           });
         }
       }
+      dragHistoryCapturedRef.current = false;
       setDragMode({ kind: "none" });
       return;
     }
 
     if (
-      dragMode.kind === "dragWireSegment" &&
-      dragMode.style === "orthogonal"
+      activeDrag.kind === "dragWireSegment" &&
+      activeDrag.style === "orthogonal"
     ) {
-      const wire = wires.find((w) => w.id === dragMode.wireId);
+      const wire = useCircuitStore
+        .getState()
+        .wires.find((w) => w.id === activeDrag.wireId);
       if (wire) {
         const simplified = simplifyOrthogonalPoints(
           wire.points,
-          dragMode.p1,
-          dragMode.p2,
+          activeDrag.p1,
+          activeDrag.p2
         );
         updateWirePoints(wire.id, simplified, false);
       }
+      dragHistoryCapturedRef.current = false;
       setDragMode({ kind: "none" });
       return;
     }
 
-    if (dragMode.kind === "marquee") {
-      const minX = Math.min(dragMode.startWorldX, dragMode.currWorldX);
-      const maxX = Math.max(dragMode.startWorldX, dragMode.currWorldX);
-      const minY = Math.min(dragMode.startWorldY, dragMode.currWorldY);
-      const maxY = Math.max(dragMode.startWorldY, dragMode.currWorldY);
+    if (activeDrag.kind === "marquee") {
+      const minX = Math.min(activeDrag.startWorldX, activeDrag.currWorldX);
+      const maxX = Math.max(activeDrag.startWorldX, activeDrag.currWorldX);
+      const minY = Math.min(activeDrag.startWorldY, activeDrag.currWorldY);
+      const maxY = Math.max(activeDrag.startWorldY, activeDrag.currWorldY);
 
+      const { parts, deviceMap } = useCircuitStore.getState();
       const matched = parts
         .filter((part) => {
           const def = deviceMap[part.deviceId];
@@ -952,10 +1170,11 @@ export const WorkspaceCanvas: React.FC = () => {
       setSelection(matched, []);
     }
 
-    if (dragMode.kind === "moveNote" && dragMode.historyCaptured) {
+    if (activeDrag.kind === "moveNote" && dragHistoryCapturedRef.current) {
       playSfx("noteStick");
     }
 
+    dragHistoryCapturedRef.current = false;
     setDragMode({ kind: "none" });
   };
 
@@ -968,7 +1187,7 @@ export const WorkspaceCanvas: React.FC = () => {
     }
     e.dataTransfer.dropEffect = "copy";
     const deviceId = e.dataTransfer.getData(
-      "application/x-circuitbench-component",
+      "application/x-circuitbench-component"
     );
     const pt = clientToWorld(e.clientX, e.clientY);
     if (deviceId) {
@@ -983,7 +1202,7 @@ export const WorkspaceCanvas: React.FC = () => {
     const deviceId =
       e.dataTransfer.getData("application/x-circuitbench-component") ||
       e.dataTransfer.getData("text/plain");
-    if (!deviceId || !deviceMap[deviceId]) return;
+    if (!deviceId || !useCircuitStore.getState().deviceMap[deviceId]) return;
     const pt = clientToWorld(e.clientX, e.clientY);
     addPart(deviceId, pt.x, pt.y);
   };
@@ -1032,17 +1251,51 @@ export const WorkspaceCanvas: React.FC = () => {
 
   const activeTooltipPin = hoveredPin ?? snappedTooltipPin;
 
-  const hoveredVoltage =
-    activeTooltipPin && isSimulating && simulationResult
-      ? simulationResult.componentOutputs[activeTooltipPin.partId]?.pinVoltages[
-          activeTooltipPin.pinId
-        ]
-      : undefined;
+  const hoveredVoltage = useCircuitStore(
+    useCallback(
+      (s) =>
+        activeTooltipPin && s.isSimulating && s.simulationResult
+          ? s.simulationResult.componentOutputs[activeTooltipPin.partId]
+              ?.pinVoltages[activeTooltipPin.pinId]
+          : undefined,
+      [activeTooltipPin]
+    )
+  );
 
-  const dropDef = dropPreview ? deviceMap[dropPreview.deviceId] : undefined;
-  const dropBounds = dropDef
-    ? renderDeviceArt(dropDef.art, { device: dropDef }).bounds
-    : null;
+  const dropDef = useCircuitStore(
+    useCallback(
+      (s) => (dropPreview ? s.deviceMap[dropPreview.deviceId] : undefined),
+      [dropPreview]
+    )
+  );
+  const dropBounds = useMemo(
+    () =>
+      dropDef ? renderDeviceArt(dropDef.art, { device: dropDef }).bounds : null,
+    [dropDef]
+  );
+
+  const hoveredPartId = hoveredPin?.partId ?? null;
+  const hoveredPinId = hoveredPin?.pinId ?? null;
+  const stableHoveredPinKey = useMemo(
+    () =>
+      hoveredPartId && hoveredPinId
+        ? { partId: hoveredPartId, pinId: hoveredPinId }
+        : null,
+    [hoveredPartId, hoveredPinId]
+  );
+  const stableWireStart = useMemo(
+    () => activeDrawingWire?.from ?? null,
+    [activeDrawingWire?.from]
+  );
+  const snappedPartId = activeSnappedPin?.partId ?? null;
+  const snappedPinId = activeSnappedPin?.pinId ?? null;
+  const stableSnappedPin = useMemo(
+    () =>
+      snappedPartId && snappedPinId
+        ? { partId: snappedPartId, pinId: snappedPinId }
+        : null,
+    [snappedPartId, snappedPinId]
+  );
 
   return (
     <div
@@ -1098,280 +1351,39 @@ export const WorkspaceCanvas: React.FC = () => {
         <g
           transform={`translate(${viewport.panX}, ${viewport.panY}) scale(${viewport.zoom})`}
         >
-          {/* Parts Layer */}
-          {parts.map((part) => {
-            const def = deviceMap[part.deviceId];
-            if (!def) return null;
-            const selected = selectedPartIds.includes(part.id);
-            const simOutput = simulationResult?.componentOutputs[part.id];
-            const transform = getPartSvgTransform(part);
+          <CanvasPartsLayer
+            zoom={viewport.zoom}
+            isSimulating={isSimulating}
+            isDrawingWire={Boolean(activeDrawingWire)}
+            seatingPartIds={
+              seatingPartIds.size > 0 ? seatingPartIds : EMPTY_SEATING_SET
+            }
+            hoveredWarning={activeHoveredWarning}
+            onPartMouseDown={handlePartMouseDown}
+            onPartContextMenu={handlePartContextMenu}
+          />
 
-            const artContext = {
-              device: def,
-              part,
-              simOutput,
-              isRunning: isSimulating,
-              onInteractiveAction: (action: string, payload?: unknown) => {
-                if (action === "togglePower") {
-                  if (!isSimulating) return;
-                  const propKey = def.properties.some((p) => p.id === "on")
-                    ? "on"
-                    : "powerOn";
-                  const curr = part.properties[propKey] ?? true;
-                  updatePartProperty(part.id, propKey, !curr);
-                } else if (
-                  action === "toggleProp" &&
-                  typeof payload === "string"
-                ) {
-                  const curr = Boolean(part.properties[payload] ?? false);
-                  updatePartProperty(part.id, payload, !curr);
-                } else if (
-                  action === "setProp" &&
-                  payload &&
-                  typeof payload === "object"
-                ) {
-                  const p = payload as {
-                    key: string;
-                    value: string | number | boolean;
-                    record?: boolean;
-                  };
-                  updatePartProperty(part.id, p.key, p.value, p.record ?? true);
-                }
-              },
-            };
+          <CanvasWiresLayer
+            isSimulating={isSimulating}
+            isDrawingWire={Boolean(activeDrawingWire)}
+            reconnectingWireId={
+              dragMode.kind === "reconnectWireEnd" ? dragMode.wireId : null
+            }
+            onWireMouseDown={handleWireMouseDown}
+            onWireContextMenu={handleWireContextMenu}
+            clientToWorld={clientToWorld}
+          />
 
-            const rendered = renderDeviceArt(def.art, artContext);
-            const isSeating = seatingPartIds.has(part.id);
-            const isWarningTarget = Boolean(
-              activeHoveredWarning?.partIds.includes(part.id),
-            );
-            const warningStroke =
-              activeHoveredWarning?.severity === "error" ? "#b42318" : "#b45309";
+          {!isSimulating && dragMode.kind === "reconnectWireEnd" && (
+            <ReconnectWirePreview
+              wireId={dragMode.wireId}
+              end={dragMode.end}
+              fixedPos={dragMode.fixedPos}
+              cursorPos={dragMode.cursorPos}
+              snappedPin={dragMode.snappedPin}
+            />
+          )}
 
-            return (
-              <g
-                key={part.id}
-                data-part-id={part.id}
-                onMouseDown={(e) => handlePartMouseDown(e, part.id)}
-                onContextMenu={(e) => {
-                  if (activeDrawingWire) return;
-                  if (!selectedPartIds.includes(part.id)) {
-                    selectPart(part.id, false);
-                  }
-                  openContextMenu("part", e, { partId: part.id });
-                }}
-                style={{
-                  cursor: activeDrawingWire
-                    ? "crosshair"
-                    : isSimulating
-                      ? "pointer"
-                      : "move",
-                }}
-              >
-                <g transform={transform}>
-                  <g className={isSeating ? "cb-part-seat" : undefined}>
-                    {/* Invisible hit target so gaps between leads remain easy to drag */}
-                    <rect
-                      x={rendered.bounds.minX}
-                      y={rendered.bounds.minY}
-                      width={rendered.bounds.maxX - rendered.bounds.minX}
-                      height={rendered.bounds.maxY - rendered.bounds.minY}
-                      fill="transparent"
-                    />
-                    {selected &&
-                      (rendered.selectionOutline ?? (
-                        <rect
-                          x={rendered.bounds.minX - 3}
-                          y={rendered.bounds.minY - 3}
-                          width={rendered.bounds.maxX - rendered.bounds.minX + 6}
-                          height={
-                            rendered.bounds.maxY - rendered.bounds.minY + 6
-                          }
-                          rx={3}
-                          fill="rgba(30, 90, 138, 0.06)"
-                          stroke="#1e5a8a"
-                          strokeWidth={1.5 / viewport.zoom}
-                          strokeDasharray="4 3"
-                        />
-                      ))}
-                    {isWarningTarget && (
-                      <rect
-                        className="cb-warning-target-ring"
-                        x={rendered.bounds.minX - 5}
-                        y={rendered.bounds.minY - 5}
-                        width={rendered.bounds.maxX - rendered.bounds.minX + 10}
-                        height={rendered.bounds.maxY - rendered.bounds.minY + 10}
-                        rx={4}
-                        fill="none"
-                        stroke={warningStroke}
-                        strokeWidth={1.6 / viewport.zoom}
-                        strokeDasharray="4 2.5"
-                      />
-                    )}
-                    {rendered.element}
-                    {isSimulating && simOutput?.overcurrent && (
-                      <OverloadSpark
-                        x={
-                          rendered.sparkAnchor?.x ??
-                          (rendered.bounds.minX + rendered.bounds.maxX) / 2
-                        }
-                        y={
-                          rendered.sparkAnchor?.y ??
-                          (rendered.bounds.minY + rendered.bounds.maxY) / 2
-                        }
-                        scale={
-                          Math.min(
-                            rendered.bounds.maxX - rendered.bounds.minX,
-                            rendered.bounds.maxY - rendered.bounds.minY,
-                          ) < 28
-                            ? 0.85
-                            : 1.05
-                        }
-                      />
-                    )}
-                  </g>
-                </g>
-              </g>
-            );
-          })}
-
-          {/* Wires Layer */}
-          {wires.map((wire) => {
-            const p1 = pinPositionLookup.get(
-              `${wire.from.partId}:${wire.from.pinId}`,
-            );
-            const p2 = pinPositionLookup.get(
-              `${wire.to.partId}:${wire.to.pinId}`,
-            );
-            if (!p1 || !p2) return null;
-
-            const isSelected = selectedWireIds.includes(wire.id);
-            const isReconnecting =
-              dragMode.kind === "reconnectWireEnd" &&
-              dragMode.wireId === wire.id;
-            const { d } = buildWirePath(p1, p2, wire.points, wire.style);
-
-            return (
-              <g
-                key={wire.id}
-                data-wire-id={wire.id}
-                opacity={isReconnecting ? 0.25 : 1}
-                onContextMenu={(e) => {
-                  if (activeDrawingWire) return;
-                  if (!selectedWireIds.includes(wire.id)) {
-                    selectWire(wire.id, false);
-                  }
-                  openContextMenu("wire", e, { wireId: wire.id });
-                }}
-              >
-                {/* Wide hit area (click to select, drag to re-route, double-click to insert bend) */}
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth={12}
-                  style={{
-                    cursor: activeDrawingWire ? "crosshair" : "pointer",
-                  }}
-                  onMouseDown={(e) => {
-                    if (activeDrawingWire) return;
-                    e.stopPropagation();
-                    if (!selectedWireIds.includes(wire.id) || e.shiftKey) {
-                      selectWire(wire.id, e.shiftKey);
-                    }
-                    if (!isSimulating && e.button === 0 && !e.shiftKey) {
-                      setDragMode({
-                        kind: "pendingWireDrag",
-                        wireId: wire.id,
-                        startClient: { x: e.clientX, y: e.clientY },
-                        startWorld: clientToWorld(e.clientX, e.clientY),
-                      });
-                    }
-                  }}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    if (isSimulating) return;
-                    const pt = clientToWorld(e.clientX, e.clientY);
-                    const next = insertBendPointInNearestSegment(
-                      pt,
-                      p1,
-                      p2,
-                      wire.points,
-                      wire.style,
-                    );
-                    updateWirePoints(wire.id, next, true);
-                    playSfx("wireBend");
-                  }}
-                />
-                {/* Halo */}
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={isSelected ? "#93b8d4" : "rgba(255,255,255,0.75)"}
-                  strokeWidth={isSelected ? 7 : 5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ pointerEvents: "none" }}
-                />
-                {/* Actual wire */}
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={wire.color}
-                  strokeWidth={isSelected ? 3.4 : 2.6}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ pointerEvents: "none" }}
-                />
-                {/* Endpoint solder dots */}
-                <circle
-                  cx={p1.x}
-                  cy={p1.y}
-                  r={3.2}
-                  fill={wire.color}
-                  style={{ pointerEvents: "none" }}
-                />
-                <circle
-                  cx={p2.x}
-                  cy={p2.y}
-                  r={3.2}
-                  fill={wire.color}
-                  style={{ pointerEvents: "none" }}
-                />
-              </g>
-            );
-          })}
-
-          {/* Reconnect Wire Endpoint Preview */}
-          {!isSimulating &&
-            dragMode.kind === "reconnectWireEnd" &&
-            (() => {
-              const wire = wires.find((w) => w.id === dragMode.wireId);
-              if (!wire) return null;
-              const start =
-                dragMode.end === "to" ? dragMode.fixedPos : dragMode.cursorPos;
-              const end =
-                dragMode.end === "to" ? dragMode.cursorPos : dragMode.fixedPos;
-              const { d } = buildWirePath(start, end, wire.points, wire.style);
-              return (
-                <g style={{ pointerEvents: "none" }}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={wire.color}
-                    strokeWidth={2.8}
-                    strokeDasharray="6 4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {dragMode.snappedPin && (
-                    <PinSnapIndicator pos={dragMode.snappedPin.pos} />
-                  )}
-                </g>
-              );
-            })()}
-
-          {/* Active Wire Drawing Preview */}
           {activeDrawingWire &&
             (() => {
               const anchor =
@@ -1404,7 +1416,7 @@ export const WorkspaceCanvas: React.FC = () => {
                         activeDrawingWire.startPos,
                         activeDrawingWire.cursorPos,
                         activeDrawingWire.bendPoints,
-                        wireStyle,
+                        wireStyle
                       ).d
                     }
                     fill="none"
@@ -1430,426 +1442,41 @@ export const WorkspaceCanvas: React.FC = () => {
               );
             })()}
 
-          {/* Pins Overlay Layer (always clickable on top of parts & wires) */}
-          {parts.map((part) => {
-            const def = deviceMap[part.deviceId];
-            if (!def) return null;
-            return def.pins.map((pin) => {
-              const wp = pinPositionLookup.get(`${part.id}:${pin.id}`);
-              if (!wp) return null;
-              const isHovered =
-                hoveredPin?.partId === part.id && hoveredPin?.pinId === pin.id;
-              const isWireStart =
-                activeDrawingWire?.from.partId === part.id &&
-                activeDrawingWire?.from.pinId === pin.id;
-              const isSnappedTarget =
-                activeSnappedPin?.partId === part.id &&
-                activeSnappedPin?.pinId === pin.id;
-              const isDense = def.pins.length > 20;
+          <CanvasPinsLayer
+            isSimulating={isSimulating}
+            isWiring={
+              Boolean(activeDrawingWire) ||
+              (!isSimulating && dragMode.kind === "reconnectWireEnd")
+            }
+            hoveredPin={stableHoveredPinKey}
+            wireStart={stableWireStart}
+            snappedPin={stableSnappedPin}
+            onPinMouseEnter={handlePinMouseEnter}
+            onPinMouseMove={handlePinMouseMove}
+            onPinMouseLeave={handlePinMouseLeave}
+            onPinMouseDown={handlePinMouseDown}
+          />
 
-              const isActivePin = isHovered || isWireStart || isSnappedTarget;
-              const isWiring =
-                Boolean(activeDrawingWire) ||
-                (!isSimulating && dragMode.kind === "reconnectWireEnd");
-              const polarity = getPinPolarity(pin);
-              const palette = PIN_PALETTE[polarity];
-              const pointRadius = isActivePin
-                ? isDense
-                  ? 1.8
-                  : 2.2
-                : isWiring
-                  ? isDense
-                    ? 1.6
-                    : 2.0
-                  : isDense
-                    ? 1.2
-                    : 1.6;
-              const ringRadius = isDense ? 3.2 : 3.8;
-              const activeAccent =
-                polarity === "neutral" ? "#1e5a8a" : palette.stroke;
-              const pointFill =
-                isWireStart || isSnappedTarget
-                  ? "#15803d"
-                  : isHovered
-                    ? activeAccent
-                    : isWiring
-                      ? palette.wiringFill
-                      : palette.idleFill;
-              const pointStroke = isActivePin
-                ? "#ffffff"
-                : polarity === "neutral"
-                  ? isWiring
-                    ? "#1e5a8a"
-                    : palette.stroke
-                  : isWiring
-                    ? palette.stroke
-                    : "#ffffff";
+          <CanvasWireHandlesLayer
+            visible={
+              !isSimulating &&
+              !activeDrawingWire &&
+              dragMode.kind !== "reconnectWireEnd"
+            }
+            onStartSegmentDrag={handleStartSegmentDrag}
+            onStartBendDrag={handleStartBendDrag}
+            onStartReconnectEnd={handleStartReconnectEnd}
+          />
 
-              return (
-                <g key={`${part.id}:${pin.id}`}>
-                  {/* Hover / active wire highlight ring */}
-                  {(isActivePin || isWiring) && !isSnappedTarget && (
-                    <circle
-                      className="cb-pin-ring"
-                      cx={wp.x}
-                      cy={wp.y}
-                      r={isActivePin ? ringRadius : pointRadius + 1.2}
-                      fill={
-                        isWireStart
-                          ? "rgba(21, 128, 61, 0.16)"
-                          : isActivePin
-                            ? palette.hoverRingFill
-                            : "transparent"
-                      }
-                      stroke={isWireStart ? "#15803d" : activeAccent}
-                      strokeWidth={1}
-                      opacity={isActivePin ? 1 : 0}
-                      style={{ pointerEvents: "none" }}
-                    />
-                  )}
-                  {/* Visible crisp connection point */}
-                  <circle
-                    className="cb-pin-dot"
-                    cx={wp.x}
-                    cy={wp.y}
-                    r={pointRadius}
-                    fill={pointFill}
-                    stroke={pointStroke}
-                    strokeWidth={isActivePin ? 0.9 : 0.75}
-                    opacity={isDense && !isActivePin && !isWiring ? 0.55 : 1}
-                    style={{ pointerEvents: "none" }}
-                  />
-                  {/* Generous invisible hit area so small pin points stay easy to click */}
-                  <circle
-                    cx={wp.x}
-                    cy={wp.y}
-                    r={isDense ? 4.8 : 7}
-                    fill="transparent"
-                    data-pin-id={`${part.id}:${pin.id}`}
-                    style={{ cursor: isSimulating ? "default" : "crosshair" }}
-                    onMouseEnter={(e) =>
-                      setHoveredPin({
-                        partId: part.id,
-                        pinId: pin.id,
-                        name: pin.name,
-                        clientX: e.clientX,
-                        clientY: e.clientY,
-                      })
-                    }
-                    onMouseMove={(e) =>
-                      setHoveredPin((prev) =>
-                        prev
-                          ? { ...prev, clientX: e.clientX, clientY: e.clientY }
-                          : null,
-                      )
-                    }
-                    onMouseLeave={() => setHoveredPin(null)}
-                    onMouseDown={(e) =>
-                      handlePinMouseDown(e, part.id, pin.id, wp)
-                    }
-                  />
-                </g>
-              );
-            });
-          })}
+          <CanvasNotesLayer
+            isSimulating={isSimulating}
+            draggingNoteId={
+              dragMode.kind === "moveNote" ? dragMode.noteId : null
+            }
+            onStartMoveNote={handleStartMoveNote}
+            onNoteContextMenu={handleNoteContextMenu}
+          />
 
-          {/* Selected Wire Re-Routing & Reconnection Handles */}
-          {!isSimulating &&
-            !activeDrawingWire &&
-            dragMode.kind !== "reconnectWireEnd" &&
-            wires.map((wire) => {
-              if (!selectedWireIds.includes(wire.id)) return null;
-              const p1 = pinPositionLookup.get(
-                `${wire.from.partId}:${wire.from.pinId}`,
-              );
-              const p2 = pinPositionLookup.get(
-                `${wire.to.partId}:${wire.to.pinId}`,
-              );
-              if (!p1 || !p2) return null;
-
-              const { allPoints } = buildWirePath(
-                p1,
-                p2,
-                wire.points,
-                wire.style,
-              );
-              const basePoints =
-                wire.style === "orthogonal"
-                  ? allPoints.slice(1, -1)
-                  : wire.points;
-              const fullPoly = [p1, ...basePoints, p2];
-              const fromGrip = getWireEndpointGripPos(p1, allPoints[1] ?? p2);
-              const toGrip = getWireEndpointGripPos(
-                p2,
-                allPoints[allPoints.length - 2] ?? p1,
-              );
-
-              return (
-                <g key={`handles-${wire.id}`}>
-                  {/* Segment midpoint re-route handles */}
-                  {fullPoly.slice(0, -1).map((a, segIdx) => {
-                    const b = fullPoly[segIdx + 1];
-                    const len = Math.hypot(b.x - a.x, b.y - a.y);
-                    if (len < 18) return null;
-                    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-                    const axis = getSegmentDragAxis(
-                      wire.style,
-                      fullPoly,
-                      segIdx,
-                    );
-                    const cursor =
-                      axis === "x"
-                        ? "ew-resize"
-                        : axis === "y"
-                          ? "ns-resize"
-                          : "grab";
-                    return (
-                      <circle
-                        key={`seg-${segIdx}`}
-                        cx={mid.x}
-                        cy={mid.y}
-                        r={4}
-                        fill="#eef4f8"
-                        stroke="#1e5a8a"
-                        strokeWidth={1.5}
-                        data-wire-segment-handle={`${wire.id}:${segIdx}`}
-                        style={{ cursor }}
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          if (e.button !== 0) return;
-                          setDragMode({
-                            kind: "dragWireSegment",
-                            wireId: wire.id,
-                            style: wire.style,
-                            p1,
-                            p2,
-                            basePoints,
-                            segIdx,
-                            axis,
-                            historyCaptured: false,
-                          });
-                        }}
-                      >
-                        <title>Drag segment to re-route wire</title>
-                      </circle>
-                    );
-                  })}
-
-                  {/* Existing manual bend point handles */}
-                  {wire.points.map((bp, idx) => (
-                    <circle
-                      key={`bend-${idx}`}
-                      cx={bp.x}
-                      cy={bp.y}
-                      r={5.5}
-                      fill="#ffffff"
-                      stroke="#1e5a8a"
-                      strokeWidth={2}
-                      data-wire-bend-handle={`${wire.id}:${idx}`}
-                      style={{ cursor: "grab" }}
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        if (e.button !== 0) return;
-                        setDragMode({
-                          kind: "moveBendPoint",
-                          wireId: wire.id,
-                          index: idx,
-                          historyCaptured: false,
-                        });
-                      }}
-                      onDoubleClick={(e) => {
-                        e.stopPropagation();
-                        updateWirePoints(
-                          wire.id,
-                          wire.points.filter((_, i) => i !== idx),
-                          true,
-                        );
-                        playSfx("wireBend");
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        updateWirePoints(
-                          wire.id,
-                          wire.points.filter((_, i) => i !== idx),
-                          true,
-                        );
-                        playSfx("wireBend");
-                      }}
-                    >
-                      <title>
-                        Drag to move bend · Right-click or double-click to
-                        remove
-                      </title>
-                    </circle>
-                  ))}
-
-                  {/* Endpoint reconnect grips (offset along wire so pins stay clickable) */}
-                  {(
-                    [
-                      {
-                        end: "from" as const,
-                        grip: fromGrip,
-                        fixedEndpoint: wire.to,
-                        fixedPos: p2,
-                        origEndpoint: wire.from,
-                        cursorPos: p1,
-                        title: "Drag to reconnect wire start to another pin",
-                      },
-                      {
-                        end: "to" as const,
-                        grip: toGrip,
-                        fixedEndpoint: wire.from,
-                        fixedPos: p1,
-                        origEndpoint: wire.to,
-                        cursorPos: p2,
-                        title: "Drag to reconnect wire end to another pin",
-                      },
-                    ] as const
-                  ).map((g) => (
-                    <circle
-                      key={g.end}
-                      cx={g.grip.x}
-                      cy={g.grip.y}
-                      r={4.5}
-                      fill="#ffffff"
-                      stroke="#15803d"
-                      strokeWidth={1.8}
-                      data-wire-endpoint-handle={`${wire.id}:${g.end}`}
-                      style={{ cursor: "grab" }}
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        if (e.button !== 0) return;
-                        setDragMode({
-                          kind: "reconnectWireEnd",
-                          wireId: wire.id,
-                          end: g.end,
-                          fixedEndpoint: g.fixedEndpoint,
-                          fixedPos: g.fixedPos,
-                          origEndpoint: g.origEndpoint,
-                          cursorPos: g.cursorPos,
-                          snappedPin: null,
-                        });
-                      }}
-                    >
-                      <title>{g.title}</title>
-                    </circle>
-                  ))}
-                </g>
-              );
-            })}
-
-          {/* Sticky Notes Layer */}
-          {showNotes &&
-            notes.map((note) => {
-              const isSelected = selectedNoteId === note.id;
-              const isDraggingNote =
-                dragMode.kind === "moveNote" && dragMode.noteId === note.id;
-              const tiltDeg = getNoteTiltDeg(note.id);
-              return (
-                <foreignObject
-                  key={note.id}
-                  x={note.x}
-                  y={note.y}
-                  width={note.width}
-                  height={note.height}
-                  className="cb-note-foreign"
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    selectNote(note.id);
-                  }}
-                  onContextMenu={(e) => {
-                    selectNote(note.id);
-                    openContextMenu("note", e, { noteId: note.id });
-                  }}
-                >
-                  <div
-                    className="cb-note-card"
-                    data-selected={isSelected ? "true" : undefined}
-                    data-dragging={isDraggingNote ? "true" : undefined}
-                    style={{ "--note-tilt": `${tiltDeg}deg` } as React.CSSProperties}
-                  >
-                    <div
-                      className="cb-note-paper"
-                      style={{ backgroundColor: note.color }}
-                    >
-                      <div
-                        className="cb-note-head"
-                        title={
-                          isSimulating
-                            ? "Sticky note (locked during simulation)"
-                            : "Drag sticky note"
-                        }
-                        style={{ cursor: isSimulating ? "default" : undefined }}
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          selectNote(note.id);
-                          if (isSimulating) return;
-                          const pt = clientToWorld(e.clientX, e.clientY);
-                          setDragMode({
-                            kind: "moveNote",
-                            noteId: note.id,
-                            startWorldX: pt.x,
-                            startWorldY: pt.y,
-                            origX: note.x,
-                            origY: note.y,
-                            historyCaptured: false,
-                          });
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="cb-note-delete"
-                          disabled={isSimulating}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isSimulating) return;
-                            selectNote(note.id);
-                            deleteSelected();
-                          }}
-                          aria-label="Delete note"
-                          title="Delete note"
-                        >
-                          ×
-                        </button>
-                      </div>
-                      <textarea
-                        className="cb-note-textarea"
-                        placeholder="Write a note..."
-                        value={note.text}
-                        readOnly={isSimulating}
-                        onFocus={() => {
-                          if (!isSimulating) captureHistory();
-                        }}
-                        onChange={(e) =>
-                          updateNote(note.id, { text: e.target.value }, false)
-                        }
-                      />
-                    </div>
-                    <svg
-                      className="cb-note-curl"
-                      viewBox="0 0 16 16"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M0 16 L16 0 L3.2 0 C1.6 0 0 1.6 0 3.2 Z"
-                        fill={note.color}
-                      />
-                      <path
-                        d="M0 16 L16 0 L3.2 0 C1.6 0 0 1.6 0 3.2 Z"
-                        fill="rgba(255, 255, 255, 0.34)"
-                      />
-                      <path
-                        d="M0 16 L16 0 L13.8 2.2 L2.2 13.8 Z"
-                        fill="rgba(0, 0, 0, 0.09)"
-                      />
-                    </svg>
-                  </div>
-                </foreignObject>
-              );
-            })}
-
-          {/* Drag-drop preview */}
           {dropPreview && dropBounds && (
             <g opacity={0.5} style={{ pointerEvents: "none" }}>
               <rect
@@ -1866,7 +1493,6 @@ export const WorkspaceCanvas: React.FC = () => {
             </g>
           )}
 
-          {/* Wire connection latch settle rings */}
           {wireLatches.map((l) => (
             <circle
               key={l.key}
@@ -1880,7 +1506,6 @@ export const WorkspaceCanvas: React.FC = () => {
             />
           ))}
 
-          {/* Marquee multi-select box */}
           {dragMode.kind === "marquee" && (
             <rect
               x={Math.min(dragMode.startWorldX, dragMode.currWorldX)}
@@ -1911,7 +1536,7 @@ export const WorkspaceCanvas: React.FC = () => {
         </div>
       )}
 
-      {parts.length === 0 && (
+      {!hasParts && (
         <div className="cb-empty-hint">
           <h3>CircuitBench Workspace</h3>
           <p>
@@ -1932,62 +1557,60 @@ export const WorkspaceCanvas: React.FC = () => {
         onZoomToFit={handleZoomToFit}
       />
 
-      {isSimulating &&
-        simulationResult &&
-        simulationResult.warnings.length > 0 && (
-          <div className="cb-warnings-stack" role="status" aria-live="polite">
-            {simulationResult.warnings.map((w) => {
-              const targetIds = w.partIds ?? w.componentIds ?? [];
-              const hasTargets = targetIds.length > 0;
-              const icon =
-                w.severity === "error" ? (
-                  <OctagonAlert
-                    size={13}
-                    style={{ flexShrink: 0, marginTop: 1 }}
-                  />
-                ) : w.severity === "warning" ? (
-                  <AlertTriangle
-                    size={13}
-                    style={{ flexShrink: 0, marginTop: 1 }}
-                  />
-                ) : (
-                  <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-                );
-
-              return hasTargets ? (
-                <button
-                  key={w.id}
-                  type="button"
-                  className={`cb-warning-pill interactive ${w.severity}`}
-                  title="Click to select affected component"
-                  onMouseEnter={() =>
-                    setHoveredWarning({
-                      partIds: targetIds,
-                      severity: w.severity,
-                    })
-                  }
-                  onMouseLeave={() => setHoveredWarning(null)}
-                  onFocus={() =>
-                    setHoveredWarning({
-                      partIds: targetIds,
-                      severity: w.severity,
-                    })
-                  }
-                  onBlur={() => setHoveredWarning(null)}
-                  onClick={() => focusWarningParts(targetIds)}
-                >
-                  {icon}
-                  <span>{w.message}</span>
-                </button>
+      {isSimulating && warnings && warnings.length > 0 && (
+        <div className="cb-warnings-stack" role="status" aria-live="polite">
+          {warnings.map((w) => {
+            const targetIds = w.partIds ?? w.componentIds ?? [];
+            const hasTargets = targetIds.length > 0;
+            const icon =
+              w.severity === "error" ? (
+                <OctagonAlert
+                  size={13}
+                  style={{ flexShrink: 0, marginTop: 1 }}
+                />
+              ) : w.severity === "warning" ? (
+                <AlertTriangle
+                  size={13}
+                  style={{ flexShrink: 0, marginTop: 1 }}
+                />
               ) : (
-                <div key={w.id} className={`cb-warning-pill ${w.severity}`}>
-                  {icon}
-                  <span>{w.message}</span>
-                </div>
+                <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
               );
-            })}
-          </div>
-        )}
+
+            return hasTargets ? (
+              <button
+                key={w.id}
+                type="button"
+                className={`cb-warning-pill interactive ${w.severity}`}
+                title="Click to select affected component"
+                onMouseEnter={() =>
+                  setHoveredWarning({
+                    partIds: targetIds,
+                    severity: w.severity,
+                  })
+                }
+                onMouseLeave={() => setHoveredWarning(null)}
+                onFocus={() =>
+                  setHoveredWarning({
+                    partIds: targetIds,
+                    severity: w.severity,
+                  })
+                }
+                onBlur={() => setHoveredWarning(null)}
+                onClick={() => focusWarningParts(targetIds)}
+              >
+                {icon}
+                <span>{w.message}</span>
+              </button>
+            ) : (
+              <div key={w.id} className={`cb-warning-pill ${w.severity}`}>
+                {icon}
+                <span>{w.message}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <CanvasZoomControls
         zoom={viewport.zoom}

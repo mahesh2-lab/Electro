@@ -13,7 +13,7 @@ import { renderDeviceArt } from "../art/artRegistry";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { DeviceDefinition } from "../types/circuit";
 
-const DeviceThumb: React.FC<{ device: DeviceDefinition }> = ({ device }) => {
+const DeviceThumb: React.FC<{ device: DeviceDefinition }> = React.memo(({ device }) => {
   const art = renderDeviceArt(device.art, { device });
   const pad = 4;
   const vbX = art.bounds.minX - pad;
@@ -32,9 +32,10 @@ const DeviceThumb: React.FC<{ device: DeviceDefinition }> = ({ device }) => {
       {art.element}
     </svg>
   );
-};
+});
+DeviceThumb.displayName = "DeviceThumb";
 
-export const RightSidebar: React.FC = () => {
+export const RightSidebar: React.FC = React.memo(() => {
   const devices = useCircuitStore((s) => s.devices);
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const devicesError = useCircuitStore((s) => s.devicesError);
@@ -47,7 +48,6 @@ export const RightSidebar: React.FC = () => {
   const viewMode = useCircuitStore((s) => s.sidebarViewMode);
   const setViewMode = useCircuitStore((s) => s.setSidebarViewMode);
   const addPart = useCircuitStore((s) => s.addPart);
-  const viewport = useCircuitStore((s) => s.viewport);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
 
   const categories = useMemo(
@@ -57,6 +57,7 @@ export const RightSidebar: React.FC = () => {
 
   const quickPlace = (deviceId: string) => {
     if (isSimulating) return;
+    const viewport = useCircuitStore.getState().viewport;
     const cx = (400 - viewport.panX) / viewport.zoom;
     const cy = (300 - viewport.panY) / viewport.zoom;
     addPart(deviceId, cx, cy);
@@ -301,4 +302,5 @@ export const RightSidebar: React.FC = () => {
       )}
     </aside>
   );
-};
+});
+RightSidebar.displayName = "RightSidebar";

@@ -1,73 +1,185 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { OctagonAlert, RefreshCw } from "lucide-react";
-import { TopBar } from "./TopBar";
+import { AppShell } from "./AppShell";
 import { Toolbar } from "./Toolbar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import { useCircuitStore } from "../store/useCircuitStore";
-import { solveCircuit } from "../simulation/mnaSolver";
+import {
+  cancelPendingSimulation,
+  runSimulationAdaptive,
+} from "../simulation/simulationRunner";
 import { ViewMode } from "../types/circuit";
 import { isEditableTarget } from "../utils/dom";
+import { resolveWorkspaceRoute } from "../config/navigation";
 import { readStoredSfxEnabled, warmUpSfx } from "../utils/sfx";
 import {
-  downloadProjectJson,
   formatSavedTime,
-  loadFromLocalStorage,
-  saveToLocalStorage,
+  loadProjectFromDb,
+  saveProjectToDb,
   serializeProject,
 } from "../utils/storage";
-
-function pathnameToViewMode(pathname: string): ViewMode {
-  if (pathname === "/schematic") return "schematic";
-  if (pathname === "/components") return "components";
-  if (pathname === "/admin") return "admin";
-  return "circuit";
-}
 
 export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const pathname = usePathname();
-  const pathnameRef = useRef(pathname);
+  const route = resolveWorkspaceRoute(pathname);
 
-  const projectName = useCircuitStore((s) => s.projectName);
-  const parts = useCircuitStore((s) => s.parts);
-  const wires = useCircuitStore((s) => s.wires);
-  const notes = useCircuitStore((s) => s.notes);
-  const viewport = useCircuitStore((s) => s.viewport);
-  const deviceMap = useCircuitStore((s) => s.deviceMap);
+  return (
+    <AppShell>
+      {route.shell === "app" ? (
+        children
+      ) : (
+        <ActiveWorkspaceShell viewMode={route.viewMode ?? "circuit"}>
+          {children}
+        </ActiveWorkspaceShell>
+      )}
+    </AppShell>
+  );
+};
+
+const ActiveWorkspaceShell: React.FC<{
+  children: React.ReactNode;
+  viewMode: ViewMode;
+}> = ({ children, viewMode }) => {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedProjectId = searchParams.get("projectId");
+  const pathnameRef = useRef(pathname);
+  const activeProjectId = useRef<string | null>(requestedProjectId);
+
   const devicesError = useCircuitStore((s) => s.devicesError);
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const loadDevices = useCircuitStore((s) => s.loadDevices);
-  const isSimulating = useCircuitStore((s) => s.isSimulating);
 
   useEffect(() => {
     pathnameRef.current = pathname;
-    useCircuitStore.getState().setViewMode(pathnameToViewMode(pathname));
-  }, [pathname]);
+    useCircuitStore.getState().setViewMode(viewMode);
+  }, [pathname, viewMode]);
 
   useEffect(() => {
     void loadDevices();
   }, [loadDevices]);
 
+  // Adaptive simulation runner (sync by default, promotes to Web Worker on stutter)
   useEffect(() => {
-    if (!isSimulating) {
-      useCircuitStore.getState().setSimulationResult(null);
-      return;
-    }
-    const result = solveCircuit(projectName, parts, wires, deviceMap);
-    useCircuitStore.getState().setSimulationResult(result);
-  }, [isSimulating, projectName, parts, wires, deviceMap]);
+    const syncSimulation = () => {
+      const state = useCircuitStore.getState();
+      if (!state.isSimulating) {
+        cancelPendingSimulation();
+        if (state.simulationResult !== null) {
+          state.setSimulationResult(null);
+        }
+        return;
+      }
+      runSimulationAdaptive(
+        {
+          projectName: state.projectName,
+          parts: state.parts,
+          wires: state.wires,
+          deviceMap: state.deviceMap,
+        },
+        (result) => {
+          if (useCircuitStore.getState().isSimulating) {
+            useCircuitStore.getState().setSimulationResult(result);
+          }
+        }
+      );
+    };
 
-  useEffect(() => {
-    useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
-    const saved = loadFromLocalStorage();
-    if (saved) {
-      useCircuitStore.getState().loadProjectData(saved);
-    }
+    syncSimulation();
+    let prev = useCircuitStore.getState();
+    const unsubscribe = useCircuitStore.subscribe((next) => {
+      if (
+        next.isSimulating !== prev.isSimulating ||
+        (next.isSimulating &&
+          (next.projectName !== prev.projectName ||
+            next.parts !== prev.parts ||
+            next.wires !== prev.wires ||
+            next.deviceMap !== prev.deviceMap))
+      ) {
+        prev = next;
+        syncSimulation();
+        return;
+      }
+      prev = next;
+    });
+
+    return () => {
+      unsubscribe();
+      cancelPendingSimulation();
+    };
   }, []);
+
+  // Load persisted project from PostgreSQL and autosave changes without re-rendering shell
+  useEffect(() => {
+    let active = true;
+    let hydrated = false;
+    let saveTimer: number | null = null;
+    activeProjectId.current = requestedProjectId;
+
+    useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
+
+    void loadProjectFromDb(requestedProjectId ?? undefined).then((saved) => {
+      if (!active) return;
+      if (saved) {
+        activeProjectId.current = saved.id;
+        useCircuitStore.getState().loadProjectData(saved);
+      } else if (requestedProjectId) {
+        useCircuitStore.getState().resetProject();
+      } else if (!requestedProjectId) {
+        activeProjectId.current = null;
+      }
+      hydrated = true;
+    });
+
+    let prev = useCircuitStore.getState();
+    const unsubscribe = useCircuitStore.subscribe((next) => {
+      if (!hydrated) {
+        prev = next;
+        return;
+      }
+      if (
+        next.projectName === prev.projectName &&
+        next.parts === prev.parts &&
+        next.wires === prev.wires &&
+        next.notes === prev.notes &&
+        next.viewport === prev.viewport
+      ) {
+        prev = next;
+        return;
+      }
+      prev = next;
+      if (saveTimer !== null) window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(() => {
+        const current = useCircuitStore.getState();
+        const payload = serializeProject({
+          name: current.projectName,
+          parts: current.parts,
+          wires: current.wires,
+          notes: current.notes,
+          viewport: current.viewport,
+        });
+        void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
+          (savedProjectId) => {
+            if (savedProjectId && active) {
+              activeProjectId.current = savedProjectId;
+              useCircuitStore.getState().setLastSavedAt(formatSavedTime());
+            }
+          },
+        );
+      }, 600);
+    });
+
+    return () => {
+      active = false;
+      if (saveTimer !== null) window.clearTimeout(saveTimer);
+      unsubscribe();
+    };
+  }, [requestedProjectId]);
 
   useEffect(() => {
     const unlock = () => warmUpSfx();
@@ -78,21 +190,6 @@ export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
       window.removeEventListener("keydown", unlock, { capture: true });
     };
   }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const payload = serializeProject({
-        name: projectName,
-        parts,
-        wires,
-        notes,
-        viewport,
-      });
-      saveToLocalStorage(payload);
-      useCircuitStore.getState().setLastSavedAt(formatSavedTime());
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [projectName, parts, wires, notes, viewport]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -127,9 +224,14 @@ export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
           notes: state.notes,
           viewport: state.viewport,
         });
-        downloadProjectJson(payload);
-        state.setLastSavedAt(formatSavedTime());
-        state.markManualSave();
+        void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
+          (savedProjectId) => {
+            if (savedProjectId) {
+              activeProjectId.current = savedProjectId;
+              useCircuitStore.getState().setLastSavedAt(formatSavedTime());
+            }
+          },
+        );
         return;
       }
 
@@ -184,7 +286,8 @@ export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const isCanvasView =
-        pathnameRef.current === "/" || pathnameRef.current === "/schematic";
+        pathnameRef.current === "/editor" ||
+        pathnameRef.current === "/schematic";
 
       if (mod && (key === "a" || e.code === "KeyA") && isCanvasView) {
         e.preventDefault();
@@ -289,8 +392,7 @@ export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
 
   return (
     <div className="cb-app">
-      <TopBar />
-      {pathname === "/" && <Toolbar />}
+      {pathname === "/editor" && <Toolbar />}
       {devicesError && (
         <div
           role="alert"

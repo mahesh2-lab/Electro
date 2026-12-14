@@ -44,11 +44,10 @@ export default function NotFound() {
           color: "var(--text-secondary)",
         }}
       >
-        The requested workspace route does not exist. Return to the Circuit
-        canvas to continue designing.
+        The requested page does not exist. Return to your dashboard to continue.
       </p>
       <Link
-        href="/"
+        href="/dashboard"
         className="cb-file-btn"
         style={{
           marginTop: 6,
@@ -57,7 +56,7 @@ export default function NotFound() {
         }}
       >
         <CircuitBoard size={14} strokeWidth={1.75} />
-        <span>Back to Circuit</span>
+        <span>Back to dashboard</span>
       </Link>
     </div>
   );

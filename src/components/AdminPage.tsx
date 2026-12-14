@@ -15,6 +15,8 @@ import { renderDeviceArt } from '../art/artRegistry';
 import { validateDevicesRegistry } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from '../simulation/models';
 import { useCircuitStore } from '../store/useCircuitStore';
+import { Card } from './ui/card';
+import { Table } from './ui/table';
 import type {
   DeviceDefinition,
   DevicePin,
@@ -22,22 +24,16 @@ import type {
 } from '../types/circuit';
 import { triggerBlobDownload } from '../utils/dom';
 
-function makeEmptyDraft(devices: DeviceDefinition[] = []): DeviceDefinition {
-  const seed = devices.find((d) => d.model === 'resistor') ?? devices[0];
+function makeEmptyDraft(): DeviceDefinition {
   return {
     id: '',
     name: '',
-    category: seed?.category ?? 'Basic',
-    refPrefix: seed?.refPrefix ?? 'R',
-    model: seed?.model ?? 'resistor',
-    art: seed?.art ?? 'art/resistor.svg',
-    pins: structuredClone(
-      seed?.pins ?? [
-        { id: '1', name: 'Terminal 1', x: 0, y: 20 },
-        { id: '2', name: 'Terminal 2', x: 0, y: -20 },
-      ]
-    ),
-    properties: structuredClone(seed?.properties ?? []),
+    category: '',
+    refPrefix: '',
+    model: '',
+    art: '',
+    pins: [],
+    properties: [],
   };
 }
 
@@ -56,7 +52,7 @@ export const AdminPage: React.FC = () => {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [idTouched, setIdTouched] = useState(false);
-  const [draft, setDraft] = useState<DeviceDefinition>(() => makeEmptyDraft(devices));
+  const [draft, setDraft] = useState<DeviceDefinition>(() => makeEmptyDraft());
   const [search, setSearch] = useState('');
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -87,7 +83,7 @@ export const AdminPage: React.FC = () => {
   const startNew = () => {
     setEditingId(null);
     setIdTouched(false);
-    setDraft(makeEmptyDraft(devices));
+    setDraft(makeEmptyDraft());
     setStatusMsg(null);
   };
 
@@ -235,15 +231,12 @@ export const AdminPage: React.FC = () => {
 
     setSaving(true);
     try {
-      const res = await upsertDeviceDefinition(candidate);
+      await upsertDeviceDefinition(candidate);
       setEditingId(candidate.id);
       setIdTouched(true);
       setStatusMsg({
         kind: 'ok',
-        text:
-          res.persistedTo === 'server'
-            ? `Saved "${candidate.name}" to devices.json! It is now available in the Components panel.`
-            : `Saved "${candidate.name}" to local browser registry.`,
+        text: `Saved "${candidate.name}" to the database registry. It is now available in the Components panel.`,
       });
     } catch (err) {
       setStatusMsg({
@@ -259,22 +252,26 @@ export const AdminPage: React.FC = () => {
     if (devices.length <= 1) {
       setStatusMsg({
         kind: 'err',
-        text: 'Cannot delete the last remaining component in devices.json.',
+        text: 'Cannot delete the last remaining component in the registry.',
       });
       return;
     }
-    if (!window.confirm(`Delete "${dev.name}" (${dev.id}) from devices.json?`)) return;
-    const res = await deleteDeviceDefinition(dev.id);
-    if (editingId === dev.id) {
-      startNew();
+    if (!window.confirm(`Delete "${dev.name}" (${dev.id}) from the database registry?`)) return;
+    try {
+      await deleteDeviceDefinition(dev.id);
+      if (editingId === dev.id) {
+        startNew();
+      }
+      setStatusMsg({
+        kind: 'ok',
+        text: `Deleted "${dev.name}" from the database registry.`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Failed to delete component.',
+      });
     }
-    setStatusMsg({
-      kind: 'ok',
-      text:
-        res.persistedTo === 'server'
-          ? `Deleted "${dev.name}" from devices.json.`
-          : `Deleted "${dev.name}" from local browser registry.`,
-    });
   };
 
   const handleExportDevicesJson = () => {
@@ -295,7 +292,7 @@ export const AdminPage: React.FC = () => {
           <div>
             <h2>Component Registry</h2>
             <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-              {devices.length} device{devices.length === 1 ? '' : 's'} in devices.json
+              {devices.length} device{devices.length === 1 ? '' : 's'} in database
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -389,7 +386,7 @@ export const AdminPage: React.FC = () => {
                 {editingId ? `Edit Component: ${draft.name || editingId}` : 'Add New Component'}
               </h1>
               <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                Components saved here update devices.json and immediately appear in the Components panel.
+                Components saved here update the database and immediately appear in the Components panel.
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -433,7 +430,7 @@ export const AdminPage: React.FC = () => {
 
           {/* Basic Metadata + Live Preview */}
           <div className="cb-admin-grid-2" style={{ alignItems: 'start' }}>
-            <div className="cb-admin-card">
+            <Card className="cb-admin-card">
               <h3 className="cb-admin-card-title">
                 <span>1. Component Identity & Model</span>
                 <button
@@ -522,6 +519,9 @@ export const AdminPage: React.FC = () => {
                     value={draft.model}
                     onChange={(e) => setDraft((prev) => ({ ...prev, model: e.target.value }))}
                   >
+                    <option value="" disabled>
+                      Select a model
+                    </option>
                     {modelKeys.map((m) => (
                       <option key={m} value={m}>
                         {m}
@@ -563,9 +563,9 @@ export const AdminPage: React.FC = () => {
                   onChange={(e) => setDraft((prev) => ({ ...prev, customSvg: e.target.value }))}
                 />
               </div>
-            </div>
+            </Card>
 
-            <div className="cb-admin-card">
+            <Card className="cb-admin-card">
               <h3 className="cb-admin-card-title">
                 <span>Live SVG & Pin Coordinate Preview</span>
                 <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
@@ -600,18 +600,18 @@ export const AdminPage: React.FC = () => {
                   ))}
                 </svg>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* Pins Table */}
-          <div className="cb-admin-card">
+          <Card className="cb-admin-card">
             <h3 className="cb-admin-card-title">
               <span>2. Pins ({draft.pins.length})</span>
               <button type="button" className="cb-file-btn" onClick={addPin}>
                 <Plus size={13} /> Add Pin
               </button>
             </h3>
-            <table className="cb-admin-table">
+            <Table className="cb-admin-table">
               <thead>
                 <tr>
                   <th>Pin ID</th>
@@ -674,11 +674,11 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Table>
+          </Card>
 
           {/* Properties Table */}
-          <div className="cb-admin-card">
+          <Card className="cb-admin-card">
             <h3 className="cb-admin-card-title">
               <span>3. Editable Properties ({draft.properties.length})</span>
               <button type="button" className="cb-file-btn" onClick={addProperty}>
@@ -690,7 +690,7 @@ export const AdminPage: React.FC = () => {
                 No editable properties defined. Click &quot;Add Property&quot; if this component should be configurable.
               </div>
             ) : (
-              <table className="cb-admin-table">
+              <Table className="cb-admin-table">
                 <thead>
                   <tr>
                     <th>ID</th>
@@ -871,9 +871,9 @@ export const AdminPage: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             )}
-          </div>
+          </Card>
         </form>
       </section>
     </div>

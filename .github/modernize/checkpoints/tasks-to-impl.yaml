@@ -1,0 +1,137 @@
+metadata:
+  generated: "2026-12-14"
+  source_tasks: "USER-PHASE-2-AND-3"
+  last_updated: "2026-12-14"
+summary:
+  total_tasks: 6
+  completed_tasks: 6
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+tasks:
+  - task_id: "T-P2-TEMPLATES"
+    description: "Add authored simulator-backed circuit templates"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/content/templates.ts"
+          changes:
+            - change_type: "added"
+              description: "Added three authored starter circuit definitions"
+        - file: "src/components/TemplatesClient.tsx"
+          changes:
+            - change_type: "added"
+              description: "Added template search and project creation"
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm test"
+        passed: 71``
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Template registry and simulation validation pass"
+  - task_id: "T-P2-LEARN"
+    description: "Add authored learning pages"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/content/lessons.ts"
+          changes:
+            - change_type: "added"
+              description: "Added authored lesson content"
+        - file: "src/app/(workspace)/learn/page.tsx"
+          changes:
+            - change_type: "added"
+              description: "Added lesson index"
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm run build"
+        passed: 14
+        failed: 0
+        skipped: 0
+        failures: []
+  - task_id: "T-P3-SCHEMA"
+    description: "Add private/public project publishing fields"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "prisma/schema.prisma"
+          changes:
+            - change_type: "modified"
+              description: "Added visibility and published_at fields"
+        - file: "prisma/migrations/20261214100000_project_visibility/migration.sql"
+          changes:
+            - change_type: "added"
+              description: "Applied project visibility migration"
+    verification:
+      build_passed: true
+      test_results:
+        command: "prisma migrate deploy"
+        passed: 1
+        failed: 0
+        skipped: 0
+        failures: []
+  - task_id: "T-P3-PUBLISH"
+    description: "Add owner-scoped private/public visibility updates"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/app/api/projects/[projectId]/visibility/route.ts"
+          changes:
+            - change_type: "added"
+              description: "Added authenticated visibility update endpoint"
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm run build"
+        passed: 1
+        failed: 0
+        skipped: 0
+        failures: []
+  - task_id: "T-P3-COMMUNITY"
+    description: "Add public Community browse and detail pages"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/components/CommunityClient.tsx"
+          changes:
+            - change_type: "added"
+              description: "Added search and public project browsing"
+        - file: "src/components/CommunityDetailClient.tsx"
+          changes:
+            - change_type: "added"
+              description: "Added public circuit detail and remix"
+  - task_id: "T-P3-REMIX"
+    description: "Create owned project copies from public circuits"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/app/api/community/[projectId]/remix/route.ts"
+          changes:
+            - change_type: "added"
+              description: "Added authenticated public-to-owned remix copy"
+pending_tasks: []
+untracked_changes: []
+traceability_chain:
+  - chain_id: "TRACE-PHASE-2"
+    requirement: "Templates and Learn"
+    plan_phase: "Phase 2"
+    plan_item: "Authored templates and lessons"
+    tasks: ["T-P2-TEMPLATES", "T-P2-LEARN"]
+    files: ["src/content/templates.ts", "src/content/lessons.ts"]
+    status: "complete"
+  - chain_id: "TRACE-PHASE-3"
+    requirement: "Community with private-by-default publishing"
+    plan_phase: "Phase 3"
+    plan_item: "Publish, browse, open, and remix"
+    tasks: ["T-P3-SCHEMA", "T-P3-PUBLISH", "T-P3-COMMUNITY", "T-P3-REMIX"]
+    files: ["prisma/schema.prisma", "src/app/api/community", "src/components/CommunityClient.tsx"]
+    status: "complete"
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Automatic approval selected; no reporting or moderation queue was added"
+  blocking_issues: []

@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { buildPartLabels } from '../simulation/netlist';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { formatValueWithUnit } from '../utils/units';
+import { Table } from './ui/table';
 
 export const ComponentListView: React.FC = () => {
   const parts = useCircuitStore((s) => s.parts);
@@ -38,7 +39,7 @@ export const ComponentListView: React.FC = () => {
           No components placed yet. Switch to Circuit view and drag parts from the sidebar.
         </div>
       ) : (
-        <table className="cb-bom-table">
+        <Table className="cb-bom-table">
           <thead>
             <tr>
               <th>Ref</th>
@@ -81,7 +82,7 @@ export const ComponentListView: React.FC = () => {
               );
             })}
           </tbody>
-        </table>
+        </Table>
       )}
     </div>
   );
