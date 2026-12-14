@@ -50,7 +50,7 @@ const WIRE_STYLE_OPTIONS: {
   },
 ];
 
-export const Toolbar: React.FC = () => {
+export const Toolbar: React.FC = React.memo(() => {
   const wireColor = useCircuitStore((s) => s.wireColor);
   const setWireColor = useCircuitStore((s) => s.setWireColor);
   const wireStyle = useCircuitStore((s) => s.wireStyle);
@@ -60,13 +60,17 @@ export const Toolbar: React.FC = () => {
   const isSimulating = useCircuitStore((s) => s.isSimulating);
   const toggleSimulation = useCircuitStore((s) => s.toggleSimulation);
 
-  const selectedPartIds = useCircuitStore((s) => s.selectedPartIds);
-  const selectedWireIds = useCircuitStore((s) => s.selectedWireIds);
-  const selectedNoteId = useCircuitStore((s) => s.selectedNoteId);
-  const clipboard = useCircuitStore((s) => s.clipboard);
+  const hasSelection = useCircuitStore(
+    (s) =>
+      s.selectedPartIds.length > 0 ||
+      s.selectedWireIds.length > 0 ||
+      s.selectedNoteId !== null,
+  );
+  const hasPartSelection = useCircuitStore((s) => s.selectedPartIds.length > 0);
+  const canPaste = useCircuitStore((s) => Boolean(s.clipboard?.parts.length));
   const lastCopiedAt = useCircuitStore((s) => s.lastCopiedAt);
-  const past = useCircuitStore((s) => s.past);
-  const future = useCircuitStore((s) => s.future);
+  const canUndo = useCircuitStore((s) => s.past.length > 0);
+  const canRedo = useCircuitStore((s) => s.future.length > 0);
 
   const copySelected = useCircuitStore((s) => s.copySelected);
   const pasteClipboard = useCircuitStore((s) => s.pasteClipboard);
@@ -103,12 +107,6 @@ export const Toolbar: React.FC = () => {
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  const hasSelection =
-    selectedPartIds.length > 0 ||
-    selectedWireIds.length > 0 ||
-    selectedNoteId !== null;
-  const hasPartSelection = selectedPartIds.length > 0;
-
   return (
     <div className="cb-toolbar" role="toolbar" aria-label="Circuit tools">
       <div className="cb-toolbar-group">
@@ -132,7 +130,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Paste (Ctrl+V)"
             aria-label="Paste"
-            disabled={isSimulating || !clipboard}
+            disabled={isSimulating || !canPaste}
             onClick={pasteClipboard}
           >
             <ClipboardPaste size={15} strokeWidth={1.75} />
@@ -155,7 +153,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Undo (Ctrl+Z)"
             aria-label="Undo"
-            disabled={isSimulating || past.length === 0}
+            disabled={isSimulating || !canUndo}
             onClick={undo}
           >
             <Undo2 size={15} strokeWidth={1.75} />
@@ -165,7 +163,7 @@ export const Toolbar: React.FC = () => {
             className="cb-tool-btn"
             title="Redo (Ctrl+Y)"
             aria-label="Redo"
-            disabled={isSimulating || future.length === 0}
+            disabled={isSimulating || !canRedo}
             onClick={redo}
           >
             <Redo2 size={15} strokeWidth={1.75} />
@@ -306,4 +304,5 @@ export const Toolbar: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+Toolbar.displayName = "Toolbar";

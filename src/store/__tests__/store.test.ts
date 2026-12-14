@@ -364,4 +364,23 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
     useCircuitStore.getState().setViewport({ panX: 40, zoom: 1.5 });
     expect(useCircuitStore.getState().viewport).toEqual({ panX: 40, panY: 0, zoom: 1.5 });
   });
+
+  it('records only one undo step across multiple moveParts updates in a single drag', () => {
+    const s = useCircuitStore.getState();
+    const r = s.addPart('resistor', 100, 100)!;
+    const historyCountBeforeDrag = useCircuitStore.getState().past.length;
+
+    // Simulate one drag: captureHistory once at drag start, then multiple moveParts(..., false)
+    useCircuitStore.getState().captureHistory();
+    useCircuitStore.getState().moveParts([{ id: r.id, x: 120, y: 100 }], false);
+    useCircuitStore.getState().moveParts([{ id: r.id, x: 140, y: 120 }], false);
+    useCircuitStore.getState().moveParts([{ id: r.id, x: 200, y: 160 }], false);
+
+    expect(useCircuitStore.getState().past.length).toBe(historyCountBeforeDrag + 1);
+    expect(useCircuitStore.getState().parts[0]).toMatchObject({ x: 200, y: 160 });
+
+    // Single undo returns all the way back to the pre-drag coordinate
+    useCircuitStore.getState().undo();
+    expect(useCircuitStore.getState().parts[0]).toMatchObject({ x: 100, y: 100 });
+  });
 });

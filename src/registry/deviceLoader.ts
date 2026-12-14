@@ -268,8 +268,6 @@ export function validateDevicesRegistry(raw: unknown): DevicesRegistryFile {
   };
 }
 
-const DEVICES_OVERRIDE_KEY = 'circuitbench:devices-override:v1';
-
 /**
  * Fetches and validates the device registry from the given URL (default: '/devices.json').
  */
@@ -282,55 +280,32 @@ export async function loadDevicesFromUrl(url = '/devices.json'): Promise<DeviceD
   }
   const raw: unknown = await response.json();
   const validated = validateDevicesRegistry(raw);
-  try {
-    const localRaw =
-      typeof window !== 'undefined' && typeof window.localStorage?.getItem === 'function'
-        ? window.localStorage.getItem(DEVICES_OVERRIDE_KEY)
-        : null;
-    if (localRaw) {
-      const localValidated = validateDevicesRegistry(JSON.parse(localRaw));
-      return localValidated.devices;
-    }
-  } catch {
-    // Ignore invalid local override
-  }
   return validated.devices;
 }
 
 /**
- * Validates and saves the device registry to `/api/devices` (writing root `devices.json` in dev/preview),
- * falling back to localStorage override if the dev API is unavailable.
+ * Validates and persists the device registry to `/api/devices` (PostgreSQL).
  */
 export async function saveDevicesRegistry(
   devices: DeviceDefinition[]
-): Promise<{ persistedTo: 'server' | 'local' }> {
+): Promise<{ persistedTo: 'server' }> {
   const payload = validateDevicesRegistry({ version: 1, devices });
-  try {
-    const res = await fetch('/api/devices', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      try {
-        if (typeof window !== 'undefined') window.localStorage?.removeItem(DEVICES_OVERRIDE_KEY);
-      } catch {
-        // ignore
-      }
-      return { persistedTo: 'server' };
+  const res = await fetch('/api/devices', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    let message = `${res.status} ${res.statusText}`.trim();
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body.error) message = body.error;
+    } catch {
+      // ignore json parse failure
     }
-  } catch {
-    // Static build fallback
+    throw new Error(`Failed to save device registry: ${message}`);
   }
-
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage?.setItem(DEVICES_OVERRIDE_KEY, JSON.stringify(payload));
-    }
-  } catch {
-    // Ignore storage quota errors
-  }
-  return { persistedTo: 'local' };
+  return { persistedTo: 'server' };
 }
 
 /**

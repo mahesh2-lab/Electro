@@ -1,25 +1,31 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { listDevicesFromDb } from "../../lib/db";
+import { getCurrentSession } from "../../utils/auth";
 
-export const dynamic = 'force-dynamic';
-
-const rootDevicesPath = path.resolve(process.cwd(), 'devices.json');
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const content = await fs.readFile(rootDevicesPath, 'utf-8');
-    return new NextResponse(content, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-      },
-    });
+    if (!(await getCurrentSession())) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+    const devices = await listDevicesFromDb();
+    return NextResponse.json(
+      { version: 1, devices },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
   } catch (err) {
     return NextResponse.json(
-      { error: `Failed to read devices.json: ${String(err)}` },
-      { status: 500 }
+      { error: `Database unavailable while loading devices: ${String(err)}` },
+      { status: 503 }
     );
   }
 }
