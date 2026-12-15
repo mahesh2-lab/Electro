@@ -103,8 +103,9 @@ describe("CircuitLoader components", () => {
       React.createElement(FullPageLoader, { label: "Loading workspace…" })
     );
     expect(full).toContain("cb-fullpage-loader");
+    expect(full).toContain("cb-fullpage-loader-inner");
+    expect(full).not.toContain("CircuitBench");
     expect(full).toContain('role="status"');
-    expect(full).toContain("CircuitBench");
     expect(full).toContain("Loading workspace…");
 
     const overlay = renderToStaticMarkup(

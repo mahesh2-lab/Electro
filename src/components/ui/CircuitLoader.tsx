@@ -1,5 +1,4 @@
 import * as React from "react";
-import { CircuitBoard } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 export type LoaderVariant = "interactive" | "sim" | "ink" | "inverse";
@@ -534,13 +533,7 @@ export function FullPageLoader({
       role="status"
       aria-live="polite"
     >
-      <div className="cb-fullpage-loader-card">
-        <div className="cb-fullpage-loader-brand">
-          <span className="cb-fullpage-loader-mark" aria-hidden="true">
-            <CircuitBoard size={14} strokeWidth={1.8} />
-          </span>
-          <span>CircuitBench</span>
-        </div>
+      <div className="cb-fullpage-loader-inner">
         <ClosedLoopLoader decorative variant="interactive" />
         <p className="cb-fullpage-loader-label">{label}</p>
         {detail && <p className="cb-fullpage-loader-detail">{detail}</p>}
