@@ -922,6 +922,8 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       parts: [],
       wires: [],
       notes: [],
+      lastSavedAt: null,
+      saveStatus: "idle",
     }),
 
   setLastSavedAt: (lastSavedAt) => set({ lastSavedAt }),

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef } from "react";
+import React, { Suspense, useCallback, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { OctagonAlert, RefreshCw } from "lucide-react";
 import { AppShell } from "./AppShell";
@@ -22,6 +22,7 @@ import { resolveWorkspaceRoute } from "../config/navigation";
 import { readStoredSfxEnabled, warmUpSfx } from "../utils/sfx";
 import {
   formatSavedTime,
+  hasProjectContentOrCustomName,
   loadProjectFromDb,
   saveProjectToDb,
   serializeProject,
@@ -55,8 +56,10 @@ const ActiveWorkspaceShell: React.FC<{
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedProjectId = searchParams.get("projectId");
+  const isNewProject = searchParams.get("new") === "1" && !requestedProjectId;
   const pathnameRef = useRef(pathname);
   const activeProjectId = useRef<string | null>(requestedProjectId);
+  const justCreatedProjectIdRef = useRef<string | null>(null);
 
   const devicesError = useCircuitStore((s) => s.devicesError);
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
@@ -139,6 +142,56 @@ const ActiveWorkspaceShell: React.FC<{
     };
   }, []);
 
+  const persistCurrentProject = useCallback((isMounted?: () => boolean) => {
+    const current = useCircuitStore.getState();
+    const payload = serializeProject({
+      name: current.projectName,
+      parts: current.parts,
+      wires: current.wires,
+      notes: current.notes,
+      viewport: current.viewport,
+    });
+
+    if (!activeProjectId.current && !hasProjectContentOrCustomName(payload)) {
+      return;
+    }
+
+    const creatingNew = activeProjectId.current === null;
+    current.setSaveStatus("saving");
+    void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
+      (savedProjectId) => {
+        if (isMounted && !isMounted()) return;
+        if (savedProjectId) {
+          activeProjectId.current = savedProjectId;
+          if (creatingNew) {
+            justCreatedProjectIdRef.current = savedProjectId;
+            window.history.replaceState(
+              null,
+              "",
+              `${pathnameRef.current}?projectId=${encodeURIComponent(savedProjectId)}`
+            );
+          }
+          useCircuitStore
+            .getState()
+            .setSaveStatus("saved", formatSavedTime());
+          if (saveResetTimerRef.current !== null) {
+            window.clearTimeout(saveResetTimerRef.current);
+          }
+          saveResetTimerRef.current = window.setTimeout(() => {
+            if (
+              (!isMounted || isMounted()) &&
+              useCircuitStore.getState().saveStatus === "saved"
+            ) {
+              useCircuitStore.getState().setSaveStatus("idle");
+            }
+          }, 2400);
+        } else {
+          useCircuitStore.getState().setSaveStatus("error");
+        }
+      }
+    );
+  }, []);
+
   // Load persisted project from PostgreSQL and autosave changes without re-rendering shell
   useEffect(() => {
     let active = true;
@@ -147,31 +200,47 @@ const ActiveWorkspaceShell: React.FC<{
     activeProjectId.current = requestedProjectId;
 
     useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
-    useCircuitStore
-      .getState()
-      .setProjectLoading(
-        true,
-        requestedProjectId ? "Opening project…" : "Loading workspace…"
-      );
 
-    void loadProjectFromDb(requestedProjectId ?? undefined)
-      .then((saved) => {
-        if (!active) return;
-        if (saved) {
-          activeProjectId.current = saved.id;
-          useCircuitStore.getState().loadProjectData(saved);
-        } else if (requestedProjectId) {
-          useCircuitStore.getState().resetProject();
-        } else if (!requestedProjectId) {
-          activeProjectId.current = null;
-        }
-        hydrated = true;
-      })
-      .finally(() => {
-        if (active) {
-          useCircuitStore.getState().setProjectLoading(false);
-        }
-      });
+    if (
+      requestedProjectId &&
+      justCreatedProjectIdRef.current === requestedProjectId
+    ) {
+      justCreatedProjectIdRef.current = null;
+      useCircuitStore.getState().setProjectLoading(false);
+      hydrated = true;
+    } else if (isNewProject) {
+      activeProjectId.current = null;
+      useCircuitStore.getState().resetProject();
+      useCircuitStore.getState().setProjectLoading(false);
+      hydrated = true;
+    } else {
+      useCircuitStore
+        .getState()
+        .setProjectLoading(
+          true,
+          requestedProjectId ? "Opening project…" : "Loading workspace…"
+        );
+
+      void loadProjectFromDb(requestedProjectId ?? undefined)
+        .then((saved) => {
+          if (!active) return;
+          if (saved) {
+            activeProjectId.current = saved.id;
+            useCircuitStore.getState().loadProjectData(saved);
+          } else if (requestedProjectId) {
+            useCircuitStore.getState().resetProject();
+          } else if (!requestedProjectId) {
+            activeProjectId.current = null;
+            useCircuitStore.getState().resetProject();
+          }
+          hydrated = true;
+        })
+        .finally(() => {
+          if (active) {
+            useCircuitStore.getState().setProjectLoading(false);
+          }
+        });
+    }
 
     let prev = useCircuitStore.getState();
     const unsubscribe = useCircuitStore.subscribe((next) => {
@@ -192,34 +261,7 @@ const ActiveWorkspaceShell: React.FC<{
       prev = next;
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveTimer = window.setTimeout(() => {
-        const current = useCircuitStore.getState();
-        current.setSaveStatus("saving");
-        const payload = serializeProject({
-          name: current.projectName,
-          parts: current.parts,
-          wires: current.wires,
-          notes: current.notes,
-          viewport: current.viewport,
-        });
-        void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
-          (savedProjectId) => {
-            if (!active) return;
-            if (savedProjectId) {
-              activeProjectId.current = savedProjectId;
-              useCircuitStore.getState().setSaveStatus("saved", formatSavedTime());
-              if (saveResetTimerRef.current !== null) {
-                window.clearTimeout(saveResetTimerRef.current);
-              }
-              saveResetTimerRef.current = window.setTimeout(() => {
-                if (active && useCircuitStore.getState().saveStatus === "saved") {
-                  useCircuitStore.getState().setSaveStatus("idle");
-                }
-              }, 2400);
-            } else {
-              useCircuitStore.getState().setSaveStatus("error");
-            }
-          },
-        );
+        persistCurrentProject(() => active);
       }, 600);
     });
 
@@ -231,7 +273,7 @@ const ActiveWorkspaceShell: React.FC<{
       }
       unsubscribe();
     };
-  }, [requestedProjectId]);
+  }, [requestedProjectId, isNewProject, persistCurrentProject]);
 
   useEffect(() => {
     const unlock = () => warmUpSfx();
@@ -269,32 +311,7 @@ const ActiveWorkspaceShell: React.FC<{
 
       if (mod && (key === "s" || e.code === "KeyS")) {
         e.preventDefault();
-        state.setSaveStatus("saving");
-        const payload = serializeProject({
-          name: state.projectName,
-          parts: state.parts,
-          wires: state.wires,
-          notes: state.notes,
-          viewport: state.viewport,
-        });
-        void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
-          (savedProjectId) => {
-            if (savedProjectId) {
-              activeProjectId.current = savedProjectId;
-              useCircuitStore.getState().setSaveStatus("saved", formatSavedTime());
-              if (saveResetTimerRef.current !== null) {
-                window.clearTimeout(saveResetTimerRef.current);
-              }
-              saveResetTimerRef.current = window.setTimeout(() => {
-                if (useCircuitStore.getState().saveStatus === "saved") {
-                  useCircuitStore.getState().setSaveStatus("idle");
-                }
-              }, 2400);
-            } else {
-              useCircuitStore.getState().setSaveStatus("error");
-            }
-          },
-        );
+        persistCurrentProject();
         return;
       }
 
@@ -451,7 +468,7 @@ const ActiveWorkspaceShell: React.FC<{
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [persistCurrentProject]);
 
   return (
     <div className="cb-app">

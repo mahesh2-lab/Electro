@@ -6,7 +6,10 @@ import {
   saveActiveProjectToDb,
 } from "../../../lib/db";
 import { getCurrentSession } from "../../../utils/auth";
-import { validateProjectJson } from "../../../utils/storage";
+import {
+  hasProjectContentOrCustomName,
+  validateProjectJson,
+} from "../../../utils/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +68,12 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    if (!hasProjectContentOrCustomName(validated)) {
+      return NextResponse.json(
+        { error: "Add a component or rename the project before saving." },
+        { status: 400 }
+      );
+    }
 
     const project = await createProjectInDb({
       userId: session.user.id,
@@ -94,6 +103,12 @@ async function handleSave(request: Request) {
     if (!validated) {
       return NextResponse.json(
         { error: "Invalid project payload." },
+        { status: 400 }
+      );
+    }
+    if (!hasProjectContentOrCustomName(validated)) {
+      return NextResponse.json(
+        { error: "Add a component or rename the project before saving." },
         { status: 400 }
       );
     }

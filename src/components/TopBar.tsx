@@ -19,6 +19,7 @@ export const TopBar: React.FC = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeProjectId = searchParams.get("projectId");
+  const isNewProject = searchParams.get("new") === "1" && !activeProjectId;
   const projectName = useCircuitStore((s) => s.projectName);
   const setProjectName = useCircuitStore((s) => s.setProjectName);
   const lastSavedAt = useCircuitStore((s) => s.lastSavedAt);
@@ -132,7 +133,9 @@ export const TopBar: React.FC = () => {
                 href={
                   activeProjectId
                     ? `${tab.href}?projectId=${encodeURIComponent(activeProjectId)}`
-                    : tab.href
+                    : isNewProject
+                      ? `${tab.href}?new=1`
+                      : tab.href
                 }
                 className={`cb-view-tab ${pathname === tab.href ? "active" : ""}`}
                 aria-current={pathname === tab.href ? "page" : undefined}

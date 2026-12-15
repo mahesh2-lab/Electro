@@ -384,15 +384,10 @@ export const DashboardClient: React.FC<{
     [createProject, openProject],
   );
 
-  const startBlankProject = useCallback(async () => {
+  const startBlankProject = useCallback(() => {
     setCreatingBlank(true);
-    try {
-      const created = await createProject();
-      if (created) openProject(created);
-    } finally {
-      setCreatingBlank(false);
-    }
-  }, [createProject, openProject]);
+    router.push("/editor?new=1");
+  }, [router]);
 
   const duplicateProject = useCallback(
     async (project: DashboardProject) => {

@@ -175,16 +175,37 @@ export interface PersistedProject extends SavedProject {
   id: string;
 }
 
+export const DEFAULT_PROJECT_NAME = "Untitled Circuit";
+
+export function hasProjectContentOrCustomName(project: {
+  name: string;
+  parts: readonly unknown[];
+  wires: readonly unknown[];
+  notes: readonly unknown[];
+}): boolean {
+  const trimmedName = project.name.trim();
+  const hasCustomName =
+    trimmedName.length > 0 && trimmedName !== DEFAULT_PROJECT_NAME;
+  const hasContent =
+    project.parts.length > 0 ||
+    project.wires.length > 0 ||
+    project.notes.length > 0;
+  return hasCustomName || hasContent;
+}
+
 export async function saveProjectToDb(
   project: SavedProject,
   projectId?: string,
 ): Promise<string | null> {
+  if (!projectId && !hasProjectContentOrCustomName(project)) {
+    return null;
+  }
   try {
     const url = projectId
       ? `/api/projects/${encodeURIComponent(projectId)}`
       : "/api/projects";
     const res = await fetch(url, {
-      method: "PUT",
+      method: projectId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(project),
     });
