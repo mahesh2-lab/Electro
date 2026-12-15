@@ -182,6 +182,7 @@ export const WorkspaceCanvas: React.FC = () => {
   const setViewport = useCircuitStore((s) => s.setViewport);
   const zoomToFit = useCircuitStore((s) => s.zoomToFit);
   const hasParts = useCircuitStore((s) => s.parts.length > 0);
+  const projectLoading = useCircuitStore((s) => s.projectLoading);
   const wireColor = useCircuitStore((s) => s.wireColor);
   const wireStyle = useCircuitStore((s) => s.wireStyle);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
@@ -1536,7 +1537,7 @@ export const WorkspaceCanvas: React.FC = () => {
         </div>
       )}
 
-      {!hasParts && (
+      {!hasParts && !projectLoading && (
         <div className="cb-empty-hint">
           <h3>CircuitBench Workspace</h3>
           <p>

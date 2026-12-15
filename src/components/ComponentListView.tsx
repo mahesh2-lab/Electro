@@ -4,14 +4,20 @@ import React, { useMemo } from 'react';
 import { buildPartLabels } from '../simulation/netlist';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { formatValueWithUnit } from '../utils/units';
+import { PanelSkeleton } from './ui/CircuitLoader';
 import { Table } from './ui/table';
 
 export const ComponentListView: React.FC = () => {
   const parts = useCircuitStore((s) => s.parts);
   const wires = useCircuitStore((s) => s.wires);
   const deviceMap = useCircuitStore((s) => s.deviceMap);
+  const devicesLoading = useCircuitStore((s) => s.devicesLoading);
+  const projectLoading = useCircuitStore((s) => s.projectLoading);
+  const viewTransition = useCircuitStore((s) => s.viewTransition);
 
   const partLabels = useMemo(() => buildPartLabels(parts, deviceMap), [parts, deviceMap]);
+  const isBusy =
+    projectLoading || devicesLoading || viewTransition === 'components';
 
   return (
     <div className="cb-bom-view">
@@ -19,13 +25,16 @@ export const ComponentListView: React.FC = () => {
         <div>
           <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Component List (BOM)</h2>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-            {parts.length} component{parts.length === 1 ? '' : 's'}, {wires.length} wire
-            {wires.length === 1 ? '' : 's'} in current design
+            {isBusy
+              ? 'Loading component list…'
+              : `${parts.length} component${parts.length === 1 ? '' : 's'}, ${wires.length} wire${wires.length === 1 ? '' : 's'} in current design`}
           </p>
         </div>
       </div>
 
-      {parts.length === 0 ? (
+      {isBusy ? (
+        <PanelSkeleton variant="bom" count={6} label="Loading component list…" />
+      ) : parts.length === 0 ? (
         <div
           style={{
             padding: '40px 24px',

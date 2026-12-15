@@ -13,6 +13,11 @@ import { isEditableTarget } from '../utils/dom';
 import { routeSchematicCircuit } from '../utils/schematicLayout';
 import { downloadSvgAsPdf, downloadSvgFile } from '../utils/pdfExport';
 import { CanvasZoomControls } from './CanvasZoomControls';
+import {
+  CanvasLoadingOverlay,
+  LoadingButton,
+  ThreeNodeLoader,
+} from './ui/CircuitLoader';
 
 const SHEET_W = 980;
 const SHEET_H = 680;
@@ -37,6 +42,8 @@ export const SchematicView: React.FC = () => {
   const parts = useCircuitStore((s) => s.parts);
   const wires = useCircuitStore((s) => s.wires);
   const deviceMap = useCircuitStore((s) => s.deviceMap);
+  const devicesLoading = useCircuitStore((s) => s.devicesLoading);
+  const projectLoading = useCircuitStore((s) => s.projectLoading);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
   const simulationResult = useCircuitStore((s) => s.simulationResult);
 
@@ -206,6 +213,16 @@ export const SchematicView: React.FC = () => {
             {parts.length} {parts.length === 1 ? 'component' : 'components'} · {wires.length}{' '}
             {wires.length === 1 ? 'net' : 'nets'}
           </span>
+          {isSimulating && (
+            <span
+              className="cb-status-pill cb-status-pill--sim"
+              role="status"
+              aria-live="polite"
+            >
+              <ThreeNodeLoader decorative variant="sim" />
+              <span>Simulation running.</span>
+            </span>
+          )}
         </div>
         <div className="cb-schematic-bar-actions">
           <button
@@ -217,16 +234,17 @@ export const SchematicView: React.FC = () => {
             <FileCode2 size={14} strokeWidth={1.75} />
             <span>Download .SVG</span>
           </button>
-          <button
-            type="button"
+          <LoadingButton
             className="cb-file-btn cb-schematic-pdf-btn"
             onClick={handleDownloadPdf}
-            disabled={exportingPdf}
+            loading={exportingPdf}
+            loadingLabel="Exporting schematic PDF…"
+            loaderVariant="ink"
             title="Download schematic sheet as PDF"
           >
-            <FileDown size={14} strokeWidth={1.75} />
-            <span>{exportingPdf ? 'Exporting…' : 'Download .PDF'}</span>
-          </button>
+            <FileDown size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Download .PDF</span>
+          </LoadingButton>
         </div>
       </div>
 
@@ -635,6 +653,10 @@ export const SchematicView: React.FC = () => {
           onZoomIn={() => setZoom((z) => Math.min(3, +(z * 1.15).toFixed(3)))}
           onFit={fitSheet}
         />
+
+        {devicesLoading && !projectLoading && (
+          <CanvasLoadingOverlay label="Generating schematic…" />
+        )}
       </div>
     </section>
   );

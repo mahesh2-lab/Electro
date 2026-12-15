@@ -36,6 +36,11 @@ import { CircuitPreview } from "./CircuitPreview";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
 import { ProjectCard } from "./ProjectCard";
 import { Button } from "./ui/button";
+import {
+  LoadingButton,
+  PanelSkeleton,
+  ResistorTraceLoader,
+} from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
@@ -165,72 +170,32 @@ function matchesTemplateFilter(
 }
 
 function ProjectSkeleton({ mode }: { mode: "home" | "projects" }) {
+  if (mode === "home") {
+    return (
+      <PanelSkeleton variant="dashboard" label="Loading your dashboard" />
+    );
+  }
   return (
     <section
-      className={`cb-app-skeleton ${mode}`}
+      className="cb-app-skeleton projects"
       role="status"
       aria-live="polite"
       aria-busy="true"
     >
-      <span className="sr-only">
-        {mode === "home" ? "Loading your dashboard" : "Loading your projects"}
-      </span>
+      <span className="sr-only">Loading your projects</span>
       <div className="cb-app-skeleton-heading">
         <span />
         <span />
       </div>
-      {mode === "home" ? (
-        <div className="cb-app-skeleton-home">
-          <div className="cb-app-skeleton-home-overview">
-            <div className="cb-app-skeleton-resume">
-              <span />
-              <div>
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
-            <div className="cb-app-skeleton-home-shortcuts">
-              <span />
-              <span />
-            </div>
+      <div className="cb-app-skeleton-grid">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index}>
+            <span />
+            <span />
+            <span />
           </div>
-          <div className="cb-app-skeleton-home-section">
-            <span className="cb-app-skeleton-section-title" />
-            <div className="cb-app-skeleton-grid">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div key={`project-${index}`}>
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="cb-app-skeleton-home-section">
-            <span className="cb-app-skeleton-section-title" />
-            <div className="cb-app-skeleton-template-grid">
-              {Array.from({ length: 3 }, (_, index) => (
-                <div key={`template-${index}`}>
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="cb-app-skeleton-grid">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div key={index}>
-              <span />
-              <span />
-              <span />
-            </div>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
     </section>
   );
 }
@@ -252,7 +217,10 @@ export const DashboardClient: React.FC<{
   const [sortMode, setSortMode] = useState<SortMode>("recent");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [isWorking, setIsWorking] = useState(false);
+  const [creatingBlank, setCreatingBlank] = useState(false);
   const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
+  const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
+  const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -303,6 +271,7 @@ export const DashboardClient: React.FC<{
   );
   const openProject = useCallback(
     (project: DashboardProject) => {
+      setOpeningProjectId(project.id);
       router.push(`/editor?projectId=${encodeURIComponent(project.id)}`);
     },
     [router],
@@ -416,17 +385,31 @@ export const DashboardClient: React.FC<{
   );
 
   const startBlankProject = useCallback(async () => {
-    const created = await createProject();
-    if (created) openProject(created);
+    setCreatingBlank(true);
+    try {
+      const created = await createProject();
+      if (created) openProject(created);
+    } finally {
+      setCreatingBlank(false);
+    }
   }, [createProject, openProject]);
 
-  const duplicateProject = useCallback((project: DashboardProject) => {
-    void createProject(project);
-  }, [createProject]);
+  const duplicateProject = useCallback(
+    async (project: DashboardProject) => {
+      setBusyProjectId(project.id);
+      try {
+        await createProject(project);
+      } finally {
+        setBusyProjectId(null);
+      }
+    },
+    [createProject],
+  );
 
   const deleteProject = useCallback(async (project: DashboardProject) => {
     if (!window.confirm(`Delete “${project.name}”? This cannot be undone.`)) return;
     setIsWorking(true);
+    setBusyProjectId(project.id);
     setActionError(null);
     setActionNotice(null);
     try {
@@ -439,6 +422,7 @@ export const DashboardClient: React.FC<{
       setActionError(error instanceof Error ? error.message : "Could not delete project.");
     } finally {
       setIsWorking(false);
+      setBusyProjectId(null);
     }
   }, []);
 
@@ -448,6 +432,7 @@ export const DashboardClient: React.FC<{
       visibility: "PRIVATE" | "PUBLIC",
     ) => {
       setIsWorking(true);
+      setBusyProjectId(project.id);
       setActionError(null);
       setActionNotice(null);
       try {
@@ -479,6 +464,7 @@ export const DashboardClient: React.FC<{
         );
       } finally {
         setIsWorking(false);
+        setBusyProjectId(null);
       }
     },
     [],
@@ -494,9 +480,10 @@ export const DashboardClient: React.FC<{
       devices={devices}
       viewMode={cardViewMode}
       disabled={isWorking}
+      busy={busyProjectId === project.id}
       onOpen={openProject}
       onExport={exportProject}
-      onDuplicate={duplicateProject}
+      onDuplicate={(target) => void duplicateProject(target)}
       onDelete={deleteProject}
       onVisibilityChange={changeProjectVisibility}
     />
@@ -546,11 +533,25 @@ export const DashboardClient: React.FC<{
         <span className="cb-home-template-copy">
           <strong>{template.title}</strong>
           <span className="cb-home-template-summary">
-            {isWorking
-              ? creatingTemplateId === template.id
-                ? "Creating…"
-                : "Please wait…"
-              : detail}
+            {creatingTemplateId === template.id ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <ResistorTraceLoader
+                  decorative
+                  variant="interactive"
+                  width={22}
+                  height={10}
+                />
+                <span>Opening project…</span>
+              </span>
+            ) : (
+              detail
+            )}
           </span>
         </span>
       </button>
@@ -589,11 +590,14 @@ export const DashboardClient: React.FC<{
               variant="circuitbench"
               size="auto"
               className="cb-dash-button primary"
+              loading={creatingBlank}
+              loadingLabel="Creating project…"
+              loaderVariant="inverse"
               disabled={isWorking}
               onClick={() => void startBlankProject()}
             >
               <Plus size={16} aria-hidden="true" />
-              {isWorking ? "Working…" : "New project"}
+              <span>New project</span>
             </Button>
             <Link
               href="/profile"
@@ -631,10 +635,16 @@ export const DashboardClient: React.FC<{
             <AlertTriangle size={22} aria-hidden="true" />
             <h1>Workspace could not be loaded</h1>
             <p>{loadError}</p>
-            <button type="button" className="cb-dash-button primary" onClick={retryLoad}>
+            <LoadingButton
+              className="cb-dash-button primary"
+              loading={isLoading}
+              loadingLabel="Retrying workspace…"
+              loaderVariant="inverse"
+              onClick={retryLoad}
+            >
               <RefreshCw size={15} aria-hidden="true" />
-              Retry
-            </button>
+              <span>Retry</span>
+            </LoadingButton>
           </section>
         </main>
       </>
@@ -755,14 +765,16 @@ export const DashboardClient: React.FC<{
                         <p>
                           {summarizeProjectParts(featuredProject, devices)}
                         </p>
-                        <button
-                          type="button"
+                        <LoadingButton
                           className="cb-dash-button primary"
+                          loading={openingProjectId === featuredProject.id}
+                          loadingLabel={`Opening ${featuredProject.name}…`}
+                          loaderVariant="inverse"
                           onClick={() => openProject(featuredProject)}
                         >
-                          Resume project{" "}
+                          <span>Resume project</span>
                           <Play size={14} fill="currentColor" aria-hidden="true" />
-                        </button>
+                        </LoadingButton>
                       </div>
                     </article>
                   ) : (
@@ -774,15 +786,17 @@ export const DashboardClient: React.FC<{
                       />
                       <h3>No projects yet</h3>
                       <p>Start a circuit or choose a template.</p>
-                      <button
-                        type="button"
+                      <LoadingButton
                         className="cb-dash-button primary"
+                        loading={creatingBlank}
+                        loadingLabel="Creating project…"
+                        loaderVariant="inverse"
                         disabled={isWorking}
                         onClick={() => void startBlankProject()}
                       >
                         <Plus size={15} aria-hidden="true" />
-                        Create new project
-                      </button>
+                        <span>Create new project</span>
+                      </LoadingButton>
                     </div>
                   )}
                 </section>
@@ -877,11 +891,14 @@ export const DashboardClient: React.FC<{
                 variant="circuitbench"
                 size="auto"
                 className="cb-dash-button primary"
+                loading={creatingBlank}
+                loadingLabel="Creating project…"
+                loaderVariant="inverse"
                 disabled={isWorking}
                 onClick={() => void startBlankProject()}
               >
                 <Plus size={16} aria-hidden="true" />
-                {isWorking ? "Working…" : "New project"}
+                <span>New project</span>
               </Button>
               <div className="cb-dash-project-filter-controls">
                 <label className="cb-dash-search">
@@ -936,20 +953,9 @@ export const DashboardClient: React.FC<{
 
             {visibleProjects.length > 0 ? (
               <div className={`cb-dash-project-grid ${viewMode}`}>
-                {visibleProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    devices={devices}
-                    viewMode={viewMode}
-                    disabled={isWorking}
-                    onOpen={openProject}
-                    onExport={exportProject}
-                    onDuplicate={duplicateProject}
-                    onDelete={deleteProject}
-                    onVisibilityChange={changeProjectVisibility}
-                  />
-                ))}
+                {visibleProjects.map((project) =>
+                  renderProjectCard(project, viewMode),
+                )}
               </div>
             ) : projects.length > 0 ? (
               <div className="cb-app-state cb-app-no-results">

@@ -10,6 +10,7 @@ import {
   formatValueWithUnit,
   parseValueWithUnit,
 } from "../utils/units";
+import { PanelSkeleton } from "./ui/CircuitLoader";
 
 interface NumericPropertyFieldProps {
   part: PlacedPart;
@@ -217,6 +218,7 @@ export const PropertyInspector: React.FC = React.memo(() => {
   const deleteSelected = useCircuitStore((s) => s.deleteSelected);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
+  const devicesLoading = useCircuitStore((s) => s.devicesLoading);
 
   const [nameEdit, setNameEdit] = useState<{
     partId: string;
@@ -279,7 +281,22 @@ export const PropertyInspector: React.FC = React.memo(() => {
     );
   }
 
-  if (!part || !def) return null;
+  if (!part) return null;
+
+  if (!def) {
+    if (!devicesLoading) return null;
+    return (
+      <div className="cb-inspector" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="cb-inspector-head">
+          <span className="cb-inspector-title">Component Properties</span>
+        </div>
+        <PanelSkeleton
+          variant="inspector"
+          label="Loading component properties…"
+        />
+      </div>
+    );
+  }
 
   const displayRefLabel = refLabel || def.refPrefix;
 

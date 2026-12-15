@@ -13,6 +13,7 @@ import { authClient } from "../lib/auth-client";
 import { getInitials } from "../lib/utils";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { navigationConfig } from "../config/navigation";
+import { ReadyCheckIcon, ResistorTraceLoader } from "./ui/CircuitLoader";
 
 export const TopBar: React.FC = () => {
   const pathname = usePathname();
@@ -21,6 +22,8 @@ export const TopBar: React.FC = () => {
   const projectName = useCircuitStore((s) => s.projectName);
   const setProjectName = useCircuitStore((s) => s.setProjectName);
   const lastSavedAt = useCircuitStore((s) => s.lastSavedAt);
+  const saveStatus = useCircuitStore((s) => s.saveStatus);
+  const setViewTransition = useCircuitStore((s) => s.setViewTransition);
   const [isEditingProjectName, setIsEditingProjectName] = useState(false);
   const [projectNameDraft, setProjectNameDraft] = useState(projectName);
 
@@ -79,10 +82,42 @@ export const TopBar: React.FC = () => {
           </button>
         )}
 
-        {lastSavedAt && (
-          <span className="cb-save-status">
-            <Check size={12} strokeWidth={2.2} />
-            <span>Auto-saved {lastSavedAt}</span>
+        {(saveStatus !== "idle" || lastSavedAt) && (
+          <span
+            className="cb-save-status"
+            role="status"
+            aria-live="polite"
+            style={
+              saveStatus === "error"
+                ? { color: "var(--danger)" }
+                : saveStatus === "saved"
+                  ? { color: "var(--sim-green)" }
+                  : undefined
+            }
+          >
+            {saveStatus === "saving" ? (
+              <>
+                <ResistorTraceLoader
+                  decorative
+                  variant="interactive"
+                  width={24}
+                  height={11}
+                />
+                <span>Saving project…</span>
+              </>
+            ) : saveStatus === "saved" ? (
+              <>
+                <ReadyCheckIcon decorative width={14} height={14} />
+                <span>Project saved.</span>
+              </>
+            ) : saveStatus === "error" ? (
+              <span>Save failed.</span>
+            ) : (
+              <>
+                <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+                <span>Auto-saved {lastSavedAt}</span>
+              </>
+            )}
           </span>
         )}
       </div>
@@ -101,6 +136,11 @@ export const TopBar: React.FC = () => {
                 }
                 className={`cb-view-tab ${pathname === tab.href ? "active" : ""}`}
                 aria-current={pathname === tab.href ? "page" : undefined}
+                onClick={() => {
+                  if (pathname !== tab.href) {
+                    setViewTransition(tab.viewMode);
+                  }
+                }}
               >
                 <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
                 <span>{tab.label}</span>

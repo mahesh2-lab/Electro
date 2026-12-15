@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Copy, Globe2 } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
+import {
+  LoadingButton,
+  PanelSkeleton,
+  ReadyCheckIcon,
+} from "./ui/CircuitLoader";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
 
@@ -158,10 +163,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
           Gallery
         </Link>
         {loading ? (
-          <div className="cb-community-detail-skeleton" role="status" aria-busy="true">
-            <span className="sr-only">Loading public circuit</span>
-            <span /><span /><span />
-          </div>
+          <PanelSkeleton variant="detail" label="Loading public circuit" />
         ) : error ? (
           <section className="cb-app-state" role="alert">
             <AlertTriangle size={22} aria-hidden="true" />
@@ -181,22 +183,27 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
                 Circuit by {project.ownerName}
               </p>
               <div className="cb-community-detail-actions">
-                <button
-                  type="button"
+                <LoadingButton
                   className="cb-dash-button primary"
-                  disabled={forking}
+                  loading={forking}
+                  loadingLabel="Forking circuit…"
+                  loaderVariant="inverse"
                   onClick={() => void forkCircuit()}
                 >
                   <Copy size={16} aria-hidden="true" />
-                  {forking ? "Creating fork…" : "Fork this circuit"}
-                </button>
+                  <span>Fork this circuit</span>
+                </LoadingButton>
                 <button
                   type="button"
                   className="cb-dash-button subtle"
                   onClick={() => void copyLink()}
                 >
-                  <Copy size={16} aria-hidden="true" />
-                  {linkCopied ? "Link copied" : "Copy link"}
+                  {linkCopied ? (
+                    <ReadyCheckIcon decorative width={16} height={16} />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  <span>{linkCopied ? "Link copied" : "Copy link"}</span>
                 </button>
                 {shareError && (
                   <p className="cb-community-share-error" role="alert">

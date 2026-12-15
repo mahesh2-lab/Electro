@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
+import { LoadingButton } from "./ui/CircuitLoader";
 import type { DeviceDefinition } from "../types/circuit";
 import type { DashboardProject } from "../types/dashboard-project";
 
@@ -20,6 +21,7 @@ interface ProjectActionMenuProps {
   projectName: string;
   visibility: "PRIVATE" | "PUBLIC";
   disabled?: boolean;
+  busy?: boolean;
   onExport: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -30,6 +32,7 @@ const ProjectActionMenu: React.FC<ProjectActionMenuProps> = ({
   projectName,
   visibility,
   disabled = false,
+  busy = false,
   onExport,
   onDuplicate,
   onDelete,
@@ -65,18 +68,21 @@ const ProjectActionMenu: React.FC<ProjectActionMenuProps> = ({
 
   return (
     <div className="cb-dash-menu" ref={menuRef}>
-      <button
+      <LoadingButton
         ref={triggerRef}
-        type="button"
         className="cb-dash-icon-button"
         aria-label={`Actions for ${projectName}`}
         aria-expanded={open}
         aria-controls={menuId}
+        iconOnly
+        loading={busy}
+        loadingLabel={`Updating ${projectName}…`}
+        loaderVariant="ink"
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
       >
-        <MoreVertical size={18} />
-      </button>
+        <MoreVertical size={18} aria-hidden="true" />
+      </LoadingButton>
       {open && (
         <div
           id={menuId}
@@ -140,6 +146,7 @@ interface ProjectCardProps {
   devices: DeviceDefinition[];
   viewMode: ProjectCardView;
   disabled?: boolean;
+  busy?: boolean;
   onOpen: (project: DashboardProject) => void;
   onExport: (project: DashboardProject) => void;
   onDuplicate: (project: DashboardProject) => void;
@@ -156,6 +163,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(
     devices,
     viewMode,
     disabled,
+    busy = false,
     onOpen,
     onExport,
     onDuplicate,
@@ -196,6 +204,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(
             projectName={project.name}
             visibility={project.visibility}
             disabled={disabled}
+            busy={busy}
             onExport={() => onExport(project)}
             onDuplicate={() => onDuplicate(project)}
             onDelete={() => onDelete(project)}

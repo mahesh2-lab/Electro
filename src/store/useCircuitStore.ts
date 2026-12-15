@@ -157,6 +157,12 @@ export interface CircuitStoreState {
   devicesLoading: boolean;
   devicesError: string | null;
 
+  projectLoading: boolean;
+  projectLoadingLabel: string;
+  saveStatus: "idle" | "saving" | "saved" | "error";
+  viewTransition: ViewMode | null;
+  simulationPending: boolean;
+
   projectName: string;
   lastSavedAt: string | null;
   lastManualSaveAt: number | null;
@@ -209,6 +215,13 @@ export interface CircuitStoreState {
   // UI actions
   setProjectName: (name: string) => void;
   setViewMode: (mode: ViewMode) => void;
+  setProjectLoading: (loading: boolean, label?: string) => void;
+  setSaveStatus: (
+    status: "idle" | "saving" | "saved" | "error",
+    savedAt?: string | null,
+  ) => void;
+  setViewTransition: (mode: ViewMode | null) => void;
+  setSimulationPending: (pending: boolean) => void;
   toggleSidebar: () => void;
   setSidebarCategory: (category: string) => void;
   setSidebarSearch: (search: string) => void;
@@ -293,6 +306,12 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   deviceMap: {},
   devicesLoading: false,
   devicesError: null,
+
+  projectLoading: false,
+  projectLoadingLabel: "Loading workspace…",
+  saveStatus: "idle",
+  viewTransition: null,
+  simulationPending: false,
 
   projectName: "Untitled Circuit",
   lastSavedAt: null,
@@ -389,6 +408,18 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     }));
   },
   setViewMode: (viewMode) => set({ viewMode }),
+  setProjectLoading: (projectLoading, label) =>
+    set((s) => ({
+      projectLoading,
+      projectLoadingLabel: label ?? s.projectLoadingLabel,
+    })),
+  setSaveStatus: (saveStatus, savedAt) =>
+    set((s) => ({
+      saveStatus,
+      lastSavedAt: savedAt !== undefined ? savedAt : s.lastSavedAt,
+    })),
+  setViewTransition: (viewTransition) => set({ viewTransition }),
+  setSimulationPending: (simulationPending) => set({ simulationPending }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarCategory: (sidebarCategory) => set({ sidebarCategory }),
   setSidebarSearch: (sidebarSearch) => set({ sidebarSearch }),

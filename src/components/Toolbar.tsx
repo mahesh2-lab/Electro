@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCircuitStore, WIRE_COLORS } from "../store/useCircuitStore";
 import { WireStyle } from "../types/circuit";
+import { LoadingButton, ThreeNodeLoader } from "./ui/CircuitLoader";
 
 const WIRE_STYLE_OPTIONS: {
   id: WireStyle;
@@ -58,6 +59,7 @@ export const Toolbar: React.FC = React.memo(() => {
   const showNotes = useCircuitStore((s) => s.showNotes);
   const toggleShowNotes = useCircuitStore((s) => s.toggleShowNotes);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
+  const simulationPending = useCircuitStore((s) => s.simulationPending);
   const toggleSimulation = useCircuitStore((s) => s.toggleSimulation);
 
   const hasSelection = useCircuitStore(
@@ -284,9 +286,21 @@ export const Toolbar: React.FC = React.memo(() => {
       </div>
 
       <div className="cb-toolbar-group">
-        <button
-          type="button"
+        {isSimulating && (
+          <span
+            className="cb-status-pill cb-status-pill--sim"
+            role="status"
+            aria-live="polite"
+          >
+            <ThreeNodeLoader decorative variant="sim" />
+            <span>Simulation running.</span>
+          </span>
+        )}
+        <LoadingButton
           className={`cb-sim-btn ${isSimulating ? "running" : ""}`}
+          loading={simulationPending}
+          loadingLabel="Running simulation…"
+          loaderVariant="inverse"
           title={
             isSimulating
               ? "Stop Simulation (Space)"
@@ -300,7 +314,7 @@ export const Toolbar: React.FC = React.memo(() => {
             <Play size={13} fill="#4ade80" color="#4ade80" strokeWidth={1.75} />
           )}
           <span>{isSimulating ? "Stop Simulation" : "Start Simulation"}</span>
-        </button>
+        </LoadingButton>
       </div>
     </div>
   );

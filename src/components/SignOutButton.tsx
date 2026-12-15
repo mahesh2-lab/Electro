@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { LoadingButton } from "./ui/CircuitLoader";
 
 export const SignOutButton: React.FC = () => {
   const router = useRouter();
@@ -30,16 +31,17 @@ export const SignOutButton: React.FC = () => {
 
   return (
     <div className="cb-signout-wrap">
-      <button
-        type="button"
+      <LoadingButton
         className="cb-signout-button"
         aria-label={pending ? "Signing out" : "Sign out"}
+        loading={pending}
+        loadingLabel="Signing out…"
+        loaderVariant="ink"
         onClick={() => void signOut()}
-        disabled={pending}
       >
-        <LogOut size={15} />
-        {pending ? "Signing out…" : "Sign out"}
-      </button>
+        <LogOut size={15} aria-hidden="true" />
+        <span>Sign out</span>
+      </LoadingButton>
       {error && (
         <span className="cb-signout-error" role="alert">
           {error}

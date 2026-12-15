@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, BookOpen, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpen, Search, X } from "lucide-react";
 import { circuitTemplates, type CircuitTemplate } from "../content/templates";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition } from "../types/circuit";
 import { serializeProject } from "../utils/storage";
 import { CircuitPreview } from "./CircuitPreview";
+import { LoadingButton, PanelSkeleton, ResistorTraceLoader } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -23,16 +24,11 @@ function responseError(payload: unknown, status: number, statusText: string) {
 
 function TemplateSkeleton() {
   return (
-    <div className="cb-content-card-grid" role="status" aria-busy="true">
-      <span className="sr-only">Loading circuit templates</span>
-      {Array.from({ length: 3 }, (_, index) => (
-        <div className="cb-template-skeleton" key={index}>
-          <span />
-          <span />
-          <span />
-        </div>
-      ))}
-    </div>
+    <PanelSkeleton
+      variant="cards"
+      count={3}
+      label="Loading circuit templates"
+    />
   );
 }
 
@@ -170,16 +166,18 @@ export function TemplatesClient() {
             <AlertTriangle size={22} aria-hidden="true" />
             <h2>Templates could not be loaded</h2>
             <p>{loadError}</p>
-            <button
-              type="button"
+            <LoadingButton
               className="cb-dash-button primary"
+              loading={isLoading}
+              loadingLabel="Retrying templates…"
+              loaderVariant="inverse"
               onClick={() => {
                 setIsLoading(true);
                 setReloadKey((key) => key + 1);
               }}
             >
               Retry
-            </button>
+            </LoadingButton>
           </section>
         ) : visibleTemplates.length ? (
           <div className="cb-content-card-grid">
@@ -199,11 +197,21 @@ export function TemplatesClient() {
                   <span className="cb-template-card-footer">
                     <span>{template.level}</span>
                     <span className="cb-template-use">
-                      {creatingId === template.id ? "Creating…" : "Use template"}
                       {creatingId === template.id ? (
-                        <Plus size={15} aria-hidden="true" />
+                        <>
+                          <ResistorTraceLoader
+                            decorative
+                            variant="interactive"
+                            width={24}
+                            height={11}
+                          />
+                          <span>Opening project…</span>
+                        </>
                       ) : (
-                        <ArrowRight size={15} aria-hidden="true" />
+                        <>
+                          <span>Use template</span>
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </>
                       )}
                     </span>
                   </span>

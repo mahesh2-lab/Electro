@@ -2,6 +2,11 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import {
+  PcbTraceLoader,
+  ResistorTraceLoader,
+  type LoaderVariant,
+} from "./CircuitLoader";
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
@@ -36,6 +41,10 @@ const buttonVariants = cva(
 type ButtonProps = React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    loading?: boolean;
+    loadingLabel?: string;
+    loaderVariant?: LoaderVariant;
+    iconOnly?: boolean;
   };
 
 function Button({
@@ -43,16 +52,63 @@ function Button({
   variant,
   size,
   asChild = false,
+  loading = false,
+  loadingLabel = "Loading…",
+  loaderVariant,
+  iconOnly = false,
+  disabled,
+  children,
   ...props
 }: ButtonProps) {
-  const Component = asChild ? Slot : "button";
+  if (asChild) {
+    return (
+      <Slot
+        data-slot="button"
+        className={cn(buttonVariants({ variant, size }), className)}
+        {...props}
+      >
+        {children}
+      </Slot>
+    );
+  }
+
+  const resolvedLoaderVariant: LoaderVariant =
+    loaderVariant ??
+    (variant === "default" || variant === "destructive"
+      ? "inverse"
+      : "interactive");
+  const isIconButton = iconOnly || size === "icon";
 
   return (
-    <Component
+    <button
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={Boolean(disabled || loading)}
+      aria-busy={loading || undefined}
+      className={cn(
+        buttonVariants({ variant, size }),
+        "cb-loading-btn",
+        loading && "is-loading",
+        className
+      )}
       {...props}
-    />
+    >
+      <span
+        className="cb-loading-btn-content"
+        aria-hidden={loading || undefined}
+      >
+        {children}
+      </span>
+      {loading && (
+        <span className="cb-loading-btn-overlay">
+          {isIconButton ? (
+            <PcbTraceLoader decorative variant={resolvedLoaderVariant} />
+          ) : (
+            <ResistorTraceLoader decorative variant={resolvedLoaderVariant} />
+          )}
+          <span className="sr-only">{loadingLabel}</span>
+        </span>
+      )}
+    </button>
   );
 }
 

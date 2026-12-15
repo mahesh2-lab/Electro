@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { Suspense, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { OctagonAlert, RefreshCw } from "lucide-react";
 import { AppShell } from "./AppShell";
 import { Toolbar } from "./Toolbar";
 import { ShortcutsModal } from "./ShortcutsModal";
+import {
+  CanvasLoadingOverlay,
+  FullPageLoader,
+  LoadingButton,
+} from "./ui/CircuitLoader";
 import { useCircuitStore } from "../store/useCircuitStore";
 import {
   cancelPendingSimulation,
@@ -33,9 +38,11 @@ export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
       {route.shell === "app" ? (
         children
       ) : (
-        <ActiveWorkspaceShell viewMode={route.viewMode ?? "circuit"}>
-          {children}
-        </ActiveWorkspaceShell>
+        <Suspense fallback={<FullPageLoader label="Loading workspace…" />}>
+          <ActiveWorkspaceShell viewMode={route.viewMode ?? "circuit"}>
+            {children}
+          </ActiveWorkspaceShell>
+        </Suspense>
       )}
     </AppShell>
   );
@@ -54,10 +61,24 @@ const ActiveWorkspaceShell: React.FC<{
   const devicesError = useCircuitStore((s) => s.devicesError);
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const loadDevices = useCircuitStore((s) => s.loadDevices);
+  const projectLoading = useCircuitStore((s) => s.projectLoading);
+  const projectLoadingLabel = useCircuitStore((s) => s.projectLoadingLabel);
+  const viewTransition = useCircuitStore((s) => s.viewTransition);
+  const saveResetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     pathnameRef.current = pathname;
-    useCircuitStore.getState().setViewMode(viewMode);
+    const store = useCircuitStore.getState();
+    store.setViewMode(viewMode);
+    if (store.viewTransition === viewMode) {
+      const t = window.setTimeout(() => {
+        if (useCircuitStore.getState().viewTransition === viewMode) {
+          useCircuitStore.getState().setViewTransition(null);
+        }
+      }, 120);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
   }, [pathname, viewMode]);
 
   useEffect(() => {
@@ -70,12 +91,13 @@ const ActiveWorkspaceShell: React.FC<{
       const state = useCircuitStore.getState();
       if (!state.isSimulating) {
         cancelPendingSimulation();
+        state.setSimulationPending(false);
         if (state.simulationResult !== null) {
           state.setSimulationResult(null);
         }
         return;
       }
-      runSimulationAdaptive(
+      const isAsync = runSimulationAdaptive(
         {
           projectName: state.projectName,
           parts: state.parts,
@@ -83,11 +105,14 @@ const ActiveWorkspaceShell: React.FC<{
           deviceMap: state.deviceMap,
         },
         (result) => {
-          if (useCircuitStore.getState().isSimulating) {
-            useCircuitStore.getState().setSimulationResult(result);
+          const current = useCircuitStore.getState();
+          current.setSimulationPending(false);
+          if (current.isSimulating) {
+            current.setSimulationResult(result);
           }
         }
       );
+      state.setSimulationPending(isAsync);
     };
 
     syncSimulation();
@@ -122,19 +147,31 @@ const ActiveWorkspaceShell: React.FC<{
     activeProjectId.current = requestedProjectId;
 
     useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
+    useCircuitStore
+      .getState()
+      .setProjectLoading(
+        true,
+        requestedProjectId ? "Opening project…" : "Loading workspace…"
+      );
 
-    void loadProjectFromDb(requestedProjectId ?? undefined).then((saved) => {
-      if (!active) return;
-      if (saved) {
-        activeProjectId.current = saved.id;
-        useCircuitStore.getState().loadProjectData(saved);
-      } else if (requestedProjectId) {
-        useCircuitStore.getState().resetProject();
-      } else if (!requestedProjectId) {
-        activeProjectId.current = null;
-      }
-      hydrated = true;
-    });
+    void loadProjectFromDb(requestedProjectId ?? undefined)
+      .then((saved) => {
+        if (!active) return;
+        if (saved) {
+          activeProjectId.current = saved.id;
+          useCircuitStore.getState().loadProjectData(saved);
+        } else if (requestedProjectId) {
+          useCircuitStore.getState().resetProject();
+        } else if (!requestedProjectId) {
+          activeProjectId.current = null;
+        }
+        hydrated = true;
+      })
+      .finally(() => {
+        if (active) {
+          useCircuitStore.getState().setProjectLoading(false);
+        }
+      });
 
     let prev = useCircuitStore.getState();
     const unsubscribe = useCircuitStore.subscribe((next) => {
@@ -156,6 +193,7 @@ const ActiveWorkspaceShell: React.FC<{
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveTimer = window.setTimeout(() => {
         const current = useCircuitStore.getState();
+        current.setSaveStatus("saving");
         const payload = serializeProject({
           name: current.projectName,
           parts: current.parts,
@@ -165,9 +203,20 @@ const ActiveWorkspaceShell: React.FC<{
         });
         void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
           (savedProjectId) => {
-            if (savedProjectId && active) {
+            if (!active) return;
+            if (savedProjectId) {
               activeProjectId.current = savedProjectId;
-              useCircuitStore.getState().setLastSavedAt(formatSavedTime());
+              useCircuitStore.getState().setSaveStatus("saved", formatSavedTime());
+              if (saveResetTimerRef.current !== null) {
+                window.clearTimeout(saveResetTimerRef.current);
+              }
+              saveResetTimerRef.current = window.setTimeout(() => {
+                if (active && useCircuitStore.getState().saveStatus === "saved") {
+                  useCircuitStore.getState().setSaveStatus("idle");
+                }
+              }, 2400);
+            } else {
+              useCircuitStore.getState().setSaveStatus("error");
             }
           },
         );
@@ -177,6 +226,9 @@ const ActiveWorkspaceShell: React.FC<{
     return () => {
       active = false;
       if (saveTimer !== null) window.clearTimeout(saveTimer);
+      if (saveResetTimerRef.current !== null) {
+        window.clearTimeout(saveResetTimerRef.current);
+      }
       unsubscribe();
     };
   }, [requestedProjectId]);
@@ -217,6 +269,7 @@ const ActiveWorkspaceShell: React.FC<{
 
       if (mod && (key === "s" || e.code === "KeyS")) {
         e.preventDefault();
+        state.setSaveStatus("saving");
         const payload = serializeProject({
           name: state.projectName,
           parts: state.parts,
@@ -228,7 +281,17 @@ const ActiveWorkspaceShell: React.FC<{
           (savedProjectId) => {
             if (savedProjectId) {
               activeProjectId.current = savedProjectId;
-              useCircuitStore.getState().setLastSavedAt(formatSavedTime());
+              useCircuitStore.getState().setSaveStatus("saved", formatSavedTime());
+              if (saveResetTimerRef.current !== null) {
+                window.clearTimeout(saveResetTimerRef.current);
+              }
+              saveResetTimerRef.current = window.setTimeout(() => {
+                if (useCircuitStore.getState().saveStatus === "saved") {
+                  useCircuitStore.getState().setSaveStatus("idle");
+                }
+              }, 2400);
+            } else {
+              useCircuitStore.getState().setSaveStatus("error");
             }
           },
         );
@@ -415,23 +478,41 @@ const ActiveWorkspaceShell: React.FC<{
               Failed to load device registry (/devices.json): {devicesError}
             </span>
           </div>
-          <button
-            type="button"
+          <LoadingButton
             className="cb-file-btn"
             style={{
               color: "#7f1d1d",
               borderColor: "#f5c2be",
               background: "#ffffff",
             }}
-            disabled={devicesLoading}
+            loading={devicesLoading}
+            loadingLabel="Retrying component registry…"
+            loaderVariant="ink"
             onClick={() => void loadDevices()}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={13} aria-hidden="true" />
             <span>Retry</span>
-          </button>
+          </LoadingButton>
         </div>
       )}
-      <main className="cb-main">{children}</main>
+      <main className="cb-main">
+        {children}
+        {viewMode !== "admin" &&
+          viewMode !== "components" &&
+          (projectLoading ||
+            viewTransition === "circuit" ||
+            viewTransition === "schematic") && (
+            <CanvasLoadingOverlay
+              label={
+                projectLoading
+                  ? projectLoadingLabel
+                  : viewTransition === "schematic"
+                    ? "Generating schematic…"
+                    : "Loading circuit…"
+              }
+            />
+          )}
+      </main>
       <ShortcutsModal />
     </div>
   );

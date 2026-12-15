@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Globe2, Search, X } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
+import { LoadingButton, PanelSkeleton } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
@@ -138,29 +139,28 @@ export function CommunityClient() {
         </label>
 
         {loading ? (
-          <div className="cb-content-card-grid" role="status" aria-busy="true">
-            <span className="sr-only">Loading public circuits</span>
-            {Array.from({ length: 3 }, (_, index) => (
-              <div className="cb-template-skeleton" key={index}>
-                <span /><span /><span />
-              </div>
-            ))}
-          </div>
+          <PanelSkeleton
+            variant="cards"
+            count={3}
+            label="Loading public circuits"
+          />
         ) : error ? (
           <section className="cb-app-state" role="alert">
             <AlertTriangle size={22} aria-hidden="true" />
             <h2>Gallery could not be loaded</h2>
             <p>{error}</p>
-            <button
-              type="button"
+            <LoadingButton
               className="cb-dash-button primary"
+              loading={loading}
+              loadingLabel="Retrying Gallery…"
+              loaderVariant="inverse"
               onClick={() => {
                 setLoading(true);
                 setReloadKey((key) => key + 1);
               }}
             >
               Retry
-            </button>
+            </LoadingButton>
           </section>
         ) : visibleProjects.length ? (
           <div className="cb-content-card-grid">

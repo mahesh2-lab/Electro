@@ -12,6 +12,7 @@ import {
 import { renderDeviceArt } from "../art/artRegistry";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { DeviceDefinition } from "../types/circuit";
+import { PanelSkeleton } from "./ui/CircuitLoader";
 
 const DeviceThumb: React.FC<{ device: DeviceDefinition }> = React.memo(({ device }) => {
   const art = renderDeviceArt(device.art, { device });
@@ -189,16 +190,11 @@ export const RightSidebar: React.FC = React.memo(() => {
 
           <div className="cb-sidebar-scroll">
             {devicesLoading ? (
-              <div
-                style={{
-                  textAlign: "center",
-                  padding: "24px 12px",
-                  color: "var(--text-muted)",
-                  fontSize: 12,
-                }}
-              >
-                Loading devices...
-              </div>
+              <PanelSkeleton
+                variant={viewMode === "grid" ? "sidebar-grid" : "sidebar-list"}
+                count={viewMode === "grid" ? 9 : 6}
+                label="Loading components…"
+              />
             ) : devicesError ? (
               <div
                 style={{

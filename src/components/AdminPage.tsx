@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   Copy,
   Download,
   OctagonAlert,
@@ -16,6 +15,7 @@ import { validateDevicesRegistry } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from '../simulation/models';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { Card } from './ui/card';
+import { LoadingButton, PanelSkeleton, ReadyCheckIcon } from './ui/CircuitLoader';
 import { Table } from './ui/table';
 import type {
   DeviceDefinition,
@@ -47,6 +47,7 @@ function slugifyId(name: string): string {
 
 export const AdminPage: React.FC = () => {
   const devices = useCircuitStore((s) => s.devices);
+  const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const upsertDeviceDefinition = useCircuitStore((s) => s.upsertDeviceDefinition);
   const deleteDeviceDefinition = useCircuitStore((s) => s.deleteDeviceDefinition);
 
@@ -56,6 +57,7 @@ export const AdminPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const modelKeys = useMemo(() => Object.keys(SIMULATION_MODELS), []);
   const artPaths = useMemo(
@@ -257,6 +259,7 @@ export const AdminPage: React.FC = () => {
       return;
     }
     if (!window.confirm(`Delete "${dev.name}" (${dev.id}) from the database registry?`)) return;
+    setDeletingId(dev.id);
     try {
       await deleteDeviceDefinition(dev.id);
       if (editingId === dev.id) {
@@ -271,6 +274,8 @@ export const AdminPage: React.FC = () => {
         kind: 'err',
         text: err instanceof Error ? err.message : 'Failed to delete component.',
       });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -328,7 +333,16 @@ export const AdminPage: React.FC = () => {
         </div>
 
         <div className="cb-admin-list-scroll">
-          {filteredDevices.map((dev) => {
+          {devicesLoading && devices.length === 0 ? (
+            <div style={{ padding: '8px 14px' }}>
+              <PanelSkeleton
+                variant="sidebar-list"
+                count={6}
+                label="Loading component registry…"
+              />
+            </div>
+          ) : (
+            filteredDevices.map((dev) => {
             const art = renderDeviceArt(dev.art, { device: dev });
             const pad = 6;
             const vb = `${art.bounds.minX - pad} ${art.bounds.minY - pad} ${
@@ -361,19 +375,24 @@ export const AdminPage: React.FC = () => {
                   >
                     <Copy size={13} />
                   </button>
-                  <button
-                    type="button"
+                  <LoadingButton
                     className="cb-tool-btn"
                     style={{ color: 'var(--danger)' }}
                     title="Delete component"
+                    aria-label={`Delete ${dev.name}`}
+                    iconOnly
+                    loading={deletingId === dev.id}
+                    loadingLabel={`Deleting ${dev.name}…`}
+                    loaderVariant="ink"
                     onClick={() => void handleDelete(dev)}
                   >
                     <Trash2 size={13} />
-                  </button>
+                  </LoadingButton>
                 </div>
               </div>
             );
-          })}
+            })
+          )}
         </div>
       </aside>
 
@@ -395,21 +414,24 @@ export const AdminPage: React.FC = () => {
                   <Plus size={14} /> New Blank
                 </button>
               )}
-              <button
+              <LoadingButton
                 type="submit"
                 className="cb-sim-btn"
                 style={{ background: 'var(--accent)', borderColor: 'var(--accent-hover)' }}
-                disabled={saving}
+                loading={saving}
+                loadingLabel="Saving component…"
+                loaderVariant="inverse"
               >
-                <Save size={14} />
-                <span>{saving ? 'Saving...' : editingId ? 'Update Component' : 'Add Component'}</span>
-              </button>
+                <Save size={14} aria-hidden="true" />
+                <span>{editingId ? 'Update Component' : 'Add Component'}</span>
+              </LoadingButton>
             </div>
           </div>
 
           {statusMsg && (
             <div
               role="status"
+              aria-live="polite"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -423,7 +445,7 @@ export const AdminPage: React.FC = () => {
                 color: statusMsg.kind === 'ok' ? '#14532d' : '#7f1d1d',
               }}
             >
-              {statusMsg.kind === 'ok' ? <CheckCircle2 size={16} /> : <OctagonAlert size={16} />}
+              {statusMsg.kind === 'ok' ? <ReadyCheckIcon decorative width={16} height={16} /> : <OctagonAlert size={16} />}
               <span>{statusMsg.text}</span>
             </div>
           )}

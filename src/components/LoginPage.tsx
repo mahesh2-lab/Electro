@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { LoadingButton } from "./ui/CircuitLoader";
 
 type AuthStep = "email" | "password" | "signup";
 
@@ -26,6 +27,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
   const [fullName, setFullName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
@@ -123,6 +125,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
 
   const handleSignOut = async () => {
     setErrorMsg(null);
+    setSigningOut(true);
     try {
       await authClient.signOut();
       await refetchSession();
@@ -134,6 +137,8 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to sign out."
       );
+    } finally {
+      setSigningOut(false);
     }
   };
 
@@ -216,13 +221,15 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                 <Link href="/dashboard" className="cb-login-session-open">
                   Open dashboard
                 </Link>
-                <button
-                  type="button"
+                <LoadingButton
                   className="cb-login-session-clear"
+                  loading={signingOut}
+                  loadingLabel="Signing out…"
+                  loaderVariant="ink"
                   onClick={() => void handleSignOut()}
                 >
                   Sign out
-                </button>
+                </LoadingButton>
               </div>
             </div>
           )}
@@ -343,13 +350,15 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   </p>
                 )}
 
-                <button
+                <LoadingButton
                   type="submit"
                   className="cb-login-primary-btn"
-                  disabled={submitting}
+                  loading={submitting}
+                  loadingLabel="Signing in…"
+                  loaderVariant="inverse"
                 >
-                  {submitting ? "Signing in..." : "Sign into CircuitBench"}
-                </button>
+                  Sign into CircuitBench
+                </LoadingButton>
 
                 <div className="cb-login-card-footer">
                   <p className="cb-login-footer-copy">
@@ -443,13 +452,15 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   </p>
                 )}
 
-                <button
+                <LoadingButton
                   type="submit"
                   className="cb-login-primary-btn"
-                  disabled={submitting}
+                  loading={submitting}
+                  loadingLabel="Creating account…"
+                  loaderVariant="inverse"
                 >
-                  {submitting ? "Creating account..." : "Create bench account"}
-                </button>
+                  Create bench account
+                </LoadingButton>
 
                 <div className="cb-login-card-footer">
                   <p className="cb-login-footer-copy">

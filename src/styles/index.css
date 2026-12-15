@@ -1,3 +1,5 @@
+@import "./loaders.css";
+
 :root {
   --bg-app: #f4f4f5;
   --bg-surface: #ffffff;
@@ -6338,9 +6340,9 @@ textarea {
 .cb-app-skeleton-resume > div span,
 .cb-app-skeleton-grid > div span {
   display: block;
-  border-radius: 3px;
-  background: var(--bg-hover);
-  animation: cb-dash-pulse 1.4s ease-in-out infinite;
+  border-radius: 4px;
+  background: var(--cb-skeleton, #ececef);
+  animation: cb-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 @media (max-width: 1050px) {
@@ -7037,9 +7039,9 @@ textarea {
 
 .cb-template-skeleton span {
   display: block;
-  border-radius: 3px;
-  background: var(--bg-hover);
-  animation: cb-dash-pulse 1.4s ease-in-out infinite;
+  border-radius: 4px;
+  background: var(--cb-skeleton, #ececef);
+  animation: cb-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .cb-template-skeleton span:nth-child(2) {
@@ -7260,8 +7262,8 @@ textarea {
 
 .cb-community-detail-skeleton > span {
   display: block;
-  background: var(--bg-hover);
-  animation: cb-dash-pulse 1.4s ease-in-out infinite;
+  background: var(--cb-skeleton, #ececef);
+  animation: cb-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 .cb-community-detail-skeleton > span:nth-child(2) {
@@ -8119,8 +8121,8 @@ textarea {
 .cb-app-skeleton-home-shortcuts span,
 .cb-app-skeleton-template-grid > div span {
   display: block;
-  background: var(--bg-hover);
-  animation: cb-dash-pulse 1.4s ease-in-out infinite;
+  background: var(--cb-skeleton, #ececef);
+  animation: cb-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 @media (max-width: 1100px) {

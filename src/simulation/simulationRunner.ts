@@ -80,7 +80,7 @@ export function resetSimulationRunner(): void {
 export function runSimulationAdaptive(
   input: SimulationInput,
   onResult: (result: SimulationResult) => void
-): void {
+): boolean {
   const requestId = ++latestRequestId;
 
   if (preferWorker) {
@@ -94,7 +94,7 @@ export function runSimulationAdaptive(
         wires: input.wires,
         deviceMap: input.deviceMap,
       });
-      return;
+      return true;
     }
   }
 
@@ -117,4 +117,5 @@ export function runSimulationAdaptive(
   if (requestId === latestRequestId) {
     onResult(result);
   }
+  return false;
 }
