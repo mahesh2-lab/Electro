@@ -46,6 +46,8 @@ describe('deviceLoader', () => {
         'xor-gate',
         'xnor-gate',
         'buffer-gate',
+        'breadboard',
+        'breadboard-power',
       ])
     );
 

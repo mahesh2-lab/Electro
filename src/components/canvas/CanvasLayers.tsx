@@ -3,6 +3,7 @@
 import React, { useCallback, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OverloadSpark, renderDeviceArt } from "../../art/artRegistry";
+import { getDevicePins } from "../../registry/deviceLoader";
 import { useArduinoStore } from "../../store/useArduinoStore";
 import { useCircuitStore } from "../../store/useCircuitStore";
 import {
@@ -349,7 +350,10 @@ const CanvasWireItem: React.FC<CanvasWireItemProps> = React.memo(
         if (!w) return null;
         const part = s.parts.find((p) => p.id === w.from.partId);
         const def = part ? s.deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === w.from.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === w.from.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       })
     );
@@ -359,7 +363,10 @@ const CanvasWireItem: React.FC<CanvasWireItemProps> = React.memo(
         if (!w) return null;
         const part = s.parts.find((p) => p.id === w.to.partId);
         const def = part ? s.deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === w.to.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === w.to.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       })
     );
@@ -530,72 +537,128 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
       )
     );
 
+    const pins = useMemo(
+      () => (part && def ? getDevicePins(def, part) : []),
+      [part, def]
+    );
+    const isDense = pins.length > 20;
+
+    const basePinLayer = useMemo(() => {
+      if (!part || !def) return null;
+      const pointRadius = isWiring
+        ? isDense
+          ? 1.6
+          : 2.0
+        : isDense
+          ? 1.2
+          : 1.6;
+      return pins.map((pin) => {
+        const wp = getPinWorldPos(part, pin);
+        const polarity = getPinPolarity(pin);
+        const palette = PIN_PALETTE[polarity];
+        const pointFill = isWiring ? palette.wiringFill : palette.idleFill;
+        const pointStroke =
+          polarity === "neutral"
+            ? isWiring
+              ? "#1e5a8a"
+              : palette.stroke
+            : isWiring
+              ? palette.stroke
+              : "#ffffff";
+
+        return (
+          <g key={`${part.id}:${pin.id}`}>
+            <circle
+              className="cb-pin-dot"
+              cx={wp.x}
+              cy={wp.y}
+              r={pointRadius}
+              fill={pointFill}
+              stroke={pointStroke}
+              strokeWidth={0.75}
+              opacity={isDense && !isWiring ? 0.55 : 1}
+              style={{ pointerEvents: "none" }}
+            />
+            <circle
+              cx={wp.x}
+              cy={wp.y}
+              r={isDense ? 4.8 : 7}
+              fill="transparent"
+              data-pin-id={`${part.id}:${pin.id}`}
+              style={{ cursor: isSimulating ? "default" : "crosshair" }}
+              onMouseEnter={(e) =>
+                onPinMouseEnter(
+                  part.id,
+                  pin.id,
+                  pin.name,
+                  e.clientX,
+                  e.clientY
+                )
+              }
+              onMouseMove={(e) => onPinMouseMove(e.clientX, e.clientY)}
+              onMouseLeave={onPinMouseLeave}
+              onMouseDown={(e) => onPinMouseDown(e, part.id, pin.id, wp)}
+            />
+          </g>
+        );
+      });
+    }, [
+      part,
+      def,
+      pins,
+      isDense,
+      isWiring,
+      isSimulating,
+      onPinMouseEnter,
+      onPinMouseMove,
+      onPinMouseLeave,
+      onPinMouseDown,
+    ]);
+
     if (!part || !def) return null;
 
-    const isDense = def.pins.length > 20;
+    const activeIds = new Set<string>();
+    if (hoveredPinId) activeIds.add(hoveredPinId);
+    if (wireStartPinId) activeIds.add(wireStartPinId);
+    if (snappedPinId) activeIds.add(snappedPinId);
+
+    const activePins =
+      activeIds.size > 0 ? pins.filter((pn) => activeIds.has(pn.id)) : [];
 
     return (
       <>
-        {def.pins.map((pin) => {
+        {basePinLayer}
+        {activePins.map((pin) => {
           const wp = getPinWorldPos(part, pin);
-          const isHovered = hoveredPinId === pin.id;
           const isWireStart = wireStartPinId === pin.id;
           const isSnappedTarget = snappedPinId === pin.id;
-          const isActivePin = isHovered || isWireStart || isSnappedTarget;
-
           const polarity = getPinPolarity(pin);
           const palette = PIN_PALETTE[polarity];
-          const pointRadius = isActivePin
-            ? isDense
-              ? 1.8
-              : 2.2
-            : isWiring
-              ? isDense
-                ? 1.6
-                : 2.0
-              : isDense
-                ? 1.2
-                : 1.6;
-          const ringRadius = isDense ? 3.2 : 3.8;
           const activeAccent =
             polarity === "neutral" ? "#1e5a8a" : palette.stroke;
+          const pointRadius = isDense ? 1.8 : 2.2;
+          const ringRadius = isDense ? 3.2 : 3.8;
           const pointFill =
-            isWireStart || isSnappedTarget
-              ? "#15803d"
-              : isHovered
-                ? activeAccent
-                : isWiring
-                  ? palette.wiringFill
-                  : palette.idleFill;
-          const pointStroke = isActivePin
-            ? "#ffffff"
-            : polarity === "neutral"
-              ? isWiring
-                ? "#1e5a8a"
-                : palette.stroke
-              : isWiring
-                ? palette.stroke
-                : "#ffffff";
+            isWireStart || isSnappedTarget ? "#15803d" : activeAccent;
 
           return (
-            <g key={`${part.id}:${pin.id}`}>
-              {(isActivePin || isWiring) && !isSnappedTarget && (
+            <g
+              key={`active-${part.id}:${pin.id}`}
+              style={{ pointerEvents: "none" }}
+            >
+              {!isSnappedTarget && (
                 <circle
                   className="cb-pin-ring"
                   cx={wp.x}
                   cy={wp.y}
-                  r={isActivePin ? ringRadius : pointRadius + 1.2}
+                  r={ringRadius}
                   fill={
                     isWireStart
                       ? "rgba(21, 128, 61, 0.16)"
-                      : isActivePin
-                        ? palette.hoverRingFill
-                        : "transparent"
+                      : palette.hoverRingFill
                   }
                   stroke={isWireStart ? "#15803d" : activeAccent}
                   strokeWidth={1}
-                  opacity={isActivePin ? 1 : 0}
-                  style={{ pointerEvents: "none" }}
                 />
               )}
               <circle
@@ -604,30 +667,8 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
                 cy={wp.y}
                 r={pointRadius}
                 fill={pointFill}
-                stroke={pointStroke}
-                strokeWidth={isActivePin ? 0.9 : 0.75}
-                opacity={isDense && !isActivePin && !isWiring ? 0.55 : 1}
-                style={{ pointerEvents: "none" }}
-              />
-              <circle
-                cx={wp.x}
-                cy={wp.y}
-                r={isDense ? 4.8 : 7}
-                fill="transparent"
-                data-pin-id={`${part.id}:${pin.id}`}
-                style={{ cursor: isSimulating ? "default" : "crosshair" }}
-                onMouseEnter={(e) =>
-                  onPinMouseEnter(
-                    part.id,
-                    pin.id,
-                    pin.name,
-                    e.clientX,
-                    e.clientY
-                  )
-                }
-                onMouseMove={(e) => onPinMouseMove(e.clientX, e.clientY)}
-                onMouseLeave={onPinMouseLeave}
-                onMouseDown={(e) => onPinMouseDown(e, part.id, pin.id, wp)}
+                stroke="#ffffff"
+                strokeWidth={0.9}
               />
             </g>
           );
@@ -748,7 +789,10 @@ const SelectedWireHandlesItem: React.FC<SelectedWireHandlesProps> = React.memo(
         if (!w) return null;
         const part = s.parts.find((p) => p.id === w.from.partId);
         const def = part ? s.deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === w.from.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === w.from.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       })
     );
@@ -758,7 +802,10 @@ const SelectedWireHandlesItem: React.FC<SelectedWireHandlesProps> = React.memo(
         if (!w) return null;
         const part = s.parts.find((p) => p.id === w.to.partId);
         const def = part ? s.deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === w.to.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === w.to.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       })
     );

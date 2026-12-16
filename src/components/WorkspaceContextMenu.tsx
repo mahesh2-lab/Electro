@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { microcontrollerRegistry } from '../simulation/microcontrollers/core/MicrocontrollerRegistry';
 import '../simulation/microcontrollers/arduino/boards/ArduinoUno';
+import { getDevicePins } from '../registry/deviceLoader';
 import { useArduinoStore } from '../store/useArduinoStore';
 import { useCircuitStore, WIRE_COLORS } from '../store/useCircuitStore';
 import { PlacedPart, WireStyle } from '../types/circuit';
@@ -384,12 +385,16 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
               runAndClose(() => {
                 const fromPart = parts.find((p) => p.id === activeWire.from.partId);
                 const toPart = parts.find((p) => p.id === activeWire.to.partId);
-                const fromPin = fromPart
-                  ? deviceMap[fromPart.deviceId]?.pins.find((p) => p.id === activeWire.from.pinId)
-                  : undefined;
-                const toPin = toPart
-                  ? deviceMap[toPart.deviceId]?.pins.find((p) => p.id === activeWire.to.pinId)
-                  : undefined;
+                const fromDef = fromPart ? deviceMap[fromPart.deviceId] : undefined;
+                const toDef = toPart ? deviceMap[toPart.deviceId] : undefined;
+                const fromPin =
+                  fromPart && fromDef
+                    ? getDevicePins(fromDef, fromPart).find((p) => p.id === activeWire.from.pinId)
+                    : undefined;
+                const toPin =
+                  toPart && toDef
+                    ? getDevicePins(toDef, toPart).find((p) => p.id === activeWire.to.pinId)
+                    : undefined;
                 const next =
                   fromPart && toPart && fromPin && toPin
                     ? insertBendPointInNearestSegment(

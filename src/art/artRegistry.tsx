@@ -7,6 +7,17 @@ import type {
   DeviceDefinition,
   PlacedPart,
 } from '../types/circuit';
+import {
+  BOT_ROWS,
+  BreadboardColor,
+  generateBreadboardPins,
+  getBreadboardGeometry,
+  parseBreadboardColor,
+  parseBreadboardSize,
+  readBreadboardSupplySettings,
+  SUPPLY_MODULE_WIDTH,
+  TOP_ROWS,
+} from '../utils/breadboard';
 import { formatValueWithUnit } from '../utils/units';
 import { playSfx } from '../utils/sfx';
 import { clamp, MultimeterMode, MultimeterModeDial, RotaryDial } from './RotaryDial';
@@ -2417,6 +2428,706 @@ function renderArduinoUnoArt(ctx: DeviceArtContext): RenderedDeviceArt {
   };
 }
 
+const BREADBOARD_THEMES: Record<
+  BreadboardColor,
+  {
+    body: string;
+    bodyOpacity?: number;
+    border: string;
+    bevel: string;
+    ravine: string;
+    ravineStroke: string;
+    holeFill: string;
+    holeStroke: string;
+    labelInk: string;
+    railLineOpacity: number;
+  }
+> = {
+  white: {
+    body: '#f6f4ec',
+    border: '#d6d1c4',
+    bevel: '#e5e1d5',
+    ravine: '#e7e3d6',
+    ravineStroke: '#cfc9b8',
+    holeFill: '#18181b',
+    holeStroke: '#b8b2a2',
+    labelInk: '#64748b',
+    railLineOpacity: 0.9,
+  },
+  translucent: {
+    body: '#edf2f7',
+    bodyOpacity: 0.86,
+    border: '#cbd5e1',
+    bevel: '#dbe3ec',
+    ravine: '#dde5ee',
+    ravineStroke: '#cbd5e1',
+    holeFill: '#1e293b',
+    holeStroke: '#94a3b8',
+    labelInk: '#475569',
+    railLineOpacity: 0.85,
+  },
+  blue: {
+    body: '#dbeafe',
+    border: '#60a5fa',
+    bevel: '#bfdbfe',
+    ravine: '#bfdbfe',
+    ravineStroke: '#93c5fd',
+    holeFill: '#0f172a',
+    holeStroke: '#60a5fa',
+    labelInk: '#1e40af',
+    railLineOpacity: 0.92,
+  },
+  black: {
+    body: '#24272d',
+    border: '#3f4450',
+    bevel: '#1a1d22',
+    ravine: '#17191e',
+    ravineStroke: '#383d47',
+    holeFill: '#090a0d',
+    holeStroke: '#525866',
+    labelInk: '#a1a1aa',
+    railLineOpacity: 0.95,
+  },
+};
+
+function nextRailVoltageOption(curr: string): string {
+  if (curr === '5') return '3.3';
+  if (curr === '3.3') return '0';
+  return '5';
+}
+
+function formatRailBadge(v: number): string {
+  if (v === 0) return 'OFF';
+  return Number.isInteger(v) ? `${v}V` : `${v.toFixed(1)}V`;
+}
+
+function renderBreadboardArt(
+  ctx: DeviceArtContext,
+  hasPowerSupply: boolean
+): RenderedDeviceArt {
+  const size = parseBreadboardSize(ctx.part?.properties?.size);
+  const color = parseBreadboardColor(ctx.part?.properties?.color);
+  const theme = BREADBOARD_THEMES[color];
+  const geom = getBreadboardGeometry(size, hasPowerSupply);
+  const pins = generateBreadboardPins(size, hasPowerSupply);
+  const { spec, colXs, railXs, yOffsets, bodyMinX, bodyMaxX, bodyMinY, bodyMaxY } = geom;
+
+  const interactive = Boolean(ctx.onInteractiveAction);
+  const simActive = Boolean(ctx.isRunning);
+  const overcurrent = Boolean(simActive && ctx.simOutput?.overcurrent);
+  const supplySettings = hasPowerSupply
+    ? readBreadboardSupplySettings({ properties: ctx.part?.properties ?? {} })
+    : null;
+  const supplyOn = Boolean(supplySettings?.powerOn);
+  const ledLit = Boolean(simActive && supplyOn && ((supplySettings?.topV ?? 0) > 0 || (supplySettings?.botV ?? 0) > 0));
+
+  const modX = bodyMinX - SUPPLY_MODULE_WIDTH;
+  const modW = SUPPLY_MODULE_WIDTH + 6;
+  const modMinY = spec.hasRails ? -96 : -66;
+  const modMaxY = spec.hasRails ? 96 : 66;
+  const modH = modMaxY - modMinY;
+
+  const topRailStr = String(ctx.part?.properties?.topRailVoltage ?? '5');
+  const botRailStr = String(ctx.part?.properties?.bottomRailVoltage ?? '5');
+
+  const railSegments =
+    spec.id === 'half'
+      ? [
+          [railXs[0], railXs[railXs.length - 1]],
+        ]
+      : spec.id === 'full' || spec.id === 'large'
+        ? [
+            [railXs[0], railXs[24]],
+            [railXs[25], railXs[49]],
+          ]
+        : [];
+
+  return {
+    bounds: geom.bounds,
+    sparkAnchor: hasPowerSupply
+      ? { x: modX + modW / 2, y: 0 }
+      : { x: 0, y: 0 },
+    selectionOutline: (
+      <g fill="#3b8ed7" stroke="#3b8ed7" strokeWidth={3} strokeLinejoin="round">
+        <rect
+          x={bodyMinX}
+          y={bodyMinY}
+          width={spec.bodyWidth}
+          height={spec.bodyHeight}
+          rx={5}
+        />
+        {hasPowerSupply && (
+          <rect x={modX} y={modMinY} width={modW} height={modH} rx={4} />
+        )}
+      </g>
+    ),
+    element: (
+      <g>
+        {/* Main ABS breadboard body */}
+        <rect
+          x={bodyMinX}
+          y={bodyMinY}
+          width={spec.bodyWidth}
+          height={spec.bodyHeight}
+          rx={4.5}
+          fill={theme.body}
+          fillOpacity={theme.bodyOpacity ?? 1}
+          stroke={overcurrent && hasPowerSupply ? '#b42318' : theme.border}
+          strokeWidth={1.3}
+        />
+        {/* Subtle bottom bevel lip */}
+        <rect
+          x={bodyMinX + 1.5}
+          y={bodyMaxY - 3.5}
+          width={spec.bodyWidth - 3}
+          height={2.5}
+          rx={1.5}
+          fill={theme.bevel}
+          opacity={0.8}
+        />
+
+        {/* Interlocking side dovetail tabs */}
+        {yOffsets.map((yOff, sIdx) => (
+          <g key={`tabs-${sIdx}`}>
+            <rect
+              x={bodyMaxX - 0.5}
+              y={yOff - 32}
+              width={2.6}
+              height={12}
+              rx={0.8}
+              fill={theme.border}
+            />
+            <rect
+              x={bodyMaxX - 0.5}
+              y={yOff + 20}
+              width={2.6}
+              height={12}
+              rx={0.8}
+              fill={theme.border}
+            />
+          </g>
+        ))}
+
+        {/* Per-section center DIP ravine, power stripes, and silkscreen */}
+        {yOffsets.map((yOff, sIdx) => (
+          <g key={`sec-${sIdx}`}>
+            {/* Center DIP IC ravine */}
+            <rect
+              x={bodyMinX + 6}
+              y={yOff - 6}
+              width={spec.bodyWidth - 12}
+              height={12}
+              rx={2}
+              fill={theme.ravine}
+              stroke={theme.ravineStroke}
+              strokeWidth={0.7}
+            />
+
+            {/* Power bus stripes + polarity signs */}
+            {spec.hasRails && (
+              <g opacity={theme.railLineOpacity}>
+                {railSegments.map(([x0, x1], segIdx) => (
+                  <g key={`rseg-${segIdx}`}>
+                    <line
+                      x1={x0 - 4}
+                      y1={yOff + geom.topRailPosY - 6}
+                      x2={x1 + 4}
+                      y2={yOff + geom.topRailPosY - 6}
+                      stroke="#dc2626"
+                      strokeWidth={1.15}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={x0 - 4}
+                      y1={yOff + geom.topRailNegY + 6}
+                      x2={x1 + 4}
+                      y2={yOff + geom.topRailNegY + 6}
+                      stroke="#2563eb"
+                      strokeWidth={1.15}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={x0 - 4}
+                      y1={yOff + geom.botRailPosY - 6}
+                      x2={x1 + 4}
+                      y2={yOff + geom.botRailPosY - 6}
+                      stroke="#dc2626"
+                      strokeWidth={1.15}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={x0 - 4}
+                      y1={yOff + geom.botRailNegY + 6}
+                      x2={x1 + 4}
+                      y2={yOff + geom.botRailNegY + 6}
+                      stroke="#2563eb"
+                      strokeWidth={1.15}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                ))}
+                {/* + and - labels on left & right of rails */}
+                {[bodyMinX + 7, bodyMaxX - 7].map((lx, i) => (
+                  <g
+                    key={`pm-${i}`}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={6.5}
+                    fontWeight={800}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    <text x={lx} y={yOff + geom.topRailPosY} fill="#dc2626">+</text>
+                    <text x={lx} y={yOff + geom.topRailNegY} fill="#2563eb">-</text>
+                    <text x={lx} y={yOff + geom.botRailPosY} fill="#dc2626">+</text>
+                    <text x={lx} y={yOff + geom.botRailNegY} fill="#2563eb">-</text>
+                  </g>
+                ))}
+              </g>
+            )}
+
+            {/* Row letters a-e / f-j */}
+            <g
+              fill={theme.labelInk}
+              fontSize={4.6}
+              fontWeight={700}
+              fontFamily="JetBrains Mono, monospace"
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {TOP_ROWS.map((row, rIdx) => (
+                <React.Fragment key={`rl-t-${row}`}>
+                  <text x={bodyMinX + 6} y={yOff + geom.topRowYs[rIdx]}>{row}</text>
+                  <text x={bodyMaxX - 6} y={yOff + geom.topRowYs[rIdx]}>{row}</text>
+                </React.Fragment>
+              ))}
+              {BOT_ROWS.map((row, rIdx) => (
+                <React.Fragment key={`rl-b-${row}`}>
+                  <text x={bodyMinX + 6} y={yOff + geom.botRowYs[rIdx]}>{row}</text>
+                  <text x={bodyMaxX - 6} y={yOff + geom.botRowYs[rIdx]}>{row}</text>
+                </React.Fragment>
+              ))}
+            </g>
+
+            {/* Column numbers (1, 5, 10, 15, ...) */}
+            <g
+              fill={theme.labelInk}
+              fontSize={4.2}
+              fontWeight={600}
+              fontFamily="JetBrains Mono, monospace"
+              textAnchor="middle"
+            >
+              {colXs.map((cx, cIdx) => {
+                const colNum = cIdx + 1;
+                if (colNum !== 1 && colNum % 5 !== 0) return null;
+                return (
+                  <React.Fragment key={`cn-${colNum}`}>
+                    <text x={cx} y={yOff - 61.5}>{colNum}</text>
+                    <text x={cx} y={yOff + 65}>{colNum}</text>
+                  </React.Fragment>
+                );
+              })}
+            </g>
+          </g>
+        ))}
+
+        {/* Section divider groove on Large (1660) board */}
+        {spec.sections === 2 && (
+          <line
+            x1={bodyMinX + 4}
+            y1={0}
+            x2={bodyMaxX - 4}
+            y2={0}
+            stroke={theme.border}
+            strokeWidth={1}
+            strokeDasharray="4 3"
+          />
+        )}
+
+        {/* Integrated MB102 Breadboard Power Supply Module */}
+        {hasPowerSupply && supplySettings && (
+          <g>
+            {/* Copper rail bridge arms for Large dual-board */}
+            {spec.sections === 2 && (
+              <g stroke="#d4af37" strokeWidth={2.2} strokeLinecap="round" fill="none">
+                <path d={`M ${bodyMinX - 8} -90 L ${bodyMinX - 8} -185 L ${bodyMinX + 6} -185`} />
+                <path d={`M ${bodyMinX - 14} -80 L ${bodyMinX - 14} -175 L ${bodyMinX + 6} -175`} />
+                <path d={`M ${bodyMinX - 8} 90 L ${bodyMinX - 8} 185 L ${bodyMinX + 6} 185`} />
+                <path d={`M ${bodyMinX - 14} 80 L ${bodyMinX - 14} 175 L ${bodyMinX + 6} 175`} />
+              </g>
+            )}
+
+            {/* Matte black MB102 PCB */}
+            <rect
+              x={modX}
+              y={modMinY}
+              width={modW}
+              height={modH}
+              rx={3.5}
+              fill="#1f2329"
+              stroke={overcurrent ? '#ef4444' : '#3a404a'}
+              strokeWidth={1.2}
+            />
+            <rect
+              x={modX + 2}
+              y={modMinY + 2}
+              width={modW - 4}
+              height={modH - 4}
+              rx={2}
+              fill="none"
+              stroke="#2e343d"
+              strokeWidth={0.6}
+            />
+
+            {/* DC Barrel Jack (top-left) */}
+            <g>
+              <rect
+                x={modX - 2}
+                y={spec.hasRails ? -58 : -48}
+                width={26}
+                height={20}
+                rx={1.5}
+                fill="#111317"
+                stroke="#4b5563"
+                strokeWidth={0.7}
+              />
+              <circle
+                cx={modX + 3.5}
+                cy={spec.hasRails ? -48 : -38}
+                r={3.5}
+                fill="#27272a"
+                stroke="#9ca3af"
+                strokeWidth={0.6}
+              />
+              <circle cx={modX + 3.5} cy={spec.hasRails ? -48 : -38} r={1.3} fill="#d4af37" />
+              <text
+                x={modX + 12}
+                y={spec.hasRails ? -46 : -36}
+                fontSize={4}
+                fontWeight={700}
+                fill="#9ca3af"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                DC
+              </text>
+            </g>
+
+            {/* USB-A Port (bottom-left) */}
+            <g>
+              <rect
+                x={modX - 2}
+                y={spec.hasRails ? 32 : 24}
+                width={24}
+                height={24}
+                rx={1.2}
+                fill="#cbd5e1"
+                stroke="#64748b"
+                strokeWidth={0.8}
+              />
+              <rect
+                x={modX + 1}
+                y={spec.hasRails ? 35 : 27}
+                width={18}
+                height={18}
+                rx={0.8}
+                fill="#94a3b8"
+              />
+              <text
+                x={modX + 10}
+                y={spec.hasRails ? 46 : 38}
+                textAnchor="middle"
+                fontSize={4.2}
+                fontWeight={700}
+                fill="#1e293b"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                USB
+              </text>
+            </g>
+
+            {/* AMS1117 voltage regulator chip */}
+            <g>
+              <rect
+                x={modX + 28}
+                y={spec.hasRails ? -54 : -48}
+                width={14}
+                height={14}
+                rx={1}
+                fill="#111317"
+                stroke="#4b5563"
+                strokeWidth={0.5}
+              />
+              <rect x={modX + 31} y={spec.hasRails ? -56 : -50} width={8} height={2.5} fill="#cbd5e1" />
+              <text
+                x={modX + 35}
+                y={spec.hasRails ? -45 : -39}
+                textAnchor="middle"
+                fontSize={3.3}
+                fontWeight={600}
+                fill="#d1d5db"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                1117
+              </text>
+            </g>
+
+            {/* Mini output power header plate */}
+            {!spec.hasRails && (
+              <g>
+                <rect
+                  x={bodyMinX - 25}
+                  y={-26}
+                  width={20}
+                  height={52}
+                  rx={2}
+                  fill="#272b33"
+                  stroke="#4b5563"
+                  strokeWidth={0.6}
+                />
+                <text x={bodyMinX - 20} y={-28} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#ef4444" fontFamily="JetBrains Mono, monospace">+</text>
+                <text x={bodyMinX - 10} y={-28} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#60a5fa" fontFamily="JetBrains Mono, monospace">-</text>
+              </g>
+            )}
+
+            {/* Power Status LED */}
+            <g>
+              <circle
+                cx={modX + 12}
+                cy={-16}
+                r={3.2}
+                fill={
+                  overcurrent
+                    ? '#ef4444'
+                    : ledLit
+                      ? '#22c55e'
+                      : supplyOn && !simActive
+                        ? '#15803d'
+                        : '#374151'
+                }
+                stroke="#6b7280"
+                strokeWidth={0.5}
+              />
+              {ledLit && !overcurrent && (
+                <circle cx={modX + 12} cy={-16} r={6.5} fill="#22c55e" fillOpacity={0.3} />
+              )}
+              {overcurrent && (
+                <circle cx={modX + 12} cy={-16} r={6.5} fill="#ef4444" fillOpacity={0.35} />
+              )}
+              <text
+                x={modX + 18}
+                y={-14.5}
+                fontSize={4}
+                fontWeight={700}
+                fill="#e5e7eb"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                ON
+              </text>
+            </g>
+
+            {/* Clickable Power Push Switch */}
+            <g
+              data-bb-power-switch="true"
+              style={{ cursor: interactive ? 'pointer' : 'default' }}
+              onMouseDown={(e) => {
+                if (interactive) e.stopPropagation();
+              }}
+              onClick={(e) => {
+                if (!ctx.onInteractiveAction) return;
+                e.stopPropagation();
+                playSfx(supplyOn ? 'psSwitchOff' : 'psSwitchOn');
+                ctx.onInteractiveAction('toggleProp', 'powerOn');
+              }}
+            >
+              <title>
+                {supplyOn
+                  ? 'Integrated Power Supply: ON (click to turn OFF)'
+                  : 'Integrated Power Supply: OFF (click to turn ON)'}
+              </title>
+              <rect
+                x={modX + 8}
+                y={-6}
+                width={20}
+                height={20}
+                rx={2.5}
+                fill="#cbd5e1"
+                stroke="#475569"
+                strokeWidth={0.8}
+              />
+              <circle
+                cx={modX + 18}
+                cy={4}
+                r={5.8}
+                fill={supplyOn ? '#16a34a' : '#475569'}
+                stroke={supplyOn ? '#14532d' : '#1e293b'}
+                strokeWidth={0.8}
+              />
+              <text
+                x={modX + 18}
+                y={5.4}
+                textAnchor="middle"
+                fontSize={3.8}
+                fontWeight={800}
+                fill="#ffffff"
+                fontFamily="JetBrains Mono, monospace"
+                style={{ pointerEvents: 'none' }}
+              >
+                {supplyOn ? 'ON' : 'OFF'}
+              </text>
+            </g>
+
+            {/* Silkscreen label */}
+            <text
+              x={modX + modW / 2 - 2}
+              y={22}
+              textAnchor="middle"
+              fontSize={4.8}
+              fontWeight={700}
+              fill="#94a3b8"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              MB102
+            </text>
+
+            {/* Top Rail Voltage Selector (5V / 3.3V / OFF) */}
+            <g
+              data-bb-top-rail-btn="true"
+              style={{ cursor: interactive ? 'pointer' : 'default' }}
+              onMouseDown={(e) => {
+                if (interactive) e.stopPropagation();
+              }}
+              onClick={(e) => {
+                if (!ctx.onInteractiveAction) return;
+                e.stopPropagation();
+                playSfx('slideSwitchOn');
+                ctx.onInteractiveAction('setProp', {
+                  key: 'topRailVoltage',
+                  value: nextRailVoltageOption(topRailStr),
+                  record: true,
+                });
+              }}
+            >
+              <title>Click to cycle Top Rail voltage (5V / 3.3V / OFF)</title>
+              <rect
+                x={modX + 6}
+                y={modMinY + 6}
+                width={48}
+                height={18}
+                rx={2}
+                fill="#111317"
+                stroke="#4b5563"
+                strokeWidth={0.7}
+              />
+              <rect
+                x={
+                  topRailStr === '5'
+                    ? modX + 8
+                    : topRailStr === '3.3'
+                      ? modX + 24
+                      : modX + 40
+                }
+                y={modMinY + 8}
+                width={12}
+                height={14}
+                rx={1.2}
+                fill={topRailStr === '0' ? '#52525b' : '#eab308'}
+              />
+              <text
+                x={modX + 30}
+                y={modMinY + 17}
+                textAnchor="middle"
+                fontSize={4.8}
+                fontWeight={800}
+                fill="#f8fafc"
+                fontFamily="JetBrains Mono, monospace"
+                style={{ pointerEvents: 'none' }}
+              >
+                {spec.hasRails ? 'TOP ' : 'VCC '}
+                {formatRailBadge(supplySettings.topV)}
+              </text>
+            </g>
+
+            {/* Bottom Rail Voltage Selector (when board has rails) */}
+            {spec.hasRails && (
+              <g
+                data-bb-bot-rail-btn="true"
+                style={{ cursor: interactive ? 'pointer' : 'default' }}
+                onMouseDown={(e) => {
+                  if (interactive) e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  if (!ctx.onInteractiveAction) return;
+                  e.stopPropagation();
+                  playSfx('slideSwitchOn');
+                  ctx.onInteractiveAction('setProp', {
+                    key: 'bottomRailVoltage',
+                    value: nextRailVoltageOption(botRailStr),
+                    record: true,
+                  });
+                }}
+              >
+                <title>Click to cycle Bottom Rail voltage (5V / 3.3V / OFF)</title>
+                <rect
+                  x={modX + 6}
+                  y={modMaxY - 24}
+                  width={48}
+                  height={18}
+                  rx={2}
+                  fill="#111317"
+                  stroke="#4b5563"
+                  strokeWidth={0.7}
+                />
+                <rect
+                  x={
+                    botRailStr === '5'
+                      ? modX + 8
+                      : botRailStr === '3.3'
+                        ? modX + 24
+                        : modX + 40
+                  }
+                  y={modMaxY - 22}
+                  width={12}
+                  height={14}
+                  rx={1.2}
+                  fill={botRailStr === '0' ? '#52525b' : '#eab308'}
+                />
+                <text
+                  x={modX + 30}
+                  y={modMaxY - 13}
+                  textAnchor="middle"
+                  fontSize={4.8}
+                  fontWeight={800}
+                  fill="#f8fafc"
+                  fontFamily="JetBrains Mono, monospace"
+                  style={{ pointerEvents: 'none' }}
+                >
+                  BOT {formatRailBadge(supplySettings.botV)}
+                </text>
+              </g>
+            )}
+          </g>
+        )}
+
+        {/* All tie-point holes (drawn as crisp beveled dark sockets) */}
+        <g shapeRendering="optimizeSpeed">
+          {pins.map((pin) => (
+            <rect
+              key={pin.id}
+              x={pin.x - 2.4}
+              y={pin.y - 2.4}
+              width={4.8}
+              height={4.8}
+              rx={0.9}
+              fill={theme.holeFill}
+              stroke={theme.holeStroke}
+              strokeWidth={0.65}
+            />
+          ))}
+        </g>
+      </g>
+    ),
+  };
+}
+
 const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt> = {
   'art/resistor.svg': renderResistorArt,
   'art/led-rgb.svg': renderRgbLedArt,
@@ -2441,6 +3152,8 @@ const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt
   'art/gate-xnor.svg': (ctx) => renderLogicGateArt('xnor', ctx),
   'art/gate-buffer.svg': (ctx) => renderLogicGateArt('buffer', ctx),
   'art/arduino-uno.svg': renderArduinoUnoArt,
+  'art/breadboard.svg': (ctx) => renderBreadboardArt(ctx, false),
+  'art/breadboard-supply.svg': (ctx) => renderBreadboardArt(ctx, true),
 };
 
 export function renderDeviceArt(

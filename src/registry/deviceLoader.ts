@@ -6,6 +6,10 @@ import type {
   PlacedPart,
   PropertyValue,
 } from '../types/circuit';
+import {
+  generateBreadboardPins,
+  parseBreadboardSize,
+} from '../utils/breadboard';
 
 const VALID_PROPERTY_TYPES = new Set<DeviceProperty['type']>([
   'number',
@@ -359,4 +363,30 @@ export function getDeviceProp(
 
 export function normalizeArtPath(artPath: string): string {
   return artPath.trim().replace(/^(\.\/|\/)+/, '');
+}
+
+/**
+ * Returns the effective pins for a placed part (or default device definition).
+ * Supports dynamic pin layouts (such as resizable breadboards) while keeping
+ * standard devices fast with direct reference return.
+ */
+export function getDevicePins(
+  device: DeviceDefinition,
+  part?: Pick<PlacedPart, 'properties'>
+): DevicePin[] {
+  if (device.model === 'breadboard') {
+    const size = parseBreadboardSize(
+      part?.properties?.size ??
+        device.properties.find((p) => p.id === 'size')?.default
+    );
+    return generateBreadboardPins(size, false);
+  }
+  if (device.model === 'breadboardSupply') {
+    const size = parseBreadboardSize(
+      part?.properties?.size ??
+        device.properties.find((p) => p.id === 'size')?.default
+    );
+    return generateBreadboardPins(size, true);
+  }
+  return device.pins;
 }

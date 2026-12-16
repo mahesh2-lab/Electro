@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { renderDeviceArt } from "../art/artRegistry";
 import {
   getDefaultDeviceProperties,
+  getDevicePins,
   loadDevicesFromUrl,
   saveDevicesRegistry,
 } from "../registry/deviceLoader";
@@ -713,14 +714,37 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   },
 
   updatePartProperty: (partId, key, value, recordHistory = true) =>
-    set((s) => ({
-      ...(recordHistory ? pushHistory(s) : {}),
-      parts: s.parts.map((p) =>
+    set((s) => {
+      const nextParts = s.parts.map((p) =>
         p.id === partId
           ? { ...p, properties: { ...p.properties, [key]: value } }
           : p,
-      ),
-    })),
+      );
+      let nextWires = s.wires;
+      if (key === "size") {
+        const updatedPart = nextParts.find((p) => p.id === partId);
+        const def = updatedPart ? s.deviceMap[updatedPart.deviceId] : undefined;
+        if (updatedPart && def) {
+          const validPinIds = new Set(
+            getDevicePins(def, updatedPart).map((pn) => pn.id),
+          );
+          nextWires = s.wires.filter((w) => {
+            if (w.from.partId === partId && !validPinIds.has(w.from.pinId)) {
+              return false;
+            }
+            if (w.to.partId === partId && !validPinIds.has(w.to.pinId)) {
+              return false;
+            }
+            return true;
+          });
+        }
+      }
+      return {
+        ...(recordHistory ? pushHistory(s) : {}),
+        parts: nextParts,
+        wires: nextWires,
+      };
+    }),
 
   renamePart: (partId, name, recordHistory = true) =>
     set((s) => {

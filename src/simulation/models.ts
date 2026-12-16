@@ -4,6 +4,12 @@ import type {
   PlacedPart,
   SimulationWarning,
 } from '../types/circuit';
+import {
+  getBreadboardInternalShorts,
+  getBreadboardSupplyAnchors,
+  parseBreadboardSize,
+  readBreadboardSupplySettings,
+} from '../utils/breadboard';
 import { formatValueWithUnit } from '../utils/units';
 import { ARDUINO_UNO_GPIO_PINS } from './microcontrollers/arduino/boards/ArduinoPinMap';
 import type { McuSolveContext } from './microcontrollers/arduino/bridge/ArduinoHardwareBridge';
@@ -394,7 +400,7 @@ const benchSupplyModel: DeviceSimulationModel = {
           ? `${partLabel} is in short-circuit protection (CC mode at ${iLim.toFixed(2)} A).`
           : `${partLabel} hit current limit (${iLim.toFixed(2)} A) and entered CC mode (${Math.max(0, vDiff).toFixed(2)} V).`,
         partIds: [part.id],
-        componentIds: [part.id],
+        componentIds: [part.id],  
       });
     }
 
@@ -1051,6 +1057,219 @@ const arduinoUnoModel: DeviceSimulationModel = {
   },
 };
 
+const BB_SUPPLY_G_REG = 20; // 50 mΩ LDO output impedance
+
+const breadboardModel: DeviceSimulationModel = {
+  getInternalShorts: (part) =>
+    getBreadboardInternalShorts(parseBreadboardSize(part.properties.size), false),
+  stamp: () => {
+    // Passive interconnect only; internal strip/rail topology is handled via getInternalShorts
+  },
+};
+
+interface BbSupplyCcState {
+  cc: boolean;
+  topFrac: number;
+  botFrac: number;
+}
+
+const breadboardSupplyModel: DeviceSimulationModel = {
+  isPowerSource: true,
+  groundPriority: 2,
+  getGroundPinId: (part) =>
+    getBreadboardSupplyAnchors(parseBreadboardSize(part.properties.size)).gndPinId,
+  isActiveSupply: (part) => {
+    const { powerOn, topV, botV } = readBreadboardSupplySettings(part);
+    return powerOn && (topV > 0 || botV > 0);
+  },
+  getInternalShorts: (part) =>
+    getBreadboardInternalShorts(parseBreadboardSize(part.properties.size), true),
+  checkConnections: ({ part, partLabel, getNet, addWarning }) => {
+    const { size, hasBottomRail, powerOn, topV, botV } = readBreadboardSupplySettings(part);
+    if (!powerOn) return;
+    const anchors = getBreadboardSupplyAnchors(size);
+    const gndNet = getNet(anchors.gndPinId);
+    const topNet = getNet(anchors.topPosPinId);
+    const botNet = anchors.botPosPinId ? getNet(anchors.botPosPinId) : null;
+    const topShort = topV > 0 && topNet === gndNet;
+    const botShort = hasBottomRail && botV > 0 && botNet === gndNet;
+    if (topShort || botShort) {
+      addWarning(
+        partWarning(
+          part,
+          `warn-short-${part.id}`,
+          'error',
+          'SHORT_CIRCUIT',
+          `Short circuit detected on ${partLabel} ${topShort && botShort ? 'top and bottom' : topShort ? 'top' : 'bottom'} power rail!`
+        )
+      );
+    }
+  },
+  stamp: ({ part, getNet, addConductance, addCurrentSource, stateMap }) => {
+    const { size, hasBottomRail, powerOn, topV, botV, currentLimit } =
+      readBreadboardSupplySettings(part);
+    const anchors = getBreadboardSupplyAnchors(size);
+    const gndNet = getNet(anchors.gndPinId);
+    const topNet = getNet(anchors.topPosPinId);
+    const botNet = hasBottomRail && anchors.botPosPinId ? getNet(anchors.botPosPinId) : null;
+
+    if (!powerOn || (topV === 0 && botV === 0)) {
+      addConductance(topNet, gndNet, 1e-6);
+      if (botNet && botNet !== topNet) addConductance(botNet, gndNet, 1e-6);
+      return;
+    }
+
+    const ccState = stateMap.get(`bbSupplyCC:${part.id}`) as BbSupplyCcState | undefined;
+    if (!ccState?.cc) {
+      if (topV > 0) {
+        addConductance(topNet, gndNet, BB_SUPPLY_G_REG);
+        addCurrentSource(gndNet, topNet, topV * BB_SUPPLY_G_REG);
+      } else {
+        addConductance(topNet, gndNet, 1e-6);
+      }
+      if (botNet) {
+        if (botV > 0) {
+          addConductance(botNet, gndNet, BB_SUPPLY_G_REG);
+          addCurrentSource(gndNet, botNet, botV * BB_SUPPLY_G_REG);
+        } else if (botNet !== topNet) {
+          addConductance(botNet, gndNet, 1e-6);
+        }
+      }
+    } else {
+      if (topV > 0) {
+        addConductance(topNet, gndNet, 1e-8);
+        addCurrentSource(gndNet, topNet, currentLimit * ccState.topFrac);
+      } else {
+        addConductance(topNet, gndNet, 1e-6);
+      }
+      if (botNet) {
+        if (botV > 0) {
+          addConductance(botNet, gndNet, 1e-8);
+          addCurrentSource(gndNet, botNet, currentLimit * ccState.botFrac);
+        } else if (botNet !== topNet) {
+          addConductance(botNet, gndNet, 1e-6);
+        }
+      }
+    }
+  },
+  updateBehavioralState: ({ part, nodeV, getNet, stateMap }) => {
+    const { size, hasBottomRail, powerOn, topV, botV, currentLimit } =
+      readBreadboardSupplySettings(part);
+    if (!powerOn || (topV === 0 && botV === 0)) return false;
+
+    const anchors = getBreadboardSupplyAnchors(size);
+    const gndNet = getNet(anchors.gndPinId);
+    const topNet = getNet(anchors.topPosPinId);
+    const botNet = hasBottomRail && anchors.botPosPinId ? getNet(anchors.botPosPinId) : null;
+    const vGnd = nodeV[gndNet] ?? 0;
+    const vTop = (nodeV[topNet] ?? 0) - vGnd;
+    const vBot = botNet ? (nodeV[botNet] ?? 0) - vGnd : 0;
+
+    const key = `bbSupplyCC:${part.id}`;
+    const ccState = (stateMap.get(key) as BbSupplyCcState | undefined) ?? {
+      cc: false,
+      topFrac: topV > 0 ? 1 : 0,
+      botFrac: 0,
+    };
+
+    if (!ccState.cc) {
+      const iTop = topV > 0 ? Math.max(0, (topV - vTop) * BB_SUPPLY_G_REG) : 0;
+      const iBot = botNet && botV > 0 ? Math.max(0, (botV - vBot) * BB_SUPPLY_G_REG) : 0;
+      const iTotal = iTop + iBot;
+      if (iTotal > currentLimit + 0.005) {
+        const topFrac = iTotal > 0 ? iTop / iTotal : topV > 0 ? 1 : 0;
+        const botFrac = iTotal > 0 ? iBot / iTotal : 1 - topFrac;
+        stateMap.set(key, { cc: true, topFrac, botFrac });
+        return true;
+      }
+    } else {
+      const topRecovered = topV === 0 || vTop > topV + 0.02;
+      const botRecovered = !botNet || botV === 0 || vBot > botV + 0.02;
+      if (topRecovered && botRecovered) {
+        stateMap.set(key, { cc: false, topFrac: 1, botFrac: 0 });
+        return true;
+      }
+    }
+    return false;
+  },
+  finalizeOutput: ({ part, partLabel, pinVoltages, getNet, stateMap, addWarning }) => {
+    const { size, hasBottomRail, powerOn, topV, botV, currentLimit } =
+      readBreadboardSupplySettings(part);
+    const anchors = getBreadboardSupplyAnchors(size);
+    const gndNet = getNet(anchors.gndPinId);
+    const topNet = getNet(anchors.topPosPinId);
+    const botNet = hasBottomRail && anchors.botPosPinId ? getNet(anchors.botPosPinId) : null;
+
+    const vGnd = pinVoltages[anchors.gndPinId] ?? 0;
+    const vTop = (pinVoltages[anchors.topPosPinId] ?? 0) - vGnd;
+    const vBot =
+      hasBottomRail && anchors.botPosPinId
+        ? (pinVoltages[anchors.botPosPinId] ?? 0) - vGnd
+        : 0;
+
+    const ccState = stateMap.get(`bbSupplyCC:${part.id}`) as BbSupplyCcState | undefined;
+    const isCC = Boolean(powerOn && (topV > 0 || botV > 0) && ccState?.cc);
+
+    const iTop =
+      !powerOn || topV === 0
+        ? 0
+        : isCC
+          ? currentLimit * (ccState?.topFrac ?? 1)
+          : Math.max(0, (topV - vTop) * BB_SUPPLY_G_REG);
+    const iBot =
+      !powerOn || !botNet || botV === 0
+        ? 0
+        : isCC
+          ? currentLimit * (ccState?.botFrac ?? 0)
+          : Math.max(0, (botV - vBot) * BB_SUPPLY_G_REG);
+    const iTotal = iTop + iBot;
+
+    const hasDirectShort =
+      (topV > 0 && topNet === gndNet) || (Boolean(botNet) && botV > 0 && botNet === gndNet);
+    const isDeadShort = Boolean(
+      isCC &&
+        !hasDirectShort &&
+        ((topV > 0 && vTop < 0.25) || (Boolean(botNet) && botV > 0 && vBot < 0.25))
+    );
+
+    if (isCC && !hasDirectShort) {
+      addWarning({
+        id: `warn-bb-cc-${part.id}`,
+        severity: isDeadShort ? 'error' : 'warning',
+        code: isDeadShort ? 'SHORT_CIRCUIT' : 'OVERCURRENT',
+        message: isDeadShort
+          ? `${partLabel} integrated power supply is in short-circuit protection (limited to ${currentLimit.toFixed(2)} A).`
+          : `${partLabel} integrated power supply hit ${currentLimit.toFixed(2)} A current limit.`,
+        partIds: [part.id],
+        componentIds: [part.id],
+      });
+    }
+
+    const activeVoltages = [
+      ...(topV > 0 ? [Math.max(0, vTop)] : []),
+      ...(botNet && botV > 0 ? [Math.max(0, vBot)] : []),
+    ];
+    const displayV =
+      !powerOn || activeVoltages.length === 0 ? 0 : Math.max(...activeVoltages);
+
+    const currents: Record<string, number> = {
+      [anchors.topPosPinId]: iTop,
+      [anchors.gndPinId]: -iTotal,
+    };
+    if (anchors.botPosPinId) {
+      currents[anchors.botPosPinId] = iBot;
+    }
+
+    return {
+      supplyVoltage: displayV,
+      supplyCurrent: iTotal,
+      supplyMode: !powerOn || (topV === 0 && botV === 0) ? 'OFF' : isCC ? 'CC' : 'CV',
+      overcurrent: isCC || hasDirectShort,
+      currents,
+    };
+  },
+};
+
 export const SIMULATION_MODELS: Record<string, DeviceSimulationModel> = {
   resistor: resistorModel,
   rgbLedCommonCathode: rgbLedCommonCathodeModel,
@@ -1075,4 +1294,6 @@ export const SIMULATION_MODELS: Record<string, DeviceSimulationModel> = {
   logicXnor: logicXnorModel,
   logicBuffer: logicBufferModel,
   arduinoUno: arduinoUnoModel,
+  breadboard: breadboardModel,
+  breadboardSupply: breadboardSupplyModel,
 };

@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { CircuitBoard } from "lucide-react";
 import { renderDeviceArt } from "../art/artRegistry";
+import { getDevicePins } from "../registry/deviceLoader";
 import type { DeviceDefinition, Point, SavedProject } from "../types/circuit";
 import {
   buildWirePath,
@@ -53,8 +54,14 @@ export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
         const endPart = partsById.get(wire.to.partId);
         const startDevice = startPart && devicesById.get(startPart.deviceId);
         const endDevice = endPart && devicesById.get(endPart.deviceId);
-        const startPin = startDevice?.pins.find((pin) => pin.id === wire.from.pinId);
-        const endPin = endDevice?.pins.find((pin) => pin.id === wire.to.pinId);
+        const startPin =
+          startPart && startDevice
+            ? getDevicePins(startDevice, startPart).find((pin) => pin.id === wire.from.pinId)
+            : undefined;
+        const endPin =
+          endPart && endDevice
+            ? getDevicePins(endDevice, endPart).find((pin) => pin.id === wire.to.pinId)
+            : undefined;
         if (!startPart || !endPart || !startPin || !endPin) return [];
 
         const start = getPinWorldPos(startPart, startPin);

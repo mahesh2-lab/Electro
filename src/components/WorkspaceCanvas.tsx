@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Info, OctagonAlert } from "lucide-react";
 import { renderDeviceArt } from "../art/artRegistry";
+import { getDevicePins } from "../registry/deviceLoader";
 import { useCircuitStore } from "../store/useCircuitStore";
 import {
   Point,
@@ -415,10 +416,13 @@ export const WorkspaceCanvas: React.FC = () => {
       if (!prev) return;
 
       const freshLatches: { key: string; x: number; y: number; color: string }[] = [];
-      const pushLatch = (wireId: string, end: string, partId: string, pinId: string) => {
+        const pushLatch = (wireId: string, end: string, partId: string, pinId: string) => {
         const part = state.parts.find((p) => p.id === partId);
         const def = part ? state.deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === pinId)
+            : undefined;
         if (part && pin) {
           const pos = getPinWorldPos(part, pin);
           freshLatches.push({
@@ -511,7 +515,7 @@ export const WorkspaceCanvas: React.FC = () => {
       for (const part of parts) {
         const def = deviceMap[part.deviceId];
         if (!def) continue;
-        for (const pin of def.pins) {
+        for (const pin of getDevicePins(def, part)) {
           targets.push({
             partId: part.id,
             pinId: pin.id,
@@ -945,7 +949,10 @@ export const WorkspaceCanvas: React.FC = () => {
       const getPos = (ep: WireEndpoint): Point | null => {
         const part = parts.find((p) => p.id === ep.partId);
         const def = part ? deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === ep.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === ep.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       };
       const p1 = getPos(wire.from);
@@ -1026,7 +1033,10 @@ export const WorkspaceCanvas: React.FC = () => {
       const getPos = (ep: WireEndpoint): Point | null => {
         const part = parts.find((p) => p.id === ep.partId);
         const def = part ? deviceMap[part.deviceId] : undefined;
-        const pin = def?.pins.find((pn) => pn.id === ep.pinId);
+        const pin =
+          part && def
+            ? getDevicePins(def, part).find((pn) => pn.id === ep.pinId)
+            : undefined;
         return part && pin ? getPinWorldPos(part, pin) : null;
       };
       const p1 = getPos(wire.from);

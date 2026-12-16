@@ -6,6 +6,7 @@ import type {
   SimulationWarning,
   Wire,
 } from '../types/circuit';
+import { getDevicePins } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from './models';
 import type { McuSolveContext } from './microcontrollers/arduino/bridge/ArduinoHardwareBridge';
 import { buildPartLabels, compileNetlist, pinKey } from './netlist';
@@ -71,7 +72,6 @@ export function solveCircuit(
 
   const netIndex = new Map<string, number>();
   nonGroundNets.forEach((n, idx) => netIndex.set(n, idx));
-  const N = nonGroundNets.length;
 
   const warnings: SimulationWarning[] = [];
   const addWarning = (w: SimulationWarning) => warnings.push(w);
@@ -160,31 +160,37 @@ export function solveCircuit(
 
     for (let nr = 0; nr < MAX_NR; nr++) {
       totalIters++;
-      const G = Array.from({ length: N }, () => new Array<number>(N).fill(0));
-      const I = new Array<number>(N).fill(0);
+      const activeNets: string[] = [];
+      const activeIndex = new Map<string, number>();
+      const ensureActive = (net: string): number | undefined => {
+        if (net === '0' || !netIndex.has(net)) return undefined;
+        let idx = activeIndex.get(net);
+        if (idx === undefined) {
+          idx = activeNets.length;
+          activeIndex.set(net, idx);
+          activeNets.push(net);
+        }
+        return idx;
+      };
 
-      for (let i = 0; i < N; i++) {
-        G[i][i] += 1e-9;
-      }
+      const condStamps: [number | undefined, number | undefined, number][] = [];
+      const currStamps: [number | undefined, number | undefined, number][] = [];
+      const vccsStamps: [
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number | undefined,
+        number,
+      ][] = [];
 
       let maxDiodeErr = 0;
 
       const addConductance = (n1: string, n2: string, g: number) => {
-        const i1 = netIndex.get(n1);
-        const i2 = netIndex.get(n2);
-        if (i1 !== undefined) G[i1][i1] += g;
-        if (i2 !== undefined) G[i2][i2] += g;
-        if (i1 !== undefined && i2 !== undefined) {
-          G[i1][i2] -= g;
-          G[i2][i1] -= g;
-        }
+        condStamps.push([ensureActive(n1), ensureActive(n2), g]);
       };
 
       const addCurrentSource = (fromNet: string, toNet: string, amps: number) => {
-        const iFrom = netIndex.get(fromNet);
-        const iTo = netIndex.get(toNet);
-        if (iFrom !== undefined) I[iFrom] -= amps;
-        if (iTo !== undefined) I[iTo] += amps;
+        currStamps.push([ensureActive(fromNet), ensureActive(toNet), amps]);
       };
 
       const addVccs = (
@@ -194,18 +200,13 @@ export function solveCircuit(
         ctrlNegNet: string,
         gm: number
       ) => {
-        const iOutFrom = netIndex.get(outFromNet);
-        const iOutTo = netIndex.get(outToNet);
-        const iCtrlP = netIndex.get(ctrlPosNet);
-        const iCtrlN = netIndex.get(ctrlNegNet);
-        if (iOutFrom !== undefined) {
-          if (iCtrlP !== undefined) G[iOutFrom][iCtrlP] += gm;
-          if (iCtrlN !== undefined) G[iOutFrom][iCtrlN] -= gm;
-        }
-        if (iOutTo !== undefined) {
-          if (iCtrlP !== undefined) G[iOutTo][iCtrlP] -= gm;
-          if (iCtrlN !== undefined) G[iOutTo][iCtrlN] += gm;
-        }
+        vccsStamps.push([
+          ensureActive(outFromNet),
+          ensureActive(outToNet),
+          ensureActive(ctrlPosNet),
+          ensureActive(ctrlNegNet),
+          gm,
+        ]);
       };
 
       for (const part of parts) {
@@ -232,16 +233,46 @@ export function solveCircuit(
         });
       }
 
+      const K = activeNets.length;
+      const G = Array.from({ length: K }, () => new Array<number>(K).fill(0));
+      const I = new Array<number>(K).fill(0);
+      for (let i = 0; i < K; i++) {
+        G[i][i] = 1e-9;
+      }
+      for (const [i1, i2, g] of condStamps) {
+        if (i1 !== undefined) G[i1][i1] += g;
+        if (i2 !== undefined) G[i2][i2] += g;
+        if (i1 !== undefined && i2 !== undefined) {
+          G[i1][i2] -= g;
+          G[i2][i1] -= g;
+        }
+      }
+      for (const [iFrom, iTo, amps] of currStamps) {
+        if (iFrom !== undefined) I[iFrom] -= amps;
+        if (iTo !== undefined) I[iTo] += amps;
+      }
+      for (const [iOutFrom, iOutTo, iCtrlP, iCtrlN, gm] of vccsStamps) {
+        if (iOutFrom !== undefined) {
+          if (iCtrlP !== undefined) G[iOutFrom][iCtrlP] += gm;
+          if (iCtrlN !== undefined) G[iOutFrom][iCtrlN] -= gm;
+        }
+        if (iOutTo !== undefined) {
+          if (iCtrlP !== undefined) G[iOutTo][iCtrlP] -= gm;
+          if (iCtrlN !== undefined) G[iOutTo][iCtrlN] += gm;
+        }
+      }
+
       const sol = solveLinearSystem(G, I);
       if (!sol) break;
 
       let maxDiff = 0;
       const nextV: Record<string, number> = { '0': 0 };
-      nonGroundNets.forEach((n, idx) => {
-        const v = Number.isFinite(sol[idx]) ? sol[idx] : 0;
+      for (const n of nonGroundNets) {
+        const aIdx = activeIndex.get(n);
+        const v = aIdx !== undefined && Number.isFinite(sol[aIdx]) ? sol[aIdx] : 0;
         maxDiff = Math.max(maxDiff, Math.abs(v - (nodeV[n] ?? 0)));
         nextV[n] = v;
-      });
+      }
       nodeV = nextV;
 
       if (maxDiff < 1e-4 && maxDiodeErr < 1e-3 && nr > 0) {
@@ -283,7 +314,7 @@ export function solveCircuit(
     const device = deviceMap[part.deviceId];
     if (!device) continue;
     const pinVoltages: Record<string, number> = {};
-    for (const pin of device.pins) {
+    for (const pin of getDevicePins(device, part)) {
       pinVoltages[pin.id] = nodeV[pinNetMap[pinKey(part.id, pin.id)] ?? '0'] ?? 0;
     }
     const modelFn = SIMULATION_MODELS[device.model];

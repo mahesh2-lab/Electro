@@ -1,6 +1,11 @@
 import React from 'react';
-import { getDeviceProp, normalizeArtPath } from '../registry/deviceLoader';
+import { getDevicePins, getDeviceProp, normalizeArtPath } from '../registry/deviceLoader';
 import { ComponentSimOutput, DeviceDefinition, PlacedPart, Point } from '../types/circuit';
+import {
+  BREADBOARD_SIZES,
+  parseBreadboardSize,
+  readBreadboardSupplySettings,
+} from './breadboard';
 import { formatValueWithUnit } from './units';
 
 export interface SchematicBounds {
@@ -148,7 +153,8 @@ export function getSchematicSymbol(
   device: DeviceDefinition,
   part: PlacedPart,
   simOutput?: ComponentSimOutput,
-  isRunning?: boolean
+  isRunning?: boolean,
+  connectedPinIds?: Set<string>
 ): RenderedSchematicSymbol {
   const key = normalizeArtPath(device.art);
 
@@ -786,9 +792,114 @@ export function getSchematicSymbol(
       };
     }
 
+    case 'art/breadboard.svg':
+    case 'art/breadboard-supply.svg': {
+      const hasSupply = key === 'art/breadboard-supply.svg';
+      const size = parseBreadboardSize(part.properties?.size);
+      const spec = BREADBOARD_SIZES[size];
+      const allPins = getDevicePins(device, part);
+      const usedPins =
+        connectedPinIds && connectedPinIds.size > 0
+          ? allPins.filter((p) => connectedPinIds.has(p.id))
+          : [];
+      const halfLeft = Math.ceil(usedPins.length / 2);
+      const rows = Math.max(2, halfLeft);
+      const boxH = Math.max(40, rows * 20);
+      const halfH = Math.round(boxH / 20) * 10;
+      const halfW = 40;
+      const pinsMap: Record<string, Point> = {};
+
+      usedPins.forEach((pin, i) => {
+        const isLeft = i < halfLeft;
+        const rowIdx = isLeft ? i : i - halfLeft;
+        const y = -halfH + 20 + rowIdx * 20;
+        pinsMap[pin.id] = {
+          x: isLeft ? -halfW - 10 : halfW + 10,
+          y: Math.round(y / 10) * 10,
+        };
+      });
+
+      let valueLabel = spec.shortLabel;
+      if (hasSupply) {
+        const { powerOn, topV, botV, hasBottomRail } =
+          readBreadboardSupplySettings(part);
+        if (!powerOn) {
+          valueLabel = `${spec.shortLabel} (OFF)`;
+        } else if (hasBottomRail) {
+          valueLabel = `${spec.shortLabel} · ${topV}V/${botV}V`;
+        } else {
+          valueLabel = `${spec.shortLabel} · ${topV}V`;
+        }
+      }
+
+      return {
+        bounds: {
+          minX: -halfW - 14,
+          minY: -halfH - 4,
+          maxX: halfW + 14,
+          maxY: halfH + 4,
+        },
+        bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
+        pins: pinsMap,
+        valueLabel,
+        element: (
+          <g>
+            <rect
+              x={-halfW}
+              y={-halfH}
+              width={halfW * 2}
+              height={halfH * 2}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+            />
+            <text
+              x={0}
+              y={usedPins.length === 0 ? 3 : -halfH + 11}
+              textAnchor="middle"
+              fontSize={7}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              {hasSupply ? 'BB + PWR' : 'BREADBOARD'}
+            </text>
+            {usedPins.map((pin, i) => {
+              const isLeft = i < halfLeft;
+              const p = pinsMap[pin.id];
+              const edgeX = isLeft ? -halfW : halfW;
+              return (
+                <g key={pin.id}>
+                  <line
+                    x1={edgeX}
+                    y1={p.y}
+                    x2={p.x}
+                    y2={p.y}
+                    stroke={SYM_RED}
+                    strokeWidth={1.4}
+                  />
+                  <text
+                    x={isLeft ? -halfW + 4 : halfW - 4}
+                    y={p.y + 2.5}
+                    textAnchor={isLeft ? 'start' : 'end'}
+                    fontSize={6}
+                    fill={SYM_RED}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {pin.id.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        ),
+      };
+    }
+
     default: {
       // Standard IC / custom block schematic symbol with evenly spaced 10px-grid pin stubs
-      const halfLeft = Math.ceil(device.pins.length / 2);
+      const partPins = getDevicePins(device, part);
+      const halfLeft = Math.ceil(partPins.length / 2);
       const rows = Math.max(1, halfLeft);
       const boxH = Math.max(36, rows * 20);
       const halfH = boxH / 2;
@@ -805,10 +916,10 @@ export function getSchematicSymbol(
         },
         bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
         pins: (() => {
-          device.pins.forEach((pin, i) => {
+          partPins.forEach((pin, i) => {
             const isLeft = i < halfLeft;
             const rowIdx = isLeft ? i : i - halfLeft;
-            const countSide = isLeft ? halfLeft : Math.max(1, device.pins.length - halfLeft);
+            const countSide = isLeft ? halfLeft : Math.max(1, partPins.length - halfLeft);
             const y = Math.round(((rowIdx - (countSide - 1) / 2) * 20) / 10) * 10;
             pinsMap[pin.id] = { x: isLeft ? -halfW - 12 : halfW + 12, y };
           });
@@ -832,7 +943,7 @@ export function getSchematicSymbol(
               stroke={SYM_RED}
               strokeWidth={1.5}
             />
-            {device.pins.map((pin, i) => {
+            {partPins.map((pin, i) => {
               const isLeft = i < halfLeft;
               const p = pinsMap[pin.id];
               const edgeX = isLeft ? -halfW : halfW;

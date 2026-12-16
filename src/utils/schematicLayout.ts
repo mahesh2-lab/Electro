@@ -13,6 +13,7 @@ import {
   simplifyOrthogonalPoints,
   snapToGrid,
 } from './geometry';
+import { getBreadboardSupplyAnchors, parseBreadboardSize } from './breadboard';
 import { getSchematicSymbol, RenderedSchematicSymbol, SchematicBounds } from './schematicSymbols';
 
 const GRID = 10;
@@ -133,13 +134,31 @@ export function routeSchematicCircuit(
   const partLabels = buildPartLabels(parts, deviceMap);
   const netlist = compileNetlist('Schematic', parts, wires, deviceMap);
 
+  const connectedPinsByPart = new Map<string, Set<string>>();
+  for (const w of wires) {
+    if (!connectedPinsByPart.has(w.from.partId)) {
+      connectedPinsByPart.set(w.from.partId, new Set());
+    }
+    connectedPinsByPart.get(w.from.partId)!.add(w.from.pinId);
+    if (!connectedPinsByPart.has(w.to.partId)) {
+      connectedPinsByPart.set(w.to.partId, new Set());
+    }
+    connectedPinsByPart.get(w.to.partId)!.add(w.to.pinId);
+  }
+
   // 1) Initial schematic node positions snapped to 10px grid with clean minimum spacing
   const rawNodes = parts
     .map((part) => {
       const device = deviceMap[part.deviceId];
       if (!device) return null;
       const simOutput = simulationResult?.componentOutputs[part.id];
-      const symbol = getSchematicSymbol(device, part, simOutput, isSimulating);
+      const symbol = getSchematicSymbol(
+        device,
+        part,
+        simOutput,
+        isSimulating,
+        connectedPinsByPart.get(part.id)
+      );
       return {
         part,
         device,
@@ -233,6 +252,20 @@ export function routeSchematicCircuit(
   const negSupplyNets = new Set<string>();
   for (const n of nodes) {
     if (!n.device.model.toLowerCase().includes('supply')) continue;
+    if (n.device.model === 'breadboardSupply') {
+      const anchors = getBreadboardSupplyAnchors(
+        parseBreadboardSize(n.part.properties.size)
+      );
+      const pn = netlist.pinNetMap[`${n.part.id}:${anchors.topPosPinId}`];
+      const bn = anchors.botPosPinId
+        ? netlist.pinNetMap[`${n.part.id}:${anchors.botPosPinId}`]
+        : undefined;
+      const nn = netlist.pinNetMap[`${n.part.id}:${anchors.gndPinId}`];
+      if (pn) posSupplyNets.add(pn);
+      if (bn) posSupplyNets.add(bn);
+      if (nn) negSupplyNets.add(nn);
+      continue;
+    }
     const pn = netlist.pinNetMap[`${n.part.id}:pos`];
     const nn = netlist.pinNetMap[`${n.part.id}:neg`];
     if (pn) posSupplyNets.add(pn);
@@ -373,6 +406,7 @@ export function routeSchematicCircuit(
   const powerFlags: SchematicPowerFlag[] = [];
   for (const node of nodes) {
     if (!node.device.model.toLowerCase().includes('supply')) continue;
+    if (node.device.model === 'breadboardSupply') continue;
     const posNet = netlist.pinNetMap[`${node.part.id}:pos`];
     const negNet = netlist.pinNetMap[`${node.part.id}:neg`];
 

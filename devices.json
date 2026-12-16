@@ -703,9 +703,24 @@
       "model": "logicAnd",
       "art": "art/gate-and.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -738,9 +753,24 @@
       "model": "logicOr",
       "art": "art/gate-or.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -773,8 +803,18 @@
       "model": "logicNot",
       "art": "art/gate-not.svg",
       "pins": [
-        { "id": "in", "name": "Input", "x": -30, "y": 0 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "in",
+          "name": "Input",
+          "x": -30,
+          "y": 0
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -807,9 +847,24 @@
       "model": "logicNand",
       "art": "art/gate-nand.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -842,9 +897,24 @@
       "model": "logicNor",
       "art": "art/gate-nor.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -877,9 +947,24 @@
       "model": "logicXor",
       "art": "art/gate-xor.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -912,9 +997,24 @@
       "model": "logicXnor",
       "art": "art/gate-xnor.svg",
       "pins": [
-        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
-        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "a",
+          "name": "Input A",
+          "x": -30,
+          "y": -10
+        },
+        {
+          "id": "b",
+          "name": "Input B",
+          "x": -30,
+          "y": 10
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -947,8 +1047,18 @@
       "model": "logicBuffer",
       "art": "art/gate-buffer.svg",
       "pins": [
-        { "id": "in", "name": "Input", "x": -30, "y": 0 },
-        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+        {
+          "id": "in",
+          "name": "Input",
+          "x": -30,
+          "y": 0
+        },
+        {
+          "id": "y",
+          "name": "Output Y",
+          "x": 30,
+          "y": 0
+        }
       ],
       "properties": [
         {
@@ -981,35 +1091,180 @@
       "model": "arduinoUno",
       "art": "art/arduino-uno.svg",
       "pins": [
-        { "id": "aref", "name": "AREF (Analog Reference)", "x": -60, "y": -85 },
-        { "id": "gnd3", "name": "GND (Digital Ground)", "x": -50, "y": -85 },
-        { "id": "d13", "name": "D13 (SCK / Built-in LED)", "x": -40, "y": -85 },
-        { "id": "d12", "name": "D12 (MISO)", "x": -30, "y": -85 },
-        { "id": "d11", "name": "D11 (PWM ~ / MOSI)", "x": -20, "y": -85 },
-        { "id": "d10", "name": "D10 (PWM ~ / SS)", "x": -10, "y": -85 },
-        { "id": "d9", "name": "D9 (PWM ~)", "x": 0, "y": -85 },
-        { "id": "d8", "name": "D8", "x": 10, "y": -85 },
-        { "id": "d7", "name": "D7", "x": 30, "y": -85 },
-        { "id": "d6", "name": "D6 (PWM ~)", "x": 40, "y": -85 },
-        { "id": "d5", "name": "D5 (PWM ~)", "x": 50, "y": -85 },
-        { "id": "d4", "name": "D4", "x": 60, "y": -85 },
-        { "id": "d3", "name": "D3 (PWM ~ / INT1)", "x": 70, "y": -85 },
-        { "id": "d2", "name": "D2 (INT0)", "x": 80, "y": -85 },
-        { "id": "d1", "name": "D1 (TX)", "x": 90, "y": -85 },
-        { "id": "d0", "name": "D0 (RX)", "x": 100, "y": -85 },
-        { "id": "ioref", "name": "IOREF", "x": -20, "y": 85 },
-        { "id": "reset", "name": "RESET", "x": -10, "y": 85 },
-        { "id": "3v3", "name": "3.3V", "x": 0, "y": 85 },
-        { "id": "5v", "name": "5V", "x": 10, "y": 85 },
-        { "id": "gnd1", "name": "GND", "x": 20, "y": 85 },
-        { "id": "gnd2", "name": "GND", "x": 30, "y": 85 },
-        { "id": "vin", "name": "VIN", "x": 40, "y": 85 },
-        { "id": "a0", "name": "A0 (Analog In 0)", "x": 60, "y": 85 },
-        { "id": "a1", "name": "A1 (Analog In 1)", "x": 70, "y": 85 },
-        { "id": "a2", "name": "A2 (Analog In 2)", "x": 80, "y": 85 },
-        { "id": "a3", "name": "A3 (Analog In 3)", "x": 90, "y": 85 },
-        { "id": "a4", "name": "A4 (SDA)", "x": 100, "y": 85 },
-        { "id": "a5", "name": "A5 (SCL)", "x": 110, "y": 85 }
+        {
+          "id": "aref",
+          "name": "AREF (Analog Reference)",
+          "x": -60,
+          "y": -85
+        },
+        {
+          "id": "gnd3",
+          "name": "GND (Digital Ground)",
+          "x": -50,
+          "y": -85
+        },
+        {
+          "id": "d13",
+          "name": "D13 (SCK / Built-in LED)",
+          "x": -40,
+          "y": -85
+        },
+        {
+          "id": "d12",
+          "name": "D12 (MISO)",
+          "x": -30,
+          "y": -85
+        },
+        {
+          "id": "d11",
+          "name": "D11 (PWM ~ / MOSI)",
+          "x": -20,
+          "y": -85
+        },
+        {
+          "id": "d10",
+          "name": "D10 (PWM ~ / SS)",
+          "x": -10,
+          "y": -85
+        },
+        {
+          "id": "d9",
+          "name": "D9 (PWM ~)",
+          "x": 0,
+          "y": -85
+        },
+        {
+          "id": "d8",
+          "name": "D8",
+          "x": 10,
+          "y": -85
+        },
+        {
+          "id": "d7",
+          "name": "D7",
+          "x": 30,
+          "y": -85
+        },
+        {
+          "id": "d6",
+          "name": "D6 (PWM ~)",
+          "x": 40,
+          "y": -85
+        },
+        {
+          "id": "d5",
+          "name": "D5 (PWM ~)",
+          "x": 50,
+          "y": -85
+        },
+        {
+          "id": "d4",
+          "name": "D4",
+          "x": 60,
+          "y": -85
+        },
+        {
+          "id": "d3",
+          "name": "D3 (PWM ~ / INT1)",
+          "x": 70,
+          "y": -85
+        },
+        {
+          "id": "d2",
+          "name": "D2 (INT0)",
+          "x": 80,
+          "y": -85
+        },
+        {
+          "id": "d1",
+          "name": "D1 (TX)",
+          "x": 90,
+          "y": -85
+        },
+        {
+          "id": "d0",
+          "name": "D0 (RX)",
+          "x": 100,
+          "y": -85
+        },
+        {
+          "id": "ioref",
+          "name": "IOREF",
+          "x": -20,
+          "y": 85
+        },
+        {
+          "id": "reset",
+          "name": "RESET",
+          "x": -10,
+          "y": 85
+        },
+        {
+          "id": "3v3",
+          "name": "3.3V",
+          "x": 0,
+          "y": 85
+        },
+        {
+          "id": "5v",
+          "name": "5V",
+          "x": 10,
+          "y": 85
+        },
+        {
+          "id": "gnd1",
+          "name": "GND",
+          "x": 20,
+          "y": 85
+        },
+        {
+          "id": "gnd2",
+          "name": "GND",
+          "x": 30,
+          "y": 85
+        },
+        {
+          "id": "vin",
+          "name": "VIN",
+          "x": 40,
+          "y": 85
+        },
+        {
+          "id": "a0",
+          "name": "A0 (Analog In 0)",
+          "x": 60,
+          "y": 85
+        },
+        {
+          "id": "a1",
+          "name": "A1 (Analog In 1)",
+          "x": 70,
+          "y": 85
+        },
+        {
+          "id": "a2",
+          "name": "A2 (Analog In 2)",
+          "x": 80,
+          "y": 85
+        },
+        {
+          "id": "a3",
+          "name": "A3 (Analog In 3)",
+          "x": 90,
+          "y": 85
+        },
+        {
+          "id": "a4",
+          "name": "A4 (SDA)",
+          "x": 100,
+          "y": 85
+        },
+        {
+          "id": "a5",
+          "name": "A5 (SCL)",
+          "x": 110,
+          "y": 85
+        }
       ],
       "properties": [
         {
@@ -1024,7 +1279,4986 @@
           "type": "select",
           "default": "16mhz",
           "options": [
-            { "label": "ATmega328P @ 16 MHz", "value": "16mhz" }
+            {
+              "label": "ATmega328P @ 16 MHz",
+              "value": "16mhz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "breadboard",
+      "name": "Breadboard",
+      "category": "Prototyping",
+      "refPrefix": "BB",
+      "model": "breadboard",
+      "art": "art/breadboard.svg",
+      "pins": [
+        {
+          "id": "tp_p1",
+          "name": "Top (+) Rail #1",
+          "x": -140,
+          "y": -85
+        },
+        {
+          "id": "tp_n1",
+          "name": "Top (-) Rail #1",
+          "x": -140,
+          "y": -75
+        },
+        {
+          "id": "tp_p2",
+          "name": "Top (+) Rail #2",
+          "x": -130,
+          "y": -85
+        },
+        {
+          "id": "tp_n2",
+          "name": "Top (-) Rail #2",
+          "x": -130,
+          "y": -75
+        },
+        {
+          "id": "tp_p3",
+          "name": "Top (+) Rail #3",
+          "x": -120,
+          "y": -85
+        },
+        {
+          "id": "tp_n3",
+          "name": "Top (-) Rail #3",
+          "x": -120,
+          "y": -75
+        },
+        {
+          "id": "tp_p4",
+          "name": "Top (+) Rail #4",
+          "x": -110,
+          "y": -85
+        },
+        {
+          "id": "tp_n4",
+          "name": "Top (-) Rail #4",
+          "x": -110,
+          "y": -75
+        },
+        {
+          "id": "tp_p5",
+          "name": "Top (+) Rail #5",
+          "x": -100,
+          "y": -85
+        },
+        {
+          "id": "tp_n5",
+          "name": "Top (-) Rail #5",
+          "x": -100,
+          "y": -75
+        },
+        {
+          "id": "tp_p6",
+          "name": "Top (+) Rail #6",
+          "x": -80,
+          "y": -85
+        },
+        {
+          "id": "tp_n6",
+          "name": "Top (-) Rail #6",
+          "x": -80,
+          "y": -75
+        },
+        {
+          "id": "tp_p7",
+          "name": "Top (+) Rail #7",
+          "x": -70,
+          "y": -85
+        },
+        {
+          "id": "tp_n7",
+          "name": "Top (-) Rail #7",
+          "x": -70,
+          "y": -75
+        },
+        {
+          "id": "tp_p8",
+          "name": "Top (+) Rail #8",
+          "x": -60,
+          "y": -85
+        },
+        {
+          "id": "tp_n8",
+          "name": "Top (-) Rail #8",
+          "x": -60,
+          "y": -75
+        },
+        {
+          "id": "tp_p9",
+          "name": "Top (+) Rail #9",
+          "x": -50,
+          "y": -85
+        },
+        {
+          "id": "tp_n9",
+          "name": "Top (-) Rail #9",
+          "x": -50,
+          "y": -75
+        },
+        {
+          "id": "tp_p10",
+          "name": "Top (+) Rail #10",
+          "x": -40,
+          "y": -85
+        },
+        {
+          "id": "tp_n10",
+          "name": "Top (-) Rail #10",
+          "x": -40,
+          "y": -75
+        },
+        {
+          "id": "tp_p11",
+          "name": "Top (+) Rail #11",
+          "x": -20,
+          "y": -85
+        },
+        {
+          "id": "tp_n11",
+          "name": "Top (-) Rail #11",
+          "x": -20,
+          "y": -75
+        },
+        {
+          "id": "tp_p12",
+          "name": "Top (+) Rail #12",
+          "x": -10,
+          "y": -85
+        },
+        {
+          "id": "tp_n12",
+          "name": "Top (-) Rail #12",
+          "x": -10,
+          "y": -75
+        },
+        {
+          "id": "tp_p13",
+          "name": "Top (+) Rail #13",
+          "x": 0,
+          "y": -85
+        },
+        {
+          "id": "tp_n13",
+          "name": "Top (-) Rail #13",
+          "x": 0,
+          "y": -75
+        },
+        {
+          "id": "tp_p14",
+          "name": "Top (+) Rail #14",
+          "x": 10,
+          "y": -85
+        },
+        {
+          "id": "tp_n14",
+          "name": "Top (-) Rail #14",
+          "x": 10,
+          "y": -75
+        },
+        {
+          "id": "tp_p15",
+          "name": "Top (+) Rail #15",
+          "x": 20,
+          "y": -85
+        },
+        {
+          "id": "tp_n15",
+          "name": "Top (-) Rail #15",
+          "x": 20,
+          "y": -75
+        },
+        {
+          "id": "tp_p16",
+          "name": "Top (+) Rail #16",
+          "x": 40,
+          "y": -85
+        },
+        {
+          "id": "tp_n16",
+          "name": "Top (-) Rail #16",
+          "x": 40,
+          "y": -75
+        },
+        {
+          "id": "tp_p17",
+          "name": "Top (+) Rail #17",
+          "x": 50,
+          "y": -85
+        },
+        {
+          "id": "tp_n17",
+          "name": "Top (-) Rail #17",
+          "x": 50,
+          "y": -75
+        },
+        {
+          "id": "tp_p18",
+          "name": "Top (+) Rail #18",
+          "x": 60,
+          "y": -85
+        },
+        {
+          "id": "tp_n18",
+          "name": "Top (-) Rail #18",
+          "x": 60,
+          "y": -75
+        },
+        {
+          "id": "tp_p19",
+          "name": "Top (+) Rail #19",
+          "x": 70,
+          "y": -85
+        },
+        {
+          "id": "tp_n19",
+          "name": "Top (-) Rail #19",
+          "x": 70,
+          "y": -75
+        },
+        {
+          "id": "tp_p20",
+          "name": "Top (+) Rail #20",
+          "x": 80,
+          "y": -85
+        },
+        {
+          "id": "tp_n20",
+          "name": "Top (-) Rail #20",
+          "x": 80,
+          "y": -75
+        },
+        {
+          "id": "tp_p21",
+          "name": "Top (+) Rail #21",
+          "x": 100,
+          "y": -85
+        },
+        {
+          "id": "tp_n21",
+          "name": "Top (-) Rail #21",
+          "x": 100,
+          "y": -75
+        },
+        {
+          "id": "tp_p22",
+          "name": "Top (+) Rail #22",
+          "x": 110,
+          "y": -85
+        },
+        {
+          "id": "tp_n22",
+          "name": "Top (-) Rail #22",
+          "x": 110,
+          "y": -75
+        },
+        {
+          "id": "tp_p23",
+          "name": "Top (+) Rail #23",
+          "x": 120,
+          "y": -85
+        },
+        {
+          "id": "tp_n23",
+          "name": "Top (-) Rail #23",
+          "x": 120,
+          "y": -75
+        },
+        {
+          "id": "tp_p24",
+          "name": "Top (+) Rail #24",
+          "x": 130,
+          "y": -85
+        },
+        {
+          "id": "tp_n24",
+          "name": "Top (-) Rail #24",
+          "x": 130,
+          "y": -75
+        },
+        {
+          "id": "tp_p25",
+          "name": "Top (+) Rail #25",
+          "x": 140,
+          "y": -85
+        },
+        {
+          "id": "tp_n25",
+          "name": "Top (-) Rail #25",
+          "x": 140,
+          "y": -75
+        },
+        {
+          "id": "a1",
+          "name": "A1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -55
+        },
+        {
+          "id": "b1",
+          "name": "B1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -45
+        },
+        {
+          "id": "c1",
+          "name": "C1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -35
+        },
+        {
+          "id": "d1",
+          "name": "D1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -25
+        },
+        {
+          "id": "e1",
+          "name": "E1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -15
+        },
+        {
+          "id": "f1",
+          "name": "F1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 15
+        },
+        {
+          "id": "g1",
+          "name": "G1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 25
+        },
+        {
+          "id": "h1",
+          "name": "H1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 35
+        },
+        {
+          "id": "i1",
+          "name": "I1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 45
+        },
+        {
+          "id": "j1",
+          "name": "J1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 55
+        },
+        {
+          "id": "a2",
+          "name": "A2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -55
+        },
+        {
+          "id": "b2",
+          "name": "B2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -45
+        },
+        {
+          "id": "c2",
+          "name": "C2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -35
+        },
+        {
+          "id": "d2",
+          "name": "D2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -25
+        },
+        {
+          "id": "e2",
+          "name": "E2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -15
+        },
+        {
+          "id": "f2",
+          "name": "F2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 15
+        },
+        {
+          "id": "g2",
+          "name": "G2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 25
+        },
+        {
+          "id": "h2",
+          "name": "H2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 35
+        },
+        {
+          "id": "i2",
+          "name": "I2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 45
+        },
+        {
+          "id": "j2",
+          "name": "J2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 55
+        },
+        {
+          "id": "a3",
+          "name": "A3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -55
+        },
+        {
+          "id": "b3",
+          "name": "B3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -45
+        },
+        {
+          "id": "c3",
+          "name": "C3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -35
+        },
+        {
+          "id": "d3",
+          "name": "D3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -25
+        },
+        {
+          "id": "e3",
+          "name": "E3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -15
+        },
+        {
+          "id": "f3",
+          "name": "F3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 15
+        },
+        {
+          "id": "g3",
+          "name": "G3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 25
+        },
+        {
+          "id": "h3",
+          "name": "H3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 35
+        },
+        {
+          "id": "i3",
+          "name": "I3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 45
+        },
+        {
+          "id": "j3",
+          "name": "J3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 55
+        },
+        {
+          "id": "a4",
+          "name": "A4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -55
+        },
+        {
+          "id": "b4",
+          "name": "B4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -45
+        },
+        {
+          "id": "c4",
+          "name": "C4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -35
+        },
+        {
+          "id": "d4",
+          "name": "D4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -25
+        },
+        {
+          "id": "e4",
+          "name": "E4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -15
+        },
+        {
+          "id": "f4",
+          "name": "F4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 15
+        },
+        {
+          "id": "g4",
+          "name": "G4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 25
+        },
+        {
+          "id": "h4",
+          "name": "H4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 35
+        },
+        {
+          "id": "i4",
+          "name": "I4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 45
+        },
+        {
+          "id": "j4",
+          "name": "J4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 55
+        },
+        {
+          "id": "a5",
+          "name": "A5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -55
+        },
+        {
+          "id": "b5",
+          "name": "B5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -45
+        },
+        {
+          "id": "c5",
+          "name": "C5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -35
+        },
+        {
+          "id": "d5",
+          "name": "D5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -25
+        },
+        {
+          "id": "e5",
+          "name": "E5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -15
+        },
+        {
+          "id": "f5",
+          "name": "F5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 15
+        },
+        {
+          "id": "g5",
+          "name": "G5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 25
+        },
+        {
+          "id": "h5",
+          "name": "H5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 35
+        },
+        {
+          "id": "i5",
+          "name": "I5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 45
+        },
+        {
+          "id": "j5",
+          "name": "J5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 55
+        },
+        {
+          "id": "a6",
+          "name": "A6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -55
+        },
+        {
+          "id": "b6",
+          "name": "B6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -45
+        },
+        {
+          "id": "c6",
+          "name": "C6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -35
+        },
+        {
+          "id": "d6",
+          "name": "D6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -25
+        },
+        {
+          "id": "e6",
+          "name": "E6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -15
+        },
+        {
+          "id": "f6",
+          "name": "F6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 15
+        },
+        {
+          "id": "g6",
+          "name": "G6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 25
+        },
+        {
+          "id": "h6",
+          "name": "H6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 35
+        },
+        {
+          "id": "i6",
+          "name": "I6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 45
+        },
+        {
+          "id": "j6",
+          "name": "J6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 55
+        },
+        {
+          "id": "a7",
+          "name": "A7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -55
+        },
+        {
+          "id": "b7",
+          "name": "B7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -45
+        },
+        {
+          "id": "c7",
+          "name": "C7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -35
+        },
+        {
+          "id": "d7",
+          "name": "D7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -25
+        },
+        {
+          "id": "e7",
+          "name": "E7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -15
+        },
+        {
+          "id": "f7",
+          "name": "F7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 15
+        },
+        {
+          "id": "g7",
+          "name": "G7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 25
+        },
+        {
+          "id": "h7",
+          "name": "H7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 35
+        },
+        {
+          "id": "i7",
+          "name": "I7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 45
+        },
+        {
+          "id": "j7",
+          "name": "J7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 55
+        },
+        {
+          "id": "a8",
+          "name": "A8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -55
+        },
+        {
+          "id": "b8",
+          "name": "B8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -45
+        },
+        {
+          "id": "c8",
+          "name": "C8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -35
+        },
+        {
+          "id": "d8",
+          "name": "D8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -25
+        },
+        {
+          "id": "e8",
+          "name": "E8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -15
+        },
+        {
+          "id": "f8",
+          "name": "F8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 15
+        },
+        {
+          "id": "g8",
+          "name": "G8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 25
+        },
+        {
+          "id": "h8",
+          "name": "H8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 35
+        },
+        {
+          "id": "i8",
+          "name": "I8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 45
+        },
+        {
+          "id": "j8",
+          "name": "J8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 55
+        },
+        {
+          "id": "a9",
+          "name": "A9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -55
+        },
+        {
+          "id": "b9",
+          "name": "B9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -45
+        },
+        {
+          "id": "c9",
+          "name": "C9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -35
+        },
+        {
+          "id": "d9",
+          "name": "D9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -25
+        },
+        {
+          "id": "e9",
+          "name": "E9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -15
+        },
+        {
+          "id": "f9",
+          "name": "F9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 15
+        },
+        {
+          "id": "g9",
+          "name": "G9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 25
+        },
+        {
+          "id": "h9",
+          "name": "H9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 35
+        },
+        {
+          "id": "i9",
+          "name": "I9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 45
+        },
+        {
+          "id": "j9",
+          "name": "J9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 55
+        },
+        {
+          "id": "a10",
+          "name": "A10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -55
+        },
+        {
+          "id": "b10",
+          "name": "B10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -45
+        },
+        {
+          "id": "c10",
+          "name": "C10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -35
+        },
+        {
+          "id": "d10",
+          "name": "D10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -25
+        },
+        {
+          "id": "e10",
+          "name": "E10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -15
+        },
+        {
+          "id": "f10",
+          "name": "F10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 15
+        },
+        {
+          "id": "g10",
+          "name": "G10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 25
+        },
+        {
+          "id": "h10",
+          "name": "H10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 35
+        },
+        {
+          "id": "i10",
+          "name": "I10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 45
+        },
+        {
+          "id": "j10",
+          "name": "J10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 55
+        },
+        {
+          "id": "a11",
+          "name": "A11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -55
+        },
+        {
+          "id": "b11",
+          "name": "B11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -45
+        },
+        {
+          "id": "c11",
+          "name": "C11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -35
+        },
+        {
+          "id": "d11",
+          "name": "D11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -25
+        },
+        {
+          "id": "e11",
+          "name": "E11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -15
+        },
+        {
+          "id": "f11",
+          "name": "F11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 15
+        },
+        {
+          "id": "g11",
+          "name": "G11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 25
+        },
+        {
+          "id": "h11",
+          "name": "H11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 35
+        },
+        {
+          "id": "i11",
+          "name": "I11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 45
+        },
+        {
+          "id": "j11",
+          "name": "J11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 55
+        },
+        {
+          "id": "a12",
+          "name": "A12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -55
+        },
+        {
+          "id": "b12",
+          "name": "B12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -45
+        },
+        {
+          "id": "c12",
+          "name": "C12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -35
+        },
+        {
+          "id": "d12",
+          "name": "D12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -25
+        },
+        {
+          "id": "e12",
+          "name": "E12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -15
+        },
+        {
+          "id": "f12",
+          "name": "F12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 15
+        },
+        {
+          "id": "g12",
+          "name": "G12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 25
+        },
+        {
+          "id": "h12",
+          "name": "H12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 35
+        },
+        {
+          "id": "i12",
+          "name": "I12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 45
+        },
+        {
+          "id": "j12",
+          "name": "J12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 55
+        },
+        {
+          "id": "a13",
+          "name": "A13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -55
+        },
+        {
+          "id": "b13",
+          "name": "B13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -45
+        },
+        {
+          "id": "c13",
+          "name": "C13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -35
+        },
+        {
+          "id": "d13",
+          "name": "D13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -25
+        },
+        {
+          "id": "e13",
+          "name": "E13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -15
+        },
+        {
+          "id": "f13",
+          "name": "F13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 15
+        },
+        {
+          "id": "g13",
+          "name": "G13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 25
+        },
+        {
+          "id": "h13",
+          "name": "H13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 35
+        },
+        {
+          "id": "i13",
+          "name": "I13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 45
+        },
+        {
+          "id": "j13",
+          "name": "J13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 55
+        },
+        {
+          "id": "a14",
+          "name": "A14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -55
+        },
+        {
+          "id": "b14",
+          "name": "B14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -45
+        },
+        {
+          "id": "c14",
+          "name": "C14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -35
+        },
+        {
+          "id": "d14",
+          "name": "D14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -25
+        },
+        {
+          "id": "e14",
+          "name": "E14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -15
+        },
+        {
+          "id": "f14",
+          "name": "F14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 15
+        },
+        {
+          "id": "g14",
+          "name": "G14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 25
+        },
+        {
+          "id": "h14",
+          "name": "H14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 35
+        },
+        {
+          "id": "i14",
+          "name": "I14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 45
+        },
+        {
+          "id": "j14",
+          "name": "J14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 55
+        },
+        {
+          "id": "a15",
+          "name": "A15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -55
+        },
+        {
+          "id": "b15",
+          "name": "B15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -45
+        },
+        {
+          "id": "c15",
+          "name": "C15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -35
+        },
+        {
+          "id": "d15",
+          "name": "D15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -25
+        },
+        {
+          "id": "e15",
+          "name": "E15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -15
+        },
+        {
+          "id": "f15",
+          "name": "F15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 15
+        },
+        {
+          "id": "g15",
+          "name": "G15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 25
+        },
+        {
+          "id": "h15",
+          "name": "H15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 35
+        },
+        {
+          "id": "i15",
+          "name": "I15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 45
+        },
+        {
+          "id": "j15",
+          "name": "J15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 55
+        },
+        {
+          "id": "a16",
+          "name": "A16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -55
+        },
+        {
+          "id": "b16",
+          "name": "B16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -45
+        },
+        {
+          "id": "c16",
+          "name": "C16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -35
+        },
+        {
+          "id": "d16",
+          "name": "D16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -25
+        },
+        {
+          "id": "e16",
+          "name": "E16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -15
+        },
+        {
+          "id": "f16",
+          "name": "F16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 15
+        },
+        {
+          "id": "g16",
+          "name": "G16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 25
+        },
+        {
+          "id": "h16",
+          "name": "H16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 35
+        },
+        {
+          "id": "i16",
+          "name": "I16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 45
+        },
+        {
+          "id": "j16",
+          "name": "J16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 55
+        },
+        {
+          "id": "a17",
+          "name": "A17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -55
+        },
+        {
+          "id": "b17",
+          "name": "B17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -45
+        },
+        {
+          "id": "c17",
+          "name": "C17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -35
+        },
+        {
+          "id": "d17",
+          "name": "D17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -25
+        },
+        {
+          "id": "e17",
+          "name": "E17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -15
+        },
+        {
+          "id": "f17",
+          "name": "F17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 15
+        },
+        {
+          "id": "g17",
+          "name": "G17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 25
+        },
+        {
+          "id": "h17",
+          "name": "H17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 35
+        },
+        {
+          "id": "i17",
+          "name": "I17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 45
+        },
+        {
+          "id": "j17",
+          "name": "J17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 55
+        },
+        {
+          "id": "a18",
+          "name": "A18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -55
+        },
+        {
+          "id": "b18",
+          "name": "B18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -45
+        },
+        {
+          "id": "c18",
+          "name": "C18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -35
+        },
+        {
+          "id": "d18",
+          "name": "D18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -25
+        },
+        {
+          "id": "e18",
+          "name": "E18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -15
+        },
+        {
+          "id": "f18",
+          "name": "F18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 15
+        },
+        {
+          "id": "g18",
+          "name": "G18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 25
+        },
+        {
+          "id": "h18",
+          "name": "H18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 35
+        },
+        {
+          "id": "i18",
+          "name": "I18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 45
+        },
+        {
+          "id": "j18",
+          "name": "J18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 55
+        },
+        {
+          "id": "a19",
+          "name": "A19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -55
+        },
+        {
+          "id": "b19",
+          "name": "B19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -45
+        },
+        {
+          "id": "c19",
+          "name": "C19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -35
+        },
+        {
+          "id": "d19",
+          "name": "D19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -25
+        },
+        {
+          "id": "e19",
+          "name": "E19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -15
+        },
+        {
+          "id": "f19",
+          "name": "F19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 15
+        },
+        {
+          "id": "g19",
+          "name": "G19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 25
+        },
+        {
+          "id": "h19",
+          "name": "H19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 35
+        },
+        {
+          "id": "i19",
+          "name": "I19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 45
+        },
+        {
+          "id": "j19",
+          "name": "J19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 55
+        },
+        {
+          "id": "a20",
+          "name": "A20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -55
+        },
+        {
+          "id": "b20",
+          "name": "B20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -45
+        },
+        {
+          "id": "c20",
+          "name": "C20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -35
+        },
+        {
+          "id": "d20",
+          "name": "D20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -25
+        },
+        {
+          "id": "e20",
+          "name": "E20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -15
+        },
+        {
+          "id": "f20",
+          "name": "F20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 15
+        },
+        {
+          "id": "g20",
+          "name": "G20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 25
+        },
+        {
+          "id": "h20",
+          "name": "H20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 35
+        },
+        {
+          "id": "i20",
+          "name": "I20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 45
+        },
+        {
+          "id": "j20",
+          "name": "J20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 55
+        },
+        {
+          "id": "a21",
+          "name": "A21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -55
+        },
+        {
+          "id": "b21",
+          "name": "B21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -45
+        },
+        {
+          "id": "c21",
+          "name": "C21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -35
+        },
+        {
+          "id": "d21",
+          "name": "D21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -25
+        },
+        {
+          "id": "e21",
+          "name": "E21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -15
+        },
+        {
+          "id": "f21",
+          "name": "F21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 15
+        },
+        {
+          "id": "g21",
+          "name": "G21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 25
+        },
+        {
+          "id": "h21",
+          "name": "H21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 35
+        },
+        {
+          "id": "i21",
+          "name": "I21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 45
+        },
+        {
+          "id": "j21",
+          "name": "J21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 55
+        },
+        {
+          "id": "a22",
+          "name": "A22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -55
+        },
+        {
+          "id": "b22",
+          "name": "B22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -45
+        },
+        {
+          "id": "c22",
+          "name": "C22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -35
+        },
+        {
+          "id": "d22",
+          "name": "D22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -25
+        },
+        {
+          "id": "e22",
+          "name": "E22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -15
+        },
+        {
+          "id": "f22",
+          "name": "F22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 15
+        },
+        {
+          "id": "g22",
+          "name": "G22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 25
+        },
+        {
+          "id": "h22",
+          "name": "H22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 35
+        },
+        {
+          "id": "i22",
+          "name": "I22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 45
+        },
+        {
+          "id": "j22",
+          "name": "J22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 55
+        },
+        {
+          "id": "a23",
+          "name": "A23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -55
+        },
+        {
+          "id": "b23",
+          "name": "B23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -45
+        },
+        {
+          "id": "c23",
+          "name": "C23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -35
+        },
+        {
+          "id": "d23",
+          "name": "D23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -25
+        },
+        {
+          "id": "e23",
+          "name": "E23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -15
+        },
+        {
+          "id": "f23",
+          "name": "F23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 15
+        },
+        {
+          "id": "g23",
+          "name": "G23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 25
+        },
+        {
+          "id": "h23",
+          "name": "H23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 35
+        },
+        {
+          "id": "i23",
+          "name": "I23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 45
+        },
+        {
+          "id": "j23",
+          "name": "J23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 55
+        },
+        {
+          "id": "a24",
+          "name": "A24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -55
+        },
+        {
+          "id": "b24",
+          "name": "B24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -45
+        },
+        {
+          "id": "c24",
+          "name": "C24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -35
+        },
+        {
+          "id": "d24",
+          "name": "D24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -25
+        },
+        {
+          "id": "e24",
+          "name": "E24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -15
+        },
+        {
+          "id": "f24",
+          "name": "F24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 15
+        },
+        {
+          "id": "g24",
+          "name": "G24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 25
+        },
+        {
+          "id": "h24",
+          "name": "H24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 35
+        },
+        {
+          "id": "i24",
+          "name": "I24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 45
+        },
+        {
+          "id": "j24",
+          "name": "J24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 55
+        },
+        {
+          "id": "a25",
+          "name": "A25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -55
+        },
+        {
+          "id": "b25",
+          "name": "B25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -45
+        },
+        {
+          "id": "c25",
+          "name": "C25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -35
+        },
+        {
+          "id": "d25",
+          "name": "D25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -25
+        },
+        {
+          "id": "e25",
+          "name": "E25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -15
+        },
+        {
+          "id": "f25",
+          "name": "F25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 15
+        },
+        {
+          "id": "g25",
+          "name": "G25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 25
+        },
+        {
+          "id": "h25",
+          "name": "H25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 35
+        },
+        {
+          "id": "i25",
+          "name": "I25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 45
+        },
+        {
+          "id": "j25",
+          "name": "J25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 55
+        },
+        {
+          "id": "a26",
+          "name": "A26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -55
+        },
+        {
+          "id": "b26",
+          "name": "B26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -45
+        },
+        {
+          "id": "c26",
+          "name": "C26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -35
+        },
+        {
+          "id": "d26",
+          "name": "D26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -25
+        },
+        {
+          "id": "e26",
+          "name": "E26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -15
+        },
+        {
+          "id": "f26",
+          "name": "F26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 15
+        },
+        {
+          "id": "g26",
+          "name": "G26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 25
+        },
+        {
+          "id": "h26",
+          "name": "H26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 35
+        },
+        {
+          "id": "i26",
+          "name": "I26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 45
+        },
+        {
+          "id": "j26",
+          "name": "J26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 55
+        },
+        {
+          "id": "a27",
+          "name": "A27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -55
+        },
+        {
+          "id": "b27",
+          "name": "B27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -45
+        },
+        {
+          "id": "c27",
+          "name": "C27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -35
+        },
+        {
+          "id": "d27",
+          "name": "D27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -25
+        },
+        {
+          "id": "e27",
+          "name": "E27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -15
+        },
+        {
+          "id": "f27",
+          "name": "F27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 15
+        },
+        {
+          "id": "g27",
+          "name": "G27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 25
+        },
+        {
+          "id": "h27",
+          "name": "H27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 35
+        },
+        {
+          "id": "i27",
+          "name": "I27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 45
+        },
+        {
+          "id": "j27",
+          "name": "J27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 55
+        },
+        {
+          "id": "a28",
+          "name": "A28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -55
+        },
+        {
+          "id": "b28",
+          "name": "B28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -45
+        },
+        {
+          "id": "c28",
+          "name": "C28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -35
+        },
+        {
+          "id": "d28",
+          "name": "D28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -25
+        },
+        {
+          "id": "e28",
+          "name": "E28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -15
+        },
+        {
+          "id": "f28",
+          "name": "F28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 15
+        },
+        {
+          "id": "g28",
+          "name": "G28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 25
+        },
+        {
+          "id": "h28",
+          "name": "H28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 35
+        },
+        {
+          "id": "i28",
+          "name": "I28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 45
+        },
+        {
+          "id": "j28",
+          "name": "J28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 55
+        },
+        {
+          "id": "a29",
+          "name": "A29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -55
+        },
+        {
+          "id": "b29",
+          "name": "B29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -45
+        },
+        {
+          "id": "c29",
+          "name": "C29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -35
+        },
+        {
+          "id": "d29",
+          "name": "D29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -25
+        },
+        {
+          "id": "e29",
+          "name": "E29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -15
+        },
+        {
+          "id": "f29",
+          "name": "F29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 15
+        },
+        {
+          "id": "g29",
+          "name": "G29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 25
+        },
+        {
+          "id": "h29",
+          "name": "H29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 35
+        },
+        {
+          "id": "i29",
+          "name": "I29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 45
+        },
+        {
+          "id": "j29",
+          "name": "J29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 55
+        },
+        {
+          "id": "a30",
+          "name": "A30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -55
+        },
+        {
+          "id": "b30",
+          "name": "B30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -45
+        },
+        {
+          "id": "c30",
+          "name": "C30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -35
+        },
+        {
+          "id": "d30",
+          "name": "D30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -25
+        },
+        {
+          "id": "e30",
+          "name": "E30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -15
+        },
+        {
+          "id": "f30",
+          "name": "F30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 15
+        },
+        {
+          "id": "g30",
+          "name": "G30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 25
+        },
+        {
+          "id": "h30",
+          "name": "H30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 35
+        },
+        {
+          "id": "i30",
+          "name": "I30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 45
+        },
+        {
+          "id": "j30",
+          "name": "J30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 55
+        },
+        {
+          "id": "bp_p1",
+          "name": "Bottom (+) Rail #1",
+          "x": -140,
+          "y": 75
+        },
+        {
+          "id": "bp_n1",
+          "name": "Bottom (-) Rail #1",
+          "x": -140,
+          "y": 85
+        },
+        {
+          "id": "bp_p2",
+          "name": "Bottom (+) Rail #2",
+          "x": -130,
+          "y": 75
+        },
+        {
+          "id": "bp_n2",
+          "name": "Bottom (-) Rail #2",
+          "x": -130,
+          "y": 85
+        },
+        {
+          "id": "bp_p3",
+          "name": "Bottom (+) Rail #3",
+          "x": -120,
+          "y": 75
+        },
+        {
+          "id": "bp_n3",
+          "name": "Bottom (-) Rail #3",
+          "x": -120,
+          "y": 85
+        },
+        {
+          "id": "bp_p4",
+          "name": "Bottom (+) Rail #4",
+          "x": -110,
+          "y": 75
+        },
+        {
+          "id": "bp_n4",
+          "name": "Bottom (-) Rail #4",
+          "x": -110,
+          "y": 85
+        },
+        {
+          "id": "bp_p5",
+          "name": "Bottom (+) Rail #5",
+          "x": -100,
+          "y": 75
+        },
+        {
+          "id": "bp_n5",
+          "name": "Bottom (-) Rail #5",
+          "x": -100,
+          "y": 85
+        },
+        {
+          "id": "bp_p6",
+          "name": "Bottom (+) Rail #6",
+          "x": -80,
+          "y": 75
+        },
+        {
+          "id": "bp_n6",
+          "name": "Bottom (-) Rail #6",
+          "x": -80,
+          "y": 85
+        },
+        {
+          "id": "bp_p7",
+          "name": "Bottom (+) Rail #7",
+          "x": -70,
+          "y": 75
+        },
+        {
+          "id": "bp_n7",
+          "name": "Bottom (-) Rail #7",
+          "x": -70,
+          "y": 85
+        },
+        {
+          "id": "bp_p8",
+          "name": "Bottom (+) Rail #8",
+          "x": -60,
+          "y": 75
+        },
+        {
+          "id": "bp_n8",
+          "name": "Bottom (-) Rail #8",
+          "x": -60,
+          "y": 85
+        },
+        {
+          "id": "bp_p9",
+          "name": "Bottom (+) Rail #9",
+          "x": -50,
+          "y": 75
+        },
+        {
+          "id": "bp_n9",
+          "name": "Bottom (-) Rail #9",
+          "x": -50,
+          "y": 85
+        },
+        {
+          "id": "bp_p10",
+          "name": "Bottom (+) Rail #10",
+          "x": -40,
+          "y": 75
+        },
+        {
+          "id": "bp_n10",
+          "name": "Bottom (-) Rail #10",
+          "x": -40,
+          "y": 85
+        },
+        {
+          "id": "bp_p11",
+          "name": "Bottom (+) Rail #11",
+          "x": -20,
+          "y": 75
+        },
+        {
+          "id": "bp_n11",
+          "name": "Bottom (-) Rail #11",
+          "x": -20,
+          "y": 85
+        },
+        {
+          "id": "bp_p12",
+          "name": "Bottom (+) Rail #12",
+          "x": -10,
+          "y": 75
+        },
+        {
+          "id": "bp_n12",
+          "name": "Bottom (-) Rail #12",
+          "x": -10,
+          "y": 85
+        },
+        {
+          "id": "bp_p13",
+          "name": "Bottom (+) Rail #13",
+          "x": 0,
+          "y": 75
+        },
+        {
+          "id": "bp_n13",
+          "name": "Bottom (-) Rail #13",
+          "x": 0,
+          "y": 85
+        },
+        {
+          "id": "bp_p14",
+          "name": "Bottom (+) Rail #14",
+          "x": 10,
+          "y": 75
+        },
+        {
+          "id": "bp_n14",
+          "name": "Bottom (-) Rail #14",
+          "x": 10,
+          "y": 85
+        },
+        {
+          "id": "bp_p15",
+          "name": "Bottom (+) Rail #15",
+          "x": 20,
+          "y": 75
+        },
+        {
+          "id": "bp_n15",
+          "name": "Bottom (-) Rail #15",
+          "x": 20,
+          "y": 85
+        },
+        {
+          "id": "bp_p16",
+          "name": "Bottom (+) Rail #16",
+          "x": 40,
+          "y": 75
+        },
+        {
+          "id": "bp_n16",
+          "name": "Bottom (-) Rail #16",
+          "x": 40,
+          "y": 85
+        },
+        {
+          "id": "bp_p17",
+          "name": "Bottom (+) Rail #17",
+          "x": 50,
+          "y": 75
+        },
+        {
+          "id": "bp_n17",
+          "name": "Bottom (-) Rail #17",
+          "x": 50,
+          "y": 85
+        },
+        {
+          "id": "bp_p18",
+          "name": "Bottom (+) Rail #18",
+          "x": 60,
+          "y": 75
+        },
+        {
+          "id": "bp_n18",
+          "name": "Bottom (-) Rail #18",
+          "x": 60,
+          "y": 85
+        },
+        {
+          "id": "bp_p19",
+          "name": "Bottom (+) Rail #19",
+          "x": 70,
+          "y": 75
+        },
+        {
+          "id": "bp_n19",
+          "name": "Bottom (-) Rail #19",
+          "x": 70,
+          "y": 85
+        },
+        {
+          "id": "bp_p20",
+          "name": "Bottom (+) Rail #20",
+          "x": 80,
+          "y": 75
+        },
+        {
+          "id": "bp_n20",
+          "name": "Bottom (-) Rail #20",
+          "x": 80,
+          "y": 85
+        },
+        {
+          "id": "bp_p21",
+          "name": "Bottom (+) Rail #21",
+          "x": 100,
+          "y": 75
+        },
+        {
+          "id": "bp_n21",
+          "name": "Bottom (-) Rail #21",
+          "x": 100,
+          "y": 85
+        },
+        {
+          "id": "bp_p22",
+          "name": "Bottom (+) Rail #22",
+          "x": 110,
+          "y": 75
+        },
+        {
+          "id": "bp_n22",
+          "name": "Bottom (-) Rail #22",
+          "x": 110,
+          "y": 85
+        },
+        {
+          "id": "bp_p23",
+          "name": "Bottom (+) Rail #23",
+          "x": 120,
+          "y": 75
+        },
+        {
+          "id": "bp_n23",
+          "name": "Bottom (-) Rail #23",
+          "x": 120,
+          "y": 85
+        },
+        {
+          "id": "bp_p24",
+          "name": "Bottom (+) Rail #24",
+          "x": 130,
+          "y": 75
+        },
+        {
+          "id": "bp_n24",
+          "name": "Bottom (-) Rail #24",
+          "x": 130,
+          "y": 85
+        },
+        {
+          "id": "bp_p25",
+          "name": "Bottom (+) Rail #25",
+          "x": 140,
+          "y": 75
+        },
+        {
+          "id": "bp_n25",
+          "name": "Bottom (-) Rail #25",
+          "x": 140,
+          "y": 85
+        }
+      ],
+      "properties": [
+        {
+          "id": "size",
+          "label": "Size",
+          "type": "select",
+          "default": "half",
+          "options": [
+            {
+              "label": "Mini (170 pts)",
+              "value": "mini"
+            },
+            {
+              "label": "Half (400 pts)",
+              "value": "half"
+            },
+            {
+              "label": "Full (830 pts)",
+              "value": "full"
+            },
+            {
+              "label": "Large (1660 pts)",
+              "value": "large"
+            }
+          ]
+        },
+        {
+          "id": "color",
+          "label": "Board Color",
+          "type": "select",
+          "default": "white",
+          "options": [
+            {
+              "label": "Classic White",
+              "value": "white"
+            },
+            {
+              "label": "Clear / Translucent",
+              "value": "translucent"
+            },
+            {
+              "label": "Proto Blue",
+              "value": "blue"
+            },
+            {
+              "label": "Matte Black",
+              "value": "black"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "breadboard-power",
+      "name": "Breadboard (Power Supply)",
+      "category": "Prototyping",
+      "refPrefix": "BB",
+      "model": "breadboardSupply",
+      "art": "art/breadboard-supply.svg",
+      "pins": [
+        {
+          "id": "tp_p1",
+          "name": "Top (+) Rail #1",
+          "x": -140,
+          "y": -85
+        },
+        {
+          "id": "tp_n1",
+          "name": "Top (-) Rail #1",
+          "x": -140,
+          "y": -75
+        },
+        {
+          "id": "tp_p2",
+          "name": "Top (+) Rail #2",
+          "x": -130,
+          "y": -85
+        },
+        {
+          "id": "tp_n2",
+          "name": "Top (-) Rail #2",
+          "x": -130,
+          "y": -75
+        },
+        {
+          "id": "tp_p3",
+          "name": "Top (+) Rail #3",
+          "x": -120,
+          "y": -85
+        },
+        {
+          "id": "tp_n3",
+          "name": "Top (-) Rail #3",
+          "x": -120,
+          "y": -75
+        },
+        {
+          "id": "tp_p4",
+          "name": "Top (+) Rail #4",
+          "x": -110,
+          "y": -85
+        },
+        {
+          "id": "tp_n4",
+          "name": "Top (-) Rail #4",
+          "x": -110,
+          "y": -75
+        },
+        {
+          "id": "tp_p5",
+          "name": "Top (+) Rail #5",
+          "x": -100,
+          "y": -85
+        },
+        {
+          "id": "tp_n5",
+          "name": "Top (-) Rail #5",
+          "x": -100,
+          "y": -75
+        },
+        {
+          "id": "tp_p6",
+          "name": "Top (+) Rail #6",
+          "x": -80,
+          "y": -85
+        },
+        {
+          "id": "tp_n6",
+          "name": "Top (-) Rail #6",
+          "x": -80,
+          "y": -75
+        },
+        {
+          "id": "tp_p7",
+          "name": "Top (+) Rail #7",
+          "x": -70,
+          "y": -85
+        },
+        {
+          "id": "tp_n7",
+          "name": "Top (-) Rail #7",
+          "x": -70,
+          "y": -75
+        },
+        {
+          "id": "tp_p8",
+          "name": "Top (+) Rail #8",
+          "x": -60,
+          "y": -85
+        },
+        {
+          "id": "tp_n8",
+          "name": "Top (-) Rail #8",
+          "x": -60,
+          "y": -75
+        },
+        {
+          "id": "tp_p9",
+          "name": "Top (+) Rail #9",
+          "x": -50,
+          "y": -85
+        },
+        {
+          "id": "tp_n9",
+          "name": "Top (-) Rail #9",
+          "x": -50,
+          "y": -75
+        },
+        {
+          "id": "tp_p10",
+          "name": "Top (+) Rail #10",
+          "x": -40,
+          "y": -85
+        },
+        {
+          "id": "tp_n10",
+          "name": "Top (-) Rail #10",
+          "x": -40,
+          "y": -75
+        },
+        {
+          "id": "tp_p11",
+          "name": "Top (+) Rail #11",
+          "x": -20,
+          "y": -85
+        },
+        {
+          "id": "tp_n11",
+          "name": "Top (-) Rail #11",
+          "x": -20,
+          "y": -75
+        },
+        {
+          "id": "tp_p12",
+          "name": "Top (+) Rail #12",
+          "x": -10,
+          "y": -85
+        },
+        {
+          "id": "tp_n12",
+          "name": "Top (-) Rail #12",
+          "x": -10,
+          "y": -75
+        },
+        {
+          "id": "tp_p13",
+          "name": "Top (+) Rail #13",
+          "x": 0,
+          "y": -85
+        },
+        {
+          "id": "tp_n13",
+          "name": "Top (-) Rail #13",
+          "x": 0,
+          "y": -75
+        },
+        {
+          "id": "tp_p14",
+          "name": "Top (+) Rail #14",
+          "x": 10,
+          "y": -85
+        },
+        {
+          "id": "tp_n14",
+          "name": "Top (-) Rail #14",
+          "x": 10,
+          "y": -75
+        },
+        {
+          "id": "tp_p15",
+          "name": "Top (+) Rail #15",
+          "x": 20,
+          "y": -85
+        },
+        {
+          "id": "tp_n15",
+          "name": "Top (-) Rail #15",
+          "x": 20,
+          "y": -75
+        },
+        {
+          "id": "tp_p16",
+          "name": "Top (+) Rail #16",
+          "x": 40,
+          "y": -85
+        },
+        {
+          "id": "tp_n16",
+          "name": "Top (-) Rail #16",
+          "x": 40,
+          "y": -75
+        },
+        {
+          "id": "tp_p17",
+          "name": "Top (+) Rail #17",
+          "x": 50,
+          "y": -85
+        },
+        {
+          "id": "tp_n17",
+          "name": "Top (-) Rail #17",
+          "x": 50,
+          "y": -75
+        },
+        {
+          "id": "tp_p18",
+          "name": "Top (+) Rail #18",
+          "x": 60,
+          "y": -85
+        },
+        {
+          "id": "tp_n18",
+          "name": "Top (-) Rail #18",
+          "x": 60,
+          "y": -75
+        },
+        {
+          "id": "tp_p19",
+          "name": "Top (+) Rail #19",
+          "x": 70,
+          "y": -85
+        },
+        {
+          "id": "tp_n19",
+          "name": "Top (-) Rail #19",
+          "x": 70,
+          "y": -75
+        },
+        {
+          "id": "tp_p20",
+          "name": "Top (+) Rail #20",
+          "x": 80,
+          "y": -85
+        },
+        {
+          "id": "tp_n20",
+          "name": "Top (-) Rail #20",
+          "x": 80,
+          "y": -75
+        },
+        {
+          "id": "tp_p21",
+          "name": "Top (+) Rail #21",
+          "x": 100,
+          "y": -85
+        },
+        {
+          "id": "tp_n21",
+          "name": "Top (-) Rail #21",
+          "x": 100,
+          "y": -75
+        },
+        {
+          "id": "tp_p22",
+          "name": "Top (+) Rail #22",
+          "x": 110,
+          "y": -85
+        },
+        {
+          "id": "tp_n22",
+          "name": "Top (-) Rail #22",
+          "x": 110,
+          "y": -75
+        },
+        {
+          "id": "tp_p23",
+          "name": "Top (+) Rail #23",
+          "x": 120,
+          "y": -85
+        },
+        {
+          "id": "tp_n23",
+          "name": "Top (-) Rail #23",
+          "x": 120,
+          "y": -75
+        },
+        {
+          "id": "tp_p24",
+          "name": "Top (+) Rail #24",
+          "x": 130,
+          "y": -85
+        },
+        {
+          "id": "tp_n24",
+          "name": "Top (-) Rail #24",
+          "x": 130,
+          "y": -75
+        },
+        {
+          "id": "tp_p25",
+          "name": "Top (+) Rail #25",
+          "x": 140,
+          "y": -85
+        },
+        {
+          "id": "tp_n25",
+          "name": "Top (-) Rail #25",
+          "x": 140,
+          "y": -75
+        },
+        {
+          "id": "a1",
+          "name": "A1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -55
+        },
+        {
+          "id": "b1",
+          "name": "B1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -45
+        },
+        {
+          "id": "c1",
+          "name": "C1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -35
+        },
+        {
+          "id": "d1",
+          "name": "D1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -25
+        },
+        {
+          "id": "e1",
+          "name": "E1 (Strip 1 A–E)",
+          "x": -145,
+          "y": -15
+        },
+        {
+          "id": "f1",
+          "name": "F1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 15
+        },
+        {
+          "id": "g1",
+          "name": "G1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 25
+        },
+        {
+          "id": "h1",
+          "name": "H1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 35
+        },
+        {
+          "id": "i1",
+          "name": "I1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 45
+        },
+        {
+          "id": "j1",
+          "name": "J1 (Strip 1 F–J)",
+          "x": -145,
+          "y": 55
+        },
+        {
+          "id": "a2",
+          "name": "A2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -55
+        },
+        {
+          "id": "b2",
+          "name": "B2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -45
+        },
+        {
+          "id": "c2",
+          "name": "C2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -35
+        },
+        {
+          "id": "d2",
+          "name": "D2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -25
+        },
+        {
+          "id": "e2",
+          "name": "E2 (Strip 2 A–E)",
+          "x": -135,
+          "y": -15
+        },
+        {
+          "id": "f2",
+          "name": "F2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 15
+        },
+        {
+          "id": "g2",
+          "name": "G2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 25
+        },
+        {
+          "id": "h2",
+          "name": "H2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 35
+        },
+        {
+          "id": "i2",
+          "name": "I2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 45
+        },
+        {
+          "id": "j2",
+          "name": "J2 (Strip 2 F–J)",
+          "x": -135,
+          "y": 55
+        },
+        {
+          "id": "a3",
+          "name": "A3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -55
+        },
+        {
+          "id": "b3",
+          "name": "B3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -45
+        },
+        {
+          "id": "c3",
+          "name": "C3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -35
+        },
+        {
+          "id": "d3",
+          "name": "D3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -25
+        },
+        {
+          "id": "e3",
+          "name": "E3 (Strip 3 A–E)",
+          "x": -125,
+          "y": -15
+        },
+        {
+          "id": "f3",
+          "name": "F3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 15
+        },
+        {
+          "id": "g3",
+          "name": "G3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 25
+        },
+        {
+          "id": "h3",
+          "name": "H3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 35
+        },
+        {
+          "id": "i3",
+          "name": "I3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 45
+        },
+        {
+          "id": "j3",
+          "name": "J3 (Strip 3 F–J)",
+          "x": -125,
+          "y": 55
+        },
+        {
+          "id": "a4",
+          "name": "A4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -55
+        },
+        {
+          "id": "b4",
+          "name": "B4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -45
+        },
+        {
+          "id": "c4",
+          "name": "C4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -35
+        },
+        {
+          "id": "d4",
+          "name": "D4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -25
+        },
+        {
+          "id": "e4",
+          "name": "E4 (Strip 4 A–E)",
+          "x": -115,
+          "y": -15
+        },
+        {
+          "id": "f4",
+          "name": "F4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 15
+        },
+        {
+          "id": "g4",
+          "name": "G4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 25
+        },
+        {
+          "id": "h4",
+          "name": "H4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 35
+        },
+        {
+          "id": "i4",
+          "name": "I4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 45
+        },
+        {
+          "id": "j4",
+          "name": "J4 (Strip 4 F–J)",
+          "x": -115,
+          "y": 55
+        },
+        {
+          "id": "a5",
+          "name": "A5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -55
+        },
+        {
+          "id": "b5",
+          "name": "B5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -45
+        },
+        {
+          "id": "c5",
+          "name": "C5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -35
+        },
+        {
+          "id": "d5",
+          "name": "D5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -25
+        },
+        {
+          "id": "e5",
+          "name": "E5 (Strip 5 A–E)",
+          "x": -105,
+          "y": -15
+        },
+        {
+          "id": "f5",
+          "name": "F5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 15
+        },
+        {
+          "id": "g5",
+          "name": "G5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 25
+        },
+        {
+          "id": "h5",
+          "name": "H5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 35
+        },
+        {
+          "id": "i5",
+          "name": "I5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 45
+        },
+        {
+          "id": "j5",
+          "name": "J5 (Strip 5 F–J)",
+          "x": -105,
+          "y": 55
+        },
+        {
+          "id": "a6",
+          "name": "A6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -55
+        },
+        {
+          "id": "b6",
+          "name": "B6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -45
+        },
+        {
+          "id": "c6",
+          "name": "C6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -35
+        },
+        {
+          "id": "d6",
+          "name": "D6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -25
+        },
+        {
+          "id": "e6",
+          "name": "E6 (Strip 6 A–E)",
+          "x": -95,
+          "y": -15
+        },
+        {
+          "id": "f6",
+          "name": "F6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 15
+        },
+        {
+          "id": "g6",
+          "name": "G6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 25
+        },
+        {
+          "id": "h6",
+          "name": "H6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 35
+        },
+        {
+          "id": "i6",
+          "name": "I6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 45
+        },
+        {
+          "id": "j6",
+          "name": "J6 (Strip 6 F–J)",
+          "x": -95,
+          "y": 55
+        },
+        {
+          "id": "a7",
+          "name": "A7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -55
+        },
+        {
+          "id": "b7",
+          "name": "B7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -45
+        },
+        {
+          "id": "c7",
+          "name": "C7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -35
+        },
+        {
+          "id": "d7",
+          "name": "D7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -25
+        },
+        {
+          "id": "e7",
+          "name": "E7 (Strip 7 A–E)",
+          "x": -85,
+          "y": -15
+        },
+        {
+          "id": "f7",
+          "name": "F7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 15
+        },
+        {
+          "id": "g7",
+          "name": "G7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 25
+        },
+        {
+          "id": "h7",
+          "name": "H7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 35
+        },
+        {
+          "id": "i7",
+          "name": "I7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 45
+        },
+        {
+          "id": "j7",
+          "name": "J7 (Strip 7 F–J)",
+          "x": -85,
+          "y": 55
+        },
+        {
+          "id": "a8",
+          "name": "A8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -55
+        },
+        {
+          "id": "b8",
+          "name": "B8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -45
+        },
+        {
+          "id": "c8",
+          "name": "C8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -35
+        },
+        {
+          "id": "d8",
+          "name": "D8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -25
+        },
+        {
+          "id": "e8",
+          "name": "E8 (Strip 8 A–E)",
+          "x": -75,
+          "y": -15
+        },
+        {
+          "id": "f8",
+          "name": "F8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 15
+        },
+        {
+          "id": "g8",
+          "name": "G8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 25
+        },
+        {
+          "id": "h8",
+          "name": "H8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 35
+        },
+        {
+          "id": "i8",
+          "name": "I8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 45
+        },
+        {
+          "id": "j8",
+          "name": "J8 (Strip 8 F–J)",
+          "x": -75,
+          "y": 55
+        },
+        {
+          "id": "a9",
+          "name": "A9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -55
+        },
+        {
+          "id": "b9",
+          "name": "B9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -45
+        },
+        {
+          "id": "c9",
+          "name": "C9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -35
+        },
+        {
+          "id": "d9",
+          "name": "D9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -25
+        },
+        {
+          "id": "e9",
+          "name": "E9 (Strip 9 A–E)",
+          "x": -65,
+          "y": -15
+        },
+        {
+          "id": "f9",
+          "name": "F9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 15
+        },
+        {
+          "id": "g9",
+          "name": "G9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 25
+        },
+        {
+          "id": "h9",
+          "name": "H9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 35
+        },
+        {
+          "id": "i9",
+          "name": "I9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 45
+        },
+        {
+          "id": "j9",
+          "name": "J9 (Strip 9 F–J)",
+          "x": -65,
+          "y": 55
+        },
+        {
+          "id": "a10",
+          "name": "A10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -55
+        },
+        {
+          "id": "b10",
+          "name": "B10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -45
+        },
+        {
+          "id": "c10",
+          "name": "C10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -35
+        },
+        {
+          "id": "d10",
+          "name": "D10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -25
+        },
+        {
+          "id": "e10",
+          "name": "E10 (Strip 10 A–E)",
+          "x": -55,
+          "y": -15
+        },
+        {
+          "id": "f10",
+          "name": "F10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 15
+        },
+        {
+          "id": "g10",
+          "name": "G10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 25
+        },
+        {
+          "id": "h10",
+          "name": "H10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 35
+        },
+        {
+          "id": "i10",
+          "name": "I10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 45
+        },
+        {
+          "id": "j10",
+          "name": "J10 (Strip 10 F–J)",
+          "x": -55,
+          "y": 55
+        },
+        {
+          "id": "a11",
+          "name": "A11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -55
+        },
+        {
+          "id": "b11",
+          "name": "B11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -45
+        },
+        {
+          "id": "c11",
+          "name": "C11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -35
+        },
+        {
+          "id": "d11",
+          "name": "D11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -25
+        },
+        {
+          "id": "e11",
+          "name": "E11 (Strip 11 A–E)",
+          "x": -45,
+          "y": -15
+        },
+        {
+          "id": "f11",
+          "name": "F11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 15
+        },
+        {
+          "id": "g11",
+          "name": "G11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 25
+        },
+        {
+          "id": "h11",
+          "name": "H11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 35
+        },
+        {
+          "id": "i11",
+          "name": "I11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 45
+        },
+        {
+          "id": "j11",
+          "name": "J11 (Strip 11 F–J)",
+          "x": -45,
+          "y": 55
+        },
+        {
+          "id": "a12",
+          "name": "A12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -55
+        },
+        {
+          "id": "b12",
+          "name": "B12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -45
+        },
+        {
+          "id": "c12",
+          "name": "C12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -35
+        },
+        {
+          "id": "d12",
+          "name": "D12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -25
+        },
+        {
+          "id": "e12",
+          "name": "E12 (Strip 12 A–E)",
+          "x": -35,
+          "y": -15
+        },
+        {
+          "id": "f12",
+          "name": "F12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 15
+        },
+        {
+          "id": "g12",
+          "name": "G12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 25
+        },
+        {
+          "id": "h12",
+          "name": "H12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 35
+        },
+        {
+          "id": "i12",
+          "name": "I12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 45
+        },
+        {
+          "id": "j12",
+          "name": "J12 (Strip 12 F–J)",
+          "x": -35,
+          "y": 55
+        },
+        {
+          "id": "a13",
+          "name": "A13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -55
+        },
+        {
+          "id": "b13",
+          "name": "B13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -45
+        },
+        {
+          "id": "c13",
+          "name": "C13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -35
+        },
+        {
+          "id": "d13",
+          "name": "D13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -25
+        },
+        {
+          "id": "e13",
+          "name": "E13 (Strip 13 A–E)",
+          "x": -25,
+          "y": -15
+        },
+        {
+          "id": "f13",
+          "name": "F13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 15
+        },
+        {
+          "id": "g13",
+          "name": "G13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 25
+        },
+        {
+          "id": "h13",
+          "name": "H13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 35
+        },
+        {
+          "id": "i13",
+          "name": "I13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 45
+        },
+        {
+          "id": "j13",
+          "name": "J13 (Strip 13 F–J)",
+          "x": -25,
+          "y": 55
+        },
+        {
+          "id": "a14",
+          "name": "A14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -55
+        },
+        {
+          "id": "b14",
+          "name": "B14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -45
+        },
+        {
+          "id": "c14",
+          "name": "C14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -35
+        },
+        {
+          "id": "d14",
+          "name": "D14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -25
+        },
+        {
+          "id": "e14",
+          "name": "E14 (Strip 14 A–E)",
+          "x": -15,
+          "y": -15
+        },
+        {
+          "id": "f14",
+          "name": "F14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 15
+        },
+        {
+          "id": "g14",
+          "name": "G14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 25
+        },
+        {
+          "id": "h14",
+          "name": "H14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 35
+        },
+        {
+          "id": "i14",
+          "name": "I14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 45
+        },
+        {
+          "id": "j14",
+          "name": "J14 (Strip 14 F–J)",
+          "x": -15,
+          "y": 55
+        },
+        {
+          "id": "a15",
+          "name": "A15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -55
+        },
+        {
+          "id": "b15",
+          "name": "B15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -45
+        },
+        {
+          "id": "c15",
+          "name": "C15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -35
+        },
+        {
+          "id": "d15",
+          "name": "D15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -25
+        },
+        {
+          "id": "e15",
+          "name": "E15 (Strip 15 A–E)",
+          "x": -5,
+          "y": -15
+        },
+        {
+          "id": "f15",
+          "name": "F15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 15
+        },
+        {
+          "id": "g15",
+          "name": "G15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 25
+        },
+        {
+          "id": "h15",
+          "name": "H15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 35
+        },
+        {
+          "id": "i15",
+          "name": "I15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 45
+        },
+        {
+          "id": "j15",
+          "name": "J15 (Strip 15 F–J)",
+          "x": -5,
+          "y": 55
+        },
+        {
+          "id": "a16",
+          "name": "A16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -55
+        },
+        {
+          "id": "b16",
+          "name": "B16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -45
+        },
+        {
+          "id": "c16",
+          "name": "C16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -35
+        },
+        {
+          "id": "d16",
+          "name": "D16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -25
+        },
+        {
+          "id": "e16",
+          "name": "E16 (Strip 16 A–E)",
+          "x": 5,
+          "y": -15
+        },
+        {
+          "id": "f16",
+          "name": "F16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 15
+        },
+        {
+          "id": "g16",
+          "name": "G16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 25
+        },
+        {
+          "id": "h16",
+          "name": "H16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 35
+        },
+        {
+          "id": "i16",
+          "name": "I16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 45
+        },
+        {
+          "id": "j16",
+          "name": "J16 (Strip 16 F–J)",
+          "x": 5,
+          "y": 55
+        },
+        {
+          "id": "a17",
+          "name": "A17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -55
+        },
+        {
+          "id": "b17",
+          "name": "B17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -45
+        },
+        {
+          "id": "c17",
+          "name": "C17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -35
+        },
+        {
+          "id": "d17",
+          "name": "D17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -25
+        },
+        {
+          "id": "e17",
+          "name": "E17 (Strip 17 A–E)",
+          "x": 15,
+          "y": -15
+        },
+        {
+          "id": "f17",
+          "name": "F17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 15
+        },
+        {
+          "id": "g17",
+          "name": "G17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 25
+        },
+        {
+          "id": "h17",
+          "name": "H17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 35
+        },
+        {
+          "id": "i17",
+          "name": "I17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 45
+        },
+        {
+          "id": "j17",
+          "name": "J17 (Strip 17 F–J)",
+          "x": 15,
+          "y": 55
+        },
+        {
+          "id": "a18",
+          "name": "A18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -55
+        },
+        {
+          "id": "b18",
+          "name": "B18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -45
+        },
+        {
+          "id": "c18",
+          "name": "C18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -35
+        },
+        {
+          "id": "d18",
+          "name": "D18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -25
+        },
+        {
+          "id": "e18",
+          "name": "E18 (Strip 18 A–E)",
+          "x": 25,
+          "y": -15
+        },
+        {
+          "id": "f18",
+          "name": "F18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 15
+        },
+        {
+          "id": "g18",
+          "name": "G18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 25
+        },
+        {
+          "id": "h18",
+          "name": "H18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 35
+        },
+        {
+          "id": "i18",
+          "name": "I18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 45
+        },
+        {
+          "id": "j18",
+          "name": "J18 (Strip 18 F–J)",
+          "x": 25,
+          "y": 55
+        },
+        {
+          "id": "a19",
+          "name": "A19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -55
+        },
+        {
+          "id": "b19",
+          "name": "B19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -45
+        },
+        {
+          "id": "c19",
+          "name": "C19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -35
+        },
+        {
+          "id": "d19",
+          "name": "D19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -25
+        },
+        {
+          "id": "e19",
+          "name": "E19 (Strip 19 A–E)",
+          "x": 35,
+          "y": -15
+        },
+        {
+          "id": "f19",
+          "name": "F19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 15
+        },
+        {
+          "id": "g19",
+          "name": "G19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 25
+        },
+        {
+          "id": "h19",
+          "name": "H19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 35
+        },
+        {
+          "id": "i19",
+          "name": "I19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 45
+        },
+        {
+          "id": "j19",
+          "name": "J19 (Strip 19 F–J)",
+          "x": 35,
+          "y": 55
+        },
+        {
+          "id": "a20",
+          "name": "A20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -55
+        },
+        {
+          "id": "b20",
+          "name": "B20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -45
+        },
+        {
+          "id": "c20",
+          "name": "C20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -35
+        },
+        {
+          "id": "d20",
+          "name": "D20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -25
+        },
+        {
+          "id": "e20",
+          "name": "E20 (Strip 20 A–E)",
+          "x": 45,
+          "y": -15
+        },
+        {
+          "id": "f20",
+          "name": "F20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 15
+        },
+        {
+          "id": "g20",
+          "name": "G20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 25
+        },
+        {
+          "id": "h20",
+          "name": "H20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 35
+        },
+        {
+          "id": "i20",
+          "name": "I20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 45
+        },
+        {
+          "id": "j20",
+          "name": "J20 (Strip 20 F–J)",
+          "x": 45,
+          "y": 55
+        },
+        {
+          "id": "a21",
+          "name": "A21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -55
+        },
+        {
+          "id": "b21",
+          "name": "B21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -45
+        },
+        {
+          "id": "c21",
+          "name": "C21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -35
+        },
+        {
+          "id": "d21",
+          "name": "D21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -25
+        },
+        {
+          "id": "e21",
+          "name": "E21 (Strip 21 A–E)",
+          "x": 55,
+          "y": -15
+        },
+        {
+          "id": "f21",
+          "name": "F21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 15
+        },
+        {
+          "id": "g21",
+          "name": "G21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 25
+        },
+        {
+          "id": "h21",
+          "name": "H21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 35
+        },
+        {
+          "id": "i21",
+          "name": "I21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 45
+        },
+        {
+          "id": "j21",
+          "name": "J21 (Strip 21 F–J)",
+          "x": 55,
+          "y": 55
+        },
+        {
+          "id": "a22",
+          "name": "A22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -55
+        },
+        {
+          "id": "b22",
+          "name": "B22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -45
+        },
+        {
+          "id": "c22",
+          "name": "C22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -35
+        },
+        {
+          "id": "d22",
+          "name": "D22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -25
+        },
+        {
+          "id": "e22",
+          "name": "E22 (Strip 22 A–E)",
+          "x": 65,
+          "y": -15
+        },
+        {
+          "id": "f22",
+          "name": "F22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 15
+        },
+        {
+          "id": "g22",
+          "name": "G22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 25
+        },
+        {
+          "id": "h22",
+          "name": "H22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 35
+        },
+        {
+          "id": "i22",
+          "name": "I22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 45
+        },
+        {
+          "id": "j22",
+          "name": "J22 (Strip 22 F–J)",
+          "x": 65,
+          "y": 55
+        },
+        {
+          "id": "a23",
+          "name": "A23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -55
+        },
+        {
+          "id": "b23",
+          "name": "B23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -45
+        },
+        {
+          "id": "c23",
+          "name": "C23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -35
+        },
+        {
+          "id": "d23",
+          "name": "D23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -25
+        },
+        {
+          "id": "e23",
+          "name": "E23 (Strip 23 A–E)",
+          "x": 75,
+          "y": -15
+        },
+        {
+          "id": "f23",
+          "name": "F23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 15
+        },
+        {
+          "id": "g23",
+          "name": "G23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 25
+        },
+        {
+          "id": "h23",
+          "name": "H23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 35
+        },
+        {
+          "id": "i23",
+          "name": "I23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 45
+        },
+        {
+          "id": "j23",
+          "name": "J23 (Strip 23 F–J)",
+          "x": 75,
+          "y": 55
+        },
+        {
+          "id": "a24",
+          "name": "A24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -55
+        },
+        {
+          "id": "b24",
+          "name": "B24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -45
+        },
+        {
+          "id": "c24",
+          "name": "C24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -35
+        },
+        {
+          "id": "d24",
+          "name": "D24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -25
+        },
+        {
+          "id": "e24",
+          "name": "E24 (Strip 24 A–E)",
+          "x": 85,
+          "y": -15
+        },
+        {
+          "id": "f24",
+          "name": "F24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 15
+        },
+        {
+          "id": "g24",
+          "name": "G24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 25
+        },
+        {
+          "id": "h24",
+          "name": "H24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 35
+        },
+        {
+          "id": "i24",
+          "name": "I24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 45
+        },
+        {
+          "id": "j24",
+          "name": "J24 (Strip 24 F–J)",
+          "x": 85,
+          "y": 55
+        },
+        {
+          "id": "a25",
+          "name": "A25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -55
+        },
+        {
+          "id": "b25",
+          "name": "B25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -45
+        },
+        {
+          "id": "c25",
+          "name": "C25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -35
+        },
+        {
+          "id": "d25",
+          "name": "D25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -25
+        },
+        {
+          "id": "e25",
+          "name": "E25 (Strip 25 A–E)",
+          "x": 95,
+          "y": -15
+        },
+        {
+          "id": "f25",
+          "name": "F25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 15
+        },
+        {
+          "id": "g25",
+          "name": "G25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 25
+        },
+        {
+          "id": "h25",
+          "name": "H25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 35
+        },
+        {
+          "id": "i25",
+          "name": "I25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 45
+        },
+        {
+          "id": "j25",
+          "name": "J25 (Strip 25 F–J)",
+          "x": 95,
+          "y": 55
+        },
+        {
+          "id": "a26",
+          "name": "A26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -55
+        },
+        {
+          "id": "b26",
+          "name": "B26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -45
+        },
+        {
+          "id": "c26",
+          "name": "C26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -35
+        },
+        {
+          "id": "d26",
+          "name": "D26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -25
+        },
+        {
+          "id": "e26",
+          "name": "E26 (Strip 26 A–E)",
+          "x": 105,
+          "y": -15
+        },
+        {
+          "id": "f26",
+          "name": "F26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 15
+        },
+        {
+          "id": "g26",
+          "name": "G26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 25
+        },
+        {
+          "id": "h26",
+          "name": "H26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 35
+        },
+        {
+          "id": "i26",
+          "name": "I26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 45
+        },
+        {
+          "id": "j26",
+          "name": "J26 (Strip 26 F–J)",
+          "x": 105,
+          "y": 55
+        },
+        {
+          "id": "a27",
+          "name": "A27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -55
+        },
+        {
+          "id": "b27",
+          "name": "B27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -45
+        },
+        {
+          "id": "c27",
+          "name": "C27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -35
+        },
+        {
+          "id": "d27",
+          "name": "D27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -25
+        },
+        {
+          "id": "e27",
+          "name": "E27 (Strip 27 A–E)",
+          "x": 115,
+          "y": -15
+        },
+        {
+          "id": "f27",
+          "name": "F27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 15
+        },
+        {
+          "id": "g27",
+          "name": "G27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 25
+        },
+        {
+          "id": "h27",
+          "name": "H27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 35
+        },
+        {
+          "id": "i27",
+          "name": "I27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 45
+        },
+        {
+          "id": "j27",
+          "name": "J27 (Strip 27 F–J)",
+          "x": 115,
+          "y": 55
+        },
+        {
+          "id": "a28",
+          "name": "A28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -55
+        },
+        {
+          "id": "b28",
+          "name": "B28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -45
+        },
+        {
+          "id": "c28",
+          "name": "C28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -35
+        },
+        {
+          "id": "d28",
+          "name": "D28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -25
+        },
+        {
+          "id": "e28",
+          "name": "E28 (Strip 28 A–E)",
+          "x": 125,
+          "y": -15
+        },
+        {
+          "id": "f28",
+          "name": "F28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 15
+        },
+        {
+          "id": "g28",
+          "name": "G28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 25
+        },
+        {
+          "id": "h28",
+          "name": "H28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 35
+        },
+        {
+          "id": "i28",
+          "name": "I28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 45
+        },
+        {
+          "id": "j28",
+          "name": "J28 (Strip 28 F–J)",
+          "x": 125,
+          "y": 55
+        },
+        {
+          "id": "a29",
+          "name": "A29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -55
+        },
+        {
+          "id": "b29",
+          "name": "B29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -45
+        },
+        {
+          "id": "c29",
+          "name": "C29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -35
+        },
+        {
+          "id": "d29",
+          "name": "D29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -25
+        },
+        {
+          "id": "e29",
+          "name": "E29 (Strip 29 A–E)",
+          "x": 135,
+          "y": -15
+        },
+        {
+          "id": "f29",
+          "name": "F29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 15
+        },
+        {
+          "id": "g29",
+          "name": "G29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 25
+        },
+        {
+          "id": "h29",
+          "name": "H29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 35
+        },
+        {
+          "id": "i29",
+          "name": "I29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 45
+        },
+        {
+          "id": "j29",
+          "name": "J29 (Strip 29 F–J)",
+          "x": 135,
+          "y": 55
+        },
+        {
+          "id": "a30",
+          "name": "A30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -55
+        },
+        {
+          "id": "b30",
+          "name": "B30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -45
+        },
+        {
+          "id": "c30",
+          "name": "C30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -35
+        },
+        {
+          "id": "d30",
+          "name": "D30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -25
+        },
+        {
+          "id": "e30",
+          "name": "E30 (Strip 30 A–E)",
+          "x": 145,
+          "y": -15
+        },
+        {
+          "id": "f30",
+          "name": "F30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 15
+        },
+        {
+          "id": "g30",
+          "name": "G30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 25
+        },
+        {
+          "id": "h30",
+          "name": "H30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 35
+        },
+        {
+          "id": "i30",
+          "name": "I30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 45
+        },
+        {
+          "id": "j30",
+          "name": "J30 (Strip 30 F–J)",
+          "x": 145,
+          "y": 55
+        },
+        {
+          "id": "bp_p1",
+          "name": "Bottom (+) Rail #1",
+          "x": -140,
+          "y": 75
+        },
+        {
+          "id": "bp_n1",
+          "name": "Bottom (-) Rail #1",
+          "x": -140,
+          "y": 85
+        },
+        {
+          "id": "bp_p2",
+          "name": "Bottom (+) Rail #2",
+          "x": -130,
+          "y": 75
+        },
+        {
+          "id": "bp_n2",
+          "name": "Bottom (-) Rail #2",
+          "x": -130,
+          "y": 85
+        },
+        {
+          "id": "bp_p3",
+          "name": "Bottom (+) Rail #3",
+          "x": -120,
+          "y": 75
+        },
+        {
+          "id": "bp_n3",
+          "name": "Bottom (-) Rail #3",
+          "x": -120,
+          "y": 85
+        },
+        {
+          "id": "bp_p4",
+          "name": "Bottom (+) Rail #4",
+          "x": -110,
+          "y": 75
+        },
+        {
+          "id": "bp_n4",
+          "name": "Bottom (-) Rail #4",
+          "x": -110,
+          "y": 85
+        },
+        {
+          "id": "bp_p5",
+          "name": "Bottom (+) Rail #5",
+          "x": -100,
+          "y": 75
+        },
+        {
+          "id": "bp_n5",
+          "name": "Bottom (-) Rail #5",
+          "x": -100,
+          "y": 85
+        },
+        {
+          "id": "bp_p6",
+          "name": "Bottom (+) Rail #6",
+          "x": -80,
+          "y": 75
+        },
+        {
+          "id": "bp_n6",
+          "name": "Bottom (-) Rail #6",
+          "x": -80,
+          "y": 85
+        },
+        {
+          "id": "bp_p7",
+          "name": "Bottom (+) Rail #7",
+          "x": -70,
+          "y": 75
+        },
+        {
+          "id": "bp_n7",
+          "name": "Bottom (-) Rail #7",
+          "x": -70,
+          "y": 85
+        },
+        {
+          "id": "bp_p8",
+          "name": "Bottom (+) Rail #8",
+          "x": -60,
+          "y": 75
+        },
+        {
+          "id": "bp_n8",
+          "name": "Bottom (-) Rail #8",
+          "x": -60,
+          "y": 85
+        },
+        {
+          "id": "bp_p9",
+          "name": "Bottom (+) Rail #9",
+          "x": -50,
+          "y": 75
+        },
+        {
+          "id": "bp_n9",
+          "name": "Bottom (-) Rail #9",
+          "x": -50,
+          "y": 85
+        },
+        {
+          "id": "bp_p10",
+          "name": "Bottom (+) Rail #10",
+          "x": -40,
+          "y": 75
+        },
+        {
+          "id": "bp_n10",
+          "name": "Bottom (-) Rail #10",
+          "x": -40,
+          "y": 85
+        },
+        {
+          "id": "bp_p11",
+          "name": "Bottom (+) Rail #11",
+          "x": -20,
+          "y": 75
+        },
+        {
+          "id": "bp_n11",
+          "name": "Bottom (-) Rail #11",
+          "x": -20,
+          "y": 85
+        },
+        {
+          "id": "bp_p12",
+          "name": "Bottom (+) Rail #12",
+          "x": -10,
+          "y": 75
+        },
+        {
+          "id": "bp_n12",
+          "name": "Bottom (-) Rail #12",
+          "x": -10,
+          "y": 85
+        },
+        {
+          "id": "bp_p13",
+          "name": "Bottom (+) Rail #13",
+          "x": 0,
+          "y": 75
+        },
+        {
+          "id": "bp_n13",
+          "name": "Bottom (-) Rail #13",
+          "x": 0,
+          "y": 85
+        },
+        {
+          "id": "bp_p14",
+          "name": "Bottom (+) Rail #14",
+          "x": 10,
+          "y": 75
+        },
+        {
+          "id": "bp_n14",
+          "name": "Bottom (-) Rail #14",
+          "x": 10,
+          "y": 85
+        },
+        {
+          "id": "bp_p15",
+          "name": "Bottom (+) Rail #15",
+          "x": 20,
+          "y": 75
+        },
+        {
+          "id": "bp_n15",
+          "name": "Bottom (-) Rail #15",
+          "x": 20,
+          "y": 85
+        },
+        {
+          "id": "bp_p16",
+          "name": "Bottom (+) Rail #16",
+          "x": 40,
+          "y": 75
+        },
+        {
+          "id": "bp_n16",
+          "name": "Bottom (-) Rail #16",
+          "x": 40,
+          "y": 85
+        },
+        {
+          "id": "bp_p17",
+          "name": "Bottom (+) Rail #17",
+          "x": 50,
+          "y": 75
+        },
+        {
+          "id": "bp_n17",
+          "name": "Bottom (-) Rail #17",
+          "x": 50,
+          "y": 85
+        },
+        {
+          "id": "bp_p18",
+          "name": "Bottom (+) Rail #18",
+          "x": 60,
+          "y": 75
+        },
+        {
+          "id": "bp_n18",
+          "name": "Bottom (-) Rail #18",
+          "x": 60,
+          "y": 85
+        },
+        {
+          "id": "bp_p19",
+          "name": "Bottom (+) Rail #19",
+          "x": 70,
+          "y": 75
+        },
+        {
+          "id": "bp_n19",
+          "name": "Bottom (-) Rail #19",
+          "x": 70,
+          "y": 85
+        },
+        {
+          "id": "bp_p20",
+          "name": "Bottom (+) Rail #20",
+          "x": 80,
+          "y": 75
+        },
+        {
+          "id": "bp_n20",
+          "name": "Bottom (-) Rail #20",
+          "x": 80,
+          "y": 85
+        },
+        {
+          "id": "bp_p21",
+          "name": "Bottom (+) Rail #21",
+          "x": 100,
+          "y": 75
+        },
+        {
+          "id": "bp_n21",
+          "name": "Bottom (-) Rail #21",
+          "x": 100,
+          "y": 85
+        },
+        {
+          "id": "bp_p22",
+          "name": "Bottom (+) Rail #22",
+          "x": 110,
+          "y": 75
+        },
+        {
+          "id": "bp_n22",
+          "name": "Bottom (-) Rail #22",
+          "x": 110,
+          "y": 85
+        },
+        {
+          "id": "bp_p23",
+          "name": "Bottom (+) Rail #23",
+          "x": 120,
+          "y": 75
+        },
+        {
+          "id": "bp_n23",
+          "name": "Bottom (-) Rail #23",
+          "x": 120,
+          "y": 85
+        },
+        {
+          "id": "bp_p24",
+          "name": "Bottom (+) Rail #24",
+          "x": 130,
+          "y": 75
+        },
+        {
+          "id": "bp_n24",
+          "name": "Bottom (-) Rail #24",
+          "x": 130,
+          "y": 85
+        },
+        {
+          "id": "bp_p25",
+          "name": "Bottom (+) Rail #25",
+          "x": 140,
+          "y": 75
+        },
+        {
+          "id": "bp_n25",
+          "name": "Bottom (-) Rail #25",
+          "x": 140,
+          "y": 85
+        }
+      ],
+      "properties": [
+        {
+          "id": "size",
+          "label": "Size",
+          "type": "select",
+          "default": "half",
+          "options": [
+            {
+              "label": "Mini (170 pts)",
+              "value": "mini"
+            },
+            {
+              "label": "Half (400 pts)",
+              "value": "half"
+            },
+            {
+              "label": "Full (830 pts)",
+              "value": "full"
+            },
+            {
+              "label": "Large (1660 pts)",
+              "value": "large"
+            }
+          ]
+        },
+        {
+          "id": "powerOn",
+          "label": "Power ON",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "topRailVoltage",
+          "label": "Top Rail Voltage",
+          "type": "select",
+          "default": "5",
+          "options": [
+            {
+              "label": "5 V",
+              "value": "5"
+            },
+            {
+              "label": "3.3 V",
+              "value": "3.3"
+            },
+            {
+              "label": "OFF",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": "bottomRailVoltage",
+          "label": "Bottom Rail Voltage",
+          "type": "select",
+          "default": "5",
+          "options": [
+            {
+              "label": "5 V",
+              "value": "5"
+            },
+            {
+              "label": "3.3 V",
+              "value": "3.3"
+            },
+            {
+              "label": "OFF",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": "currentLimit",
+          "label": "Current limit",
+          "type": "number",
+          "default": 0.7,
+          "unit": "A",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1
+        },
+        {
+          "id": "color",
+          "label": "Board Color",
+          "type": "select",
+          "default": "white",
+          "options": [
+            {
+              "label": "Classic White",
+              "value": "white"
+            },
+            {
+              "label": "Clear / Translucent",
+              "value": "translucent"
+            },
+            {
+              "label": "Proto Blue",
+              "value": "blue"
+            },
+            {
+              "label": "Matte Black",
+              "value": "black"
+            }
           ]
         }
       ]

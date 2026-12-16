@@ -1,4 +1,5 @@
 import type { DeviceDefinition, PlacedPart, Wire } from '../types/circuit';
+import { getDevicePins } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from './models';
 
 export interface CompiledNetlist {
@@ -75,7 +76,7 @@ export function compileNetlist(
   for (const part of parts) {
     const def = deviceMap[part.deviceId];
     if (!def) continue;
-    for (const pin of def.pins) {
+    for (const pin of getDevicePins(def, part)) {
       uf.add(pinKey(part.id, pin.id));
     }
     const model = SIMULATION_MODELS[def.model];
@@ -122,7 +123,7 @@ export function compileNetlist(
   for (const part of parts) {
     const def = deviceMap[part.deviceId];
     if (!def) continue;
-    for (const pin of def.pins) {
+    for (const pin of getDevicePins(def, part)) {
       const k = pinKey(part.id, pin.id);
       const root = uf.find(k);
       let net = rootToNet.get(root);
@@ -144,8 +145,10 @@ export function compileNetlist(
 
   for (const part of parts) {
     const def = deviceMap[part.deviceId];
-    if (!def || def.pins.length > 20) continue;
-    const pinNets = def.pins.map((p) => `${p.name}=${pinNetMap[pinKey(part.id, p.id)]}`);
+    if (!def) continue;
+    const partPins = getDevicePins(def, part);
+    if (partPins.length > 20) continue;
+    const pinNets = partPins.map((p) => `${p.name}=${pinNetMap[pinKey(part.id, p.id)]}`);
     const propStr = Object.entries(part.properties)
       .map(([k, v]) => `${k}=${v}`)
       .join(' ');

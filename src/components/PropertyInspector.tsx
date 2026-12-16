@@ -394,6 +394,13 @@ export const PropertyInspector: React.FC = React.memo(() => {
           ) {
             return null;
           }
+          if (
+            def.model === "breadboardSupply" &&
+            schema.id === "bottomRailVoltage" &&
+            String(part.properties.size ?? "half") === "mini"
+          ) {
+            return null;
+          }
           const val = part.properties[schema.id] ?? schema.default;
 
           if (schema.type === "boolean") {
