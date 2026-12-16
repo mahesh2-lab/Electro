@@ -592,7 +592,7 @@ export const SchematicView: React.FC = () => {
               fontFamily="Inter, sans-serif"
               fill={FRAME_RED}
             >
-              Made with CircuitBench
+              Made with Cirkit
             </text>
 
             {/* Bottom-right Engineering Title Block */}

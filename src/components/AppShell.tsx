@@ -146,12 +146,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
             <Link
               href="/dashboard"
               className="cb-editor-brand"
-              aria-label="CircuitBench home"
+              aria-label="Cirkit home"
             >
               <span className="cb-editor-brand-mark">
                 <CircuitBoard size={14} strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <span>CircuitBench</span>
+              <span>Cirkit</span>
             </Link>
             <span className="cb-editor-header-divider" aria-hidden="true" />
             <TopBar />
@@ -191,14 +191,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
             <Link
               href="/dashboard"
               className="cb-app-brand"
-              aria-label="CircuitBench home"
-              title={collapsed ? "CircuitBench" : undefined}
+              aria-label="Cirkit home"
+              title={collapsed ? "Cirkit" : undefined}
               onClick={() => setMobileOpen(false)}
             >
               <span className="cb-app-brand-mark">
                 <CircuitBoard size={17} strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <span className="cb-app-brand-label">CircuitBench</span>
+              <span className="cb-app-brand-label">Cirkit</span>
             </Link>
             <button
               type="button"

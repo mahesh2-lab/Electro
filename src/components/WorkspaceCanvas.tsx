@@ -121,7 +121,7 @@ interface HoveredPinState {
 }
 
 const PinSnapIndicator: React.FC<{ pos: Point }> = ({ pos }) => (
-  <g data-wire-snap-indicator="true">
+  <g className="cb-pin-snap-indicator" data-wire-snap-indicator="true">
     <circle
       cx={pos.x}
       cy={pos.y}
@@ -1539,7 +1539,7 @@ export const WorkspaceCanvas: React.FC = () => {
 
       {!hasParts && !projectLoading && (
         <div className="cb-empty-hint">
-          <h3>CircuitBench Workspace</h3>
+          <h3>Cirkit Workspace</h3>
           <p>
             Drag components from the right sidebar onto the grid, then click
             pins to draw wires.

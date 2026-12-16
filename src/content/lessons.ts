@@ -25,7 +25,7 @@ export const circuitLessons: CircuitLesson[] = [
         ],
       },
       {
-        heading: "Try it in CircuitBench",
+        heading: "Try it in Cirkit",
         paragraphs: [
           "Start with a low-voltage supply, a resistor, and an LED. Connect the supply positive terminal through the resistor and LED to the supply negative terminal, then run the simulation.",
         ],

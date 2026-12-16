@@ -247,6 +247,7 @@
   border-color: rgba(22, 101, 52, 0.28);
   background: #f2f8f5;
   color: var(--cb-green, #166534);
+  animation: cbCalmEnter var(--dur-fast, 90ms) var(--ease-out, ease-out);
 }
 
 .cb-status-pill--error {
@@ -360,6 +361,9 @@
     stroke-dashoffset: 0;
   }
   .cb-skeleton {
+    animation: none;
+  }
+  .cb-status-pill--sim {
     animation: none;
   }
 }

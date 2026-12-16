@@ -74,7 +74,7 @@ export function CommunityClient() {
             ownerName:
               typeof raw.ownerName === "string" && raw.ownerName.trim()
                 ? raw.ownerName.trim()
-                : "CircuitBench user",
+                : "Cirkit user",
             updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "",
             publishedAt:
               typeof raw.publishedAt === "string" ? raw.publishedAt : null,

@@ -172,12 +172,12 @@ export const TopBar: React.FC = () => {
           title={
             user
               ? `Signed in as ${user.email} — Account`
-              : "Sign in to CircuitBench"
+              : "Sign in to Cirkit"
           }
           aria-label={
             user
               ? `Signed in as ${user.name || user.email}, open dashboard`
-              : "Open CircuitBench dashboard"
+              : "Open Cirkit dashboard"
           }
         >
           {user ? (

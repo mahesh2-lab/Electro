@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Copy, Globe2 } from "lucide-react";
@@ -32,6 +32,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
   const [loading, setLoading] = useState(true);
   const [forking, setForking] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +83,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
           ownerName:
             typeof raw.ownerName === "string" && raw.ownerName.trim()
               ? raw.ownerName.trim()
-              : "CircuitBench user",
+              : "Cirkit user",
           parts: raw.parts as SavedProject["parts"],
           wires: raw.wires as SavedProject["wires"],
           notes: Array.isArray(raw.notes) ? raw.notes as SavedProject["notes"] : [],
@@ -146,11 +147,25 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const copyLink = async () => {
     setShareError(null);
     try {
       await navigator.clipboard.writeText(window.location.href);
       setLinkCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setLinkCopied(false);
+      }, 2000);
     } catch {
       setShareError("Could not copy the link. Copy it from your browser address bar.");
     }
@@ -195,7 +210,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
                 </LoadingButton>
                 <button
                   type="button"
-                  className="cb-dash-button subtle"
+                  className={`cb-dash-button subtle${linkCopied ? " confirmed" : ""}`}
                   onClick={() => void copyLink()}
                 >
                   {linkCopied ? (

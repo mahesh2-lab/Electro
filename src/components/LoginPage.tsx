@@ -39,7 +39,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
       return;
     }
     if (!isValidEmail(trimmed)) {
-      setErrorMsg("Enter a valid email address (e.g. alex@circuitbench.io).");
+      setErrorMsg("Enter a valid email address (e.g. alex@cirkit.io).");
       return;
     }
     setErrorMsg(null);
@@ -90,7 +90,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
       return;
     }
     if (!isValidEmail(trimmedEmail)) {
-      setErrorMsg("Enter a valid email address (e.g. alex@circuitbench.io).");
+      setErrorMsg("Enter a valid email address (e.g. alex@cirkit.io).");
       return;
     }
     if (password.length < 8) {
@@ -201,7 +201,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
               />
             </svg>
           </span>
-          <span className="cb-login-brand-name">CircuitBench</span>
+          <span className="cb-login-brand-name">Cirkit</span>
         </Link>
       </header>
 
@@ -241,7 +241,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
             {step === "email" && (
               <form onSubmit={handleEmailContinue} noValidate>
                 <h2 id="cb-login-card-title" className="cb-login-card-title">
-                  Sign into CircuitBench
+                  Sign into Cirkit
                 </h2>
 
                 <div className="cb-login-field">
@@ -258,7 +258,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                       setEmail(e.target.value);
                       if (errorMsg) setErrorMsg(null);
                     }}
-                    placeholder="alex@circuitbench.io"
+                    placeholder="alex@cirkit.io"
                     className={`cb-login-input ${errorMsg ? "has-error" : ""}`}
                     aria-invalid={Boolean(errorMsg)}
                     aria-describedby={
@@ -311,7 +311,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   Enter your password
                 </h2>
                 <p className="cb-login-verify-sub">
-                  Signing into CircuitBench as <strong>{email.trim()}</strong>.
+                  Signing into Cirkit as <strong>{email.trim()}</strong>.
                 </p>
 
                 <div className="cb-login-field">
@@ -357,7 +357,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   loadingLabel="Signing in…"
                   loaderVariant="inverse"
                 >
-                  Sign into CircuitBench
+                  Sign into Cirkit
                 </LoadingButton>
 
                 <div className="cb-login-card-footer">
@@ -412,7 +412,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                       setEmail(e.target.value);
                       if (errorMsg) setErrorMsg(null);
                     }}
-                    placeholder="alex@circuitbench.io"
+                    placeholder="alex@cirkit.io"
                     className="cb-login-input"
                   />
                 </div>
