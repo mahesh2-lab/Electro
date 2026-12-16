@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
   ClipboardPaste,
+  Code2,
   Copy,
   CopyPlus,
   Eye,
@@ -14,6 +15,7 @@ import {
   Play,
   Power,
   Redo2,
+  RotateCcw,
   RotateCw,
   SlidersHorizontal,
   Square,
@@ -24,6 +26,9 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { microcontrollerRegistry } from '../simulation/microcontrollers/core/MicrocontrollerRegistry';
+import '../simulation/microcontrollers/arduino/boards/ArduinoUno';
+import { useArduinoStore } from '../store/useArduinoStore';
 import { useCircuitStore, WIRE_COLORS } from '../store/useCircuitStore';
 import { PlacedPart, WireStyle } from '../types/circuit';
 import {
@@ -268,6 +273,28 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             })
           }
         />
+      );
+    }
+    if (microcontrollerRegistry.isMicrocontrollerDevice(id)) {
+      return (
+        <>
+          <MenuItem
+            icon={<Code2 size={14} />}
+            label="Open Code & Serial"
+            onClick={() =>
+              runAndClose(() => useArduinoStore.getState().openPanel(singlePart.id))
+            }
+          />
+          {isSimulating && (
+            <MenuItem
+              icon={<RotateCcw size={14} />}
+              label="Reset MCU"
+              onClick={() =>
+                runAndClose(() => void useArduinoStore.getState().resetMcuSimulation(singlePart.id))
+              }
+            />
+          )}
+        </>
       );
     }
     return null;

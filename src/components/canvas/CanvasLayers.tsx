@@ -3,6 +3,7 @@
 import React, { useCallback, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { OverloadSpark, renderDeviceArt } from "../../art/artRegistry";
+import { useArduinoStore } from "../../store/useArduinoStore";
 import { useCircuitStore } from "../../store/useCircuitStore";
 import {
   DevicePin,
@@ -159,6 +160,9 @@ const CanvasPartItem: React.FC<CanvasPartItemProps> = React.memo(
           } else if (action === "toggleProp" && typeof payload === "string") {
             const curr = Boolean(part.properties[payload] ?? false);
             updatePartProperty(part.id, payload, !curr);
+          } else if (action === "resetMcu") {
+            if (!isSimulating) return;
+            void useArduinoStore.getState().resetMcuSimulation(part.id);
           } else if (
             action === "setProp" &&
             payload &&

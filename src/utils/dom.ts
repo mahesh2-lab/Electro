@@ -5,7 +5,8 @@ export function isEditableTarget(target: EventTarget | null): boolean {
       (el.tagName === 'INPUT' ||
         el.tagName === 'TEXTAREA' ||
         el.tagName === 'SELECT' ||
-        el.isContentEditable)
+        el.isContentEditable ||
+        el.closest?.('.monaco-editor'))
   );
 }
 

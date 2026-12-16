@@ -13,9 +13,16 @@ import {
 } from "./ui/CircuitLoader";
 import { useCircuitStore } from "../store/useCircuitStore";
 import {
+  registerActiveSimulationScheduler,
+  useArduinoStore,
+} from "../store/useArduinoStore";
+import {
   cancelPendingSimulation,
   runSimulationAdaptive,
 } from "../simulation/simulationRunner";
+import { SimulationScheduler } from "../simulation/core/SimulationScheduler";
+import "../simulation/microcontrollers/arduino/boards/ArduinoUno";
+import { microcontrollerRegistry } from "../simulation/microcontrollers/core/MicrocontrollerRegistry";
 import { ViewMode } from "../types/circuit";
 import { isEditableTarget } from "../utils/dom";
 import { resolveWorkspaceRoute } from "../config/navigation";
@@ -88,18 +95,103 @@ const ActiveWorkspaceShell: React.FC<{
     void loadDevices();
   }, [loadDevices]);
 
-  // Adaptive simulation runner (sync by default, promotes to Web Worker on stutter)
+  // Adaptive simulation runner + deterministic MCU scheduler when microcontrollers are placed
   useEffect(() => {
+    let scheduler: SimulationScheduler | null = null;
+    let startRunToken = 0;
+
+    const disposeScheduler = () => {
+      if (scheduler) {
+        scheduler.dispose();
+        scheduler = null;
+      }
+      registerActiveSimulationScheduler(null);
+      useArduinoStore.getState().resetRuntimeState();
+    };
+
     const syncSimulation = () => {
       const state = useCircuitStore.getState();
       if (!state.isSimulating) {
+        startRunToken++;
         cancelPendingSimulation();
+        disposeScheduler();
         state.setSimulationPending(false);
         if (state.simulationResult !== null) {
           state.setSimulationResult(null);
         }
         return;
       }
+
+      const hasMcu = state.parts.some((p) =>
+        microcontrollerRegistry.isMicrocontrollerDevice(p.deviceId)
+      );
+
+      if (hasMcu) {
+        cancelPendingSimulation();
+        if (scheduler) {
+          scheduler.notifyCircuitChanged();
+          return;
+        }
+
+        const runToken = ++startRunToken;
+        state.setSimulationPending(true);
+        void useArduinoStore
+          .getState()
+          .ensureCompiledForParts(state.parts)
+          .then(async (compiledOk) => {
+            const latest = useCircuitStore.getState();
+            if (runToken !== startRunToken || !latest.isSimulating) {
+              latest.setSimulationPending(false);
+              return;
+            }
+            if (!compiledOk) {
+              latest.setSimulationPending(false);
+              useCircuitStore.setState({ isSimulating: false });
+              return;
+            }
+
+            const created = new SimulationScheduler({
+              getScene: () => {
+                const s = useCircuitStore.getState();
+                return {
+                  projectName: s.projectName,
+                  parts: s.parts,
+                  wires: s.wires,
+                  deviceMap: s.deviceMap,
+                };
+              },
+              getFirmwareHex: (part) =>
+                useArduinoStore.getState().getCachedFirmwareForPart(part),
+              onSimulationResult: (result) => {
+                const cur = useCircuitStore.getState();
+                cur.setSimulationPending(false);
+                if (cur.isSimulating) {
+                  cur.setSimulationResult(result);
+                }
+              },
+              onMcuTelemetry: (updates) => {
+                useArduinoStore.getState().applyTelemetryUpdates(updates);
+              },
+              onSerialOutput: (partId, chunk) => {
+                useArduinoStore.getState().appendSerialOutput(partId, chunk);
+              },
+              onLog: (entry) => {
+                useArduinoStore.getState().appendRuntimeLog(entry);
+              },
+              onPausedChange: (paused) => {
+                useArduinoStore.getState().setIsSimPaused(paused);
+              },
+            });
+
+            scheduler = created;
+            registerActiveSimulationScheduler(created);
+            await created.start();
+            useCircuitStore.getState().setSimulationPending(false);
+          });
+        return;
+      }
+
+      disposeScheduler();
       const isAsync = runSimulationAdaptive(
         {
           projectName: state.projectName,
@@ -137,8 +229,10 @@ const ActiveWorkspaceShell: React.FC<{
     });
 
     return () => {
+      startRunToken++;
       unsubscribe();
       cancelPendingSimulation();
+      disposeScheduler();
     };
   }, []);
 
@@ -318,6 +412,12 @@ const ActiveWorkspaceShell: React.FC<{
       if (mod && (key === "b" || e.code === "KeyB")) {
         e.preventDefault();
         state.toggleSidebar();
+        return;
+      }
+
+      if (mod && (key === "j" || e.code === "KeyJ")) {
+        e.preventDefault();
+        useArduinoStore.getState().togglePanel();
         return;
       }
 

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
-import { Copy, RotateCw, Trash2, X } from "lucide-react";
+import { Code2, Copy, RotateCw, Trash2, X } from "lucide-react";
+import { microcontrollerRegistry } from "../simulation/microcontrollers/core/MicrocontrollerRegistry";
+import "../simulation/microcontrollers/arduino/boards/ArduinoUno";
 import { buildPartLabels } from "../simulation/netlist";
+import { useArduinoStore } from "../store/useArduinoStore";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { DeviceProperty, PlacedPart } from "../types/circuit";
 import {
@@ -460,6 +463,18 @@ export const PropertyInspector: React.FC = React.memo(() => {
 
           return null;
         })}
+
+        {microcontrollerRegistry.isMicrocontrollerDevice(def.id) && (
+          <button
+            type="button"
+            className="cb-file-btn"
+            style={{ width: "100%", justifyContent: "center", marginTop: 4 }}
+            onClick={() => useArduinoStore.getState().openPanel(part.id)}
+          >
+            <Code2 size={14} />
+            <span>Open Code & Serial</span>
+          </button>
+        )}
       </div>
     </div>
   );
