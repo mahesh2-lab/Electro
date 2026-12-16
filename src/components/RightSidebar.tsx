@@ -4,13 +4,17 @@ import React, { useMemo } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   LayoutGrid,
   List,
+  PanelLeft,
+  PanelRight,
   Search,
   X,
 } from "lucide-react";
 import { renderDeviceArt } from "../art/artRegistry";
 import { useCircuitStore } from "../store/useCircuitStore";
+import { useWorkbenchLayoutStore } from "../store/useWorkbenchLayoutStore";
 import { DeviceDefinition } from "../types/circuit";
 import { PanelSkeleton } from "./ui/CircuitLoader";
 
@@ -50,6 +54,58 @@ export const RightSidebar: React.FC = React.memo(() => {
   const setViewMode = useCircuitStore((s) => s.setSidebarViewMode);
   const addPart = useCircuitStore((s) => s.addPart);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
+  const componentsDock = useWorkbenchLayoutStore((s) => s.componentsDock);
+  const componentsWidth = useWorkbenchLayoutStore((s) => s.componentsWidth);
+  const setComponentsDock = useWorkbenchLayoutStore((s) => s.setComponentsDock);
+  const setComponentsWidth = useWorkbenchLayoutStore((s) => s.setComponentsWidth);
+  const startPanelDrag = useWorkbenchLayoutStore((s) => s.startPanelDrag);
+
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = componentsWidth;
+    const cleanup = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", cleanup);
+    };
+    const onMove = (mv: MouseEvent) => {
+      const delta =
+        componentsDock === "right" ? startX - mv.clientX : mv.clientX - startX;
+      const nextW = startW + delta;
+      if (nextW < 120) {
+        setComponentsWidth(startW);
+        if (useCircuitStore.getState().sidebarOpen) {
+          toggleSidebar();
+        }
+        cleanup();
+        return;
+      }
+      setComponentsWidth(nextW);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", cleanup);
+  };
+
+  const handleHeaderDragMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, select, input")) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const onMove = (mv: MouseEvent) => {
+      if (Math.hypot(mv.clientX - startX, mv.clientY - startY) >= 6) {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+        startPanelDrag("components");
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   const categories = useMemo(
     () => Array.from(new Set(devices.map((d) => d.category))),
@@ -100,24 +156,74 @@ export const RightSidebar: React.FC = React.memo(() => {
 
   return (
     <aside
-      className={`cb-sidebar ${sidebarOpen ? "" : "collapsed"}`}
+      className={`cb-sidebar dock-${componentsDock} ${sidebarOpen ? "" : "collapsed"}`}
+      style={sidebarOpen ? { width: componentsWidth } : undefined}
       aria-label="Component Library"
     >
+      {sidebarOpen && (
+        <div
+          className={`cb-sidebar-resizer dock-${componentsDock}`}
+          onMouseDown={startResize}
+          title="Drag to resize Components sidebar"
+        />
+      )}
+
       <button
         type="button"
-        className="cb-sidebar-toggle"
+        className={`cb-sidebar-toggle dock-${componentsDock}`}
         onClick={toggleSidebar}
         title={
           sidebarOpen ? "Collapse Components Panel" : "Expand Components Panel"
         }
         aria-label="Toggle component sidebar"
       >
-        {sidebarOpen ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+        {componentsDock === "right" ? (
+          sidebarOpen ? <ChevronRight size={15} /> : <ChevronLeft size={15} />
+        ) : sidebarOpen ? (
+          <ChevronLeft size={15} />
+        ) : (
+          <ChevronRight size={15} />
+        )}
       </button>
 
       {sidebarOpen && (
         <div className="cb-sidebar-inner">
-          <div className="cb-sidebar-header">
+          <div
+            className="cb-sidebar-header"
+            onMouseDown={handleHeaderDragMouseDown}
+            title="Drag header to dock Components sidebar Left or Right"
+          >
+            <div className="cb-sidebar-dock-bar">
+              <span className="cb-sidebar-drag-title">
+                <GripVertical size={13} className="cb-grip-icon" />
+                <span>Components</span>
+              </span>
+              <button
+                type="button"
+                className="cb-tool-btn"
+                onClick={() =>
+                  setComponentsDock(
+                    componentsDock === "right" ? "left" : "right"
+                  )
+                }
+                title={
+                  componentsDock === "right"
+                    ? "Dock Sidebar to Left"
+                    : "Dock Sidebar to Right"
+                }
+                aria-label={
+                  componentsDock === "right"
+                    ? "Dock Sidebar to Left"
+                    : "Dock Sidebar to Right"
+                }
+              >
+                {componentsDock === "right" ? (
+                  <PanelLeft size={13} />
+                ) : (
+                  <PanelRight size={13} />
+                )}
+              </button>
+            </div>
             <div className="cb-sidebar-row">
               <select
                 className="cb-sidebar-select"

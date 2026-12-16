@@ -330,15 +330,20 @@ textarea {
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 0.12s,
-    color 0.12s,
-    border-color 0.12s,
-    box-shadow 0.12s;
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   white-space: nowrap;
 }
 
 .cb-view-tab:hover {
   color: var(--text-primary);
+}
+
+.cb-view-tab:active {
+  transform: scale(0.975);
 }
 
 .cb-view-tab.active {
@@ -501,6 +506,10 @@ textarea {
   color: var(--sim-green);
 }
 
+.cb-tool-btn.confirmed svg {
+  animation: cbConfirmPop var(--dur-base) var(--ease-out);
+}
+
 .cb-tool-btn-danger:hover:not(:disabled) {
   color: var(--danger);
 }
@@ -541,15 +550,20 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 0.1s,
-    color 0.1s,
-    border-color 0.1s,
-    box-shadow 0.1s;
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   white-space: nowrap;
 }
 
-.cb-seg-btn:hover {
+.cb-seg-btn:hover:not(:disabled) {
   color: var(--text-primary);
+}
+
+.cb-seg-btn:active:not(:disabled) {
+  transform: scale(0.975);
 }
 
 .cb-seg-btn.active {
@@ -595,10 +609,14 @@ textarea {
     color 0.1s;
 }
 
-.cb-color-trigger:hover {
+.cb-color-trigger:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
   color: var(--text-primary);
+}
+
+.cb-color-trigger:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .cb-color-swatch {
@@ -621,6 +639,7 @@ textarea {
   grid-template-columns: repeat(5, 22px);
   gap: 6px;
   z-index: 50;
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
 }
 
 .cb-color-dot {
@@ -731,11 +750,19 @@ textarea {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .cb-zoom-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.cb-zoom-btn:active {
+  transform: scale(0.96);
 }
 
 .cb-zoom-readout {
@@ -756,6 +783,7 @@ textarea {
   pointer-events: none;
   color: var(--text-muted);
   max-width: 340px;
+  animation: cbCalmEnter var(--dur-base) var(--ease-out);
 }
 
 .cb-empty-hint h3 {
@@ -771,7 +799,7 @@ textarea {
   line-height: 1.5;
 }
 
-/* Right Sidebar */
+/* Components Sidebar (dockable Left or Right, resizable) */
 .cb-sidebar {
   width: 270px;
   background: var(--bg-sidebar);
@@ -780,14 +808,40 @@ textarea {
   flex-direction: column;
   flex-shrink: 0;
   position: relative;
-  transition: width 0.16s ease;
   z-index: 20;
 }
 
-.cb-sidebar.collapsed {
-  width: 0;
+.cb-sidebar.dock-left {
   border-left: none;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.cb-sidebar.collapsed {
+  width: 0 !important;
+  border-left: none;
+  border-right: none;
   overflow: visible;
+}
+
+.cb-sidebar-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 24;
+}
+
+.cb-sidebar-resizer.dock-right {
+  left: -3px;
+}
+
+.cb-sidebar-resizer.dock-left {
+  right: -3px;
+}
+
+.cb-sidebar-resizer:hover {
+  background: rgba(30, 90, 138, 0.22);
 }
 
 .cb-sidebar-toggle {
@@ -807,7 +861,20 @@ textarea {
   text-decoration: none;
   cursor: pointer;
   box-shadow: -2px 1px 4px rgba(15, 23, 42, 0.05);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   z-index: 22;
+}
+
+.cb-sidebar-toggle.dock-left {
+  left: auto;
+  right: -26px;
+  border-right: 1px solid var(--border-subtle);
+  border-left: none;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: 2px 1px 4px rgba(15, 23, 42, 0.05);
 }
 
 .cb-sidebar-toggle:hover {
@@ -815,12 +882,40 @@ textarea {
   background: var(--bg-hover);
 }
 
+.cb-sidebar-toggle:active {
+  transform: scale(0.95);
+}
+
 .cb-sidebar-inner {
-  width: 270px;
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.cb-sidebar-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  cursor: grab;
+  user-select: none;
+}
+
+.cb-sidebar-dock-bar:active {
+  cursor: grabbing;
+}
+
+.cb-sidebar-drag-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .cb-sidebar-header {
@@ -973,6 +1068,7 @@ textarea {
 
 .cb-comp-card:active {
   cursor: grabbing;
+  transform: scale(0.975);
 }
 
 .cb-comp-thumb {
@@ -1012,12 +1108,20 @@ textarea {
   align-items: center;
   gap: 10px;
   cursor: grab;
-  transition: border-color 0.12s;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   user-select: none;
 }
 
 .cb-comp-list-item:hover {
   border-color: var(--accent);
+}
+
+.cb-comp-list-item:active {
+  cursor: grabbing;
+  transform: scale(0.985);
 }
 
 .cb-comp-list-thumb {
@@ -1097,6 +1201,7 @@ textarea {
   justify-content: center;
   z-index: 100;
   padding: 16px;
+  animation: cbBackdropFade var(--dur-base) var(--ease-out);
 }
 
 .cb-modal {
@@ -1110,6 +1215,7 @@ textarea {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: cbModalEnter var(--dur-base) var(--ease-out);
 }
 
 .cb-modal-header {
@@ -1652,6 +1758,55 @@ textarea {
   }
 }
 
+@keyframes cbBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cbModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cbConfirmPop {
+  0% {
+    transform: scale(0.84);
+  }
+  65% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cbPinSnap {
+  from {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cb-pin-snap-indicator {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cbPinSnap 110ms var(--ease-out);
+}
+
 @keyframes cbPartSeat {
   from {
     opacity: 0.72;
@@ -1760,8 +1915,29 @@ textarea {
   .cb-warning-target-ring,
   .cb-dial-pill,
   .cb-inspector,
-  .cb-context-menu {
+  .cb-context-menu,
+  .cb-modal-backdrop,
+  .cb-modal,
+  .cb-color-popover,
+  .cb-empty-hint,
+  .cb-pin-snap-indicator,
+  .cb-tool-btn.confirmed svg,
+  .cb-dash-menu-popover,
+  .cb-app-action-notice,
+  .cb-app-inline-error,
+  .cb-login-error,
+  .cb-status-pill--sim {
     animation: none;
+  }
+  .cb-view-tab:active,
+  .cb-seg-btn:active:not(:disabled),
+  .cb-zoom-btn:active,
+  .cb-color-trigger:active:not(:disabled),
+  .cb-sidebar-toggle:active,
+  .cb-comp-card:active,
+  .cb-comp-list-item:active,
+  .cb-app-nav-link:active {
+    transform: none;
   }
   .cb-spin-cw,
   .cb-spin-ccw {
@@ -2577,6 +2753,7 @@ textarea {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--danger);
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
 }
 
 .cb-login-primary-btn {
@@ -3570,6 +3747,12 @@ textarea {
 .cb-dash-button.subtle:hover:not(:disabled) {
   border-color: var(--border-strong);
   background: var(--bg-hover);
+}
+
+.cb-dash-button.subtle.confirmed {
+  color: var(--sim-green);
+  border-color: rgba(22, 101, 52, 0.32);
+  background: #f2f8f5;
 }
 
 .cb-dash-button:active:not(:disabled) {
@@ -4991,10 +5174,12 @@ textarea {
   border-color: var(--border-subtle);
   background: var(--bg-surface);
   box-shadow: var(--shadow-lg);
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
 }
 
 .cb-dash-menu-popover button {
   color: var(--text-primary);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .cb-dash-menu-popover button:hover:not(:disabled) {
@@ -5745,12 +5930,19 @@ textarea {
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 120ms ease, background-color 120ms ease;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .cb-app-nav-link:hover {
   color: var(--text-primary);
   background: var(--bg-hover);
+}
+
+.cb-app-nav-link:active {
+  transform: scale(0.985);
 }
 
 .cb-app-nav-link.active {
@@ -6163,6 +6355,7 @@ textarea {
   color: #8d3029;
   background: color-mix(in srgb, #a33b32 5%, var(--bg-surface));
   font-size: 12px;
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
 }
 
 .cb-app-inline-error span {
@@ -6194,6 +6387,7 @@ textarea {
   margin: -10px 0 16px;
   color: var(--text-secondary);
   font-size: 12px;
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
 }
 
 .cb-profile-card {
@@ -8674,4 +8868,925 @@ textarea {
   .cb-home-recent-grid .cb-dash-project-actions {
     transition: none;
   }
+}
+
+/* VS Code-style Restructurable Workbench & Arduino Panel */
+.cb-workbench-root {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.cb-editor-stage {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.cb-editor-stage.is-col {
+  flex-direction: column;
+}
+
+.cb-editor-stage.is-row {
+  flex-direction: row;
+}
+
+.cb-canvas-slot {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.cb-dock-preview {
+  position: absolute;
+  z-index: 80;
+  pointer-events: none;
+  background: rgba(30, 90, 138, 0.16);
+  border: 2px dashed var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 80ms ease-out;
+}
+
+.cb-dock-preview.pos-bottom {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 36%;
+}
+
+.cb-dock-preview.pos-top {
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  height: 36%;
+}
+
+.cb-dock-preview.pos-left {
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 38%;
+}
+
+.cb-dock-preview.pos-right {
+  right: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 38%;
+}
+
+.cb-dock-preview.sidebar.pos-left {
+  width: 270px;
+}
+
+.cb-dock-preview.sidebar.pos-right {
+  width: 270px;
+}
+
+.cb-dock-preview-label {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+}
+
+.cb-file-btn.active,
+.cb-tool-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cb-arduino-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+  min-width: 280px;
+  min-height: 180px;
+  z-index: 25;
+}
+
+.cb-arduino-panel.dock-bottom {
+  border-top: 1px solid var(--border-strong);
+}
+
+.cb-arduino-panel.dock-top {
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.cb-arduino-panel.dock-left {
+  border-right: 1px solid var(--border-strong);
+  height: 100%;
+}
+
+.cb-arduino-panel.dock-right {
+  border-left: 1px solid var(--border-strong);
+  height: 100%;
+}
+
+.cb-arduino-panel.maximized {
+  border: none;
+  flex: 1;
+}
+
+.cb-arduino-resizer {
+  position: absolute;
+  z-index: 30;
+}
+
+.cb-arduino-resizer.dock-bottom {
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.cb-arduino-resizer.dock-top {
+  bottom: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.cb-arduino-resizer.dock-left {
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.cb-arduino-resizer.dock-right {
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.cb-arduino-resizer:hover {
+  background: rgba(30, 90, 138, 0.22);
+}
+
+.cb-arduino-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 10px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: grab;
+  user-select: none;
+}
+
+.cb-arduino-header:active {
+  cursor: grabbing;
+}
+
+.cb-arduino-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cb-arduino-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cb-arduino-board-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.cb-arduino-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cb-grip-icon {
+  color: var(--text-muted);
+  opacity: 0.45;
+  transition: opacity 120ms ease;
+}
+
+.cb-drag-handle:hover .cb-grip-icon,
+.cb-sidebar-header:hover .cb-grip-icon {
+  opacity: 1;
+}
+
+.cb-layout-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  margin-left: 2px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.cb-layout-popover {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  width: 210px;
+  padding: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  z-index: 60;
+}
+
+.cb-layout-seg-full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 4px 0 2px;
+}
+
+.cb-view-menu-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cb-view-popover {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  width: 268px;
+  padding: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 65;
+  animation: cbCalmEnter var(--dur-fast) var(--ease-out);
+  user-select: none;
+}
+
+.cb-view-section-label {
+  padding: 4px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cb-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.cb-view-row.compact {
+  padding: 5px 10px 5px 18px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.cb-view-row:hover,
+.cb-view-row:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.cb-view-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.cb-view-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cb-view-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.cb-view-row:hover .cb-view-icon,
+.cb-view-row[aria-checked="true"] .cb-view-icon {
+  color: var(--text-primary);
+}
+
+.cb-view-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cb-view-switch {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background-color 140ms ease;
+  flex-shrink: 0;
+}
+
+.cb-view-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+  transition: transform 140ms ease;
+}
+
+.cb-view-switch.on {
+  background: var(--accent);
+}
+
+.cb-view-switch.on::after {
+  transform: translateX(11px);
+}
+
+.cb-view-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 2px;
+}
+
+.cb-view-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 10px 5px 33px;
+}
+
+.cb-view-sublabel {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.cb-view-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.cb-view-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.cb-view-seg-btn.icon-only {
+  padding: 0 7px;
+}
+
+.cb-view-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.cb-view-seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent);
+  border-color: #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  font-weight: 600;
+}
+
+.cb-arduino-select {
+  height: 26px;
+  max-width: 126px;
+  padding: 0 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+
+.cb-arduino-select.compact {
+  height: 24px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.cb-arduino-clock-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--sim-green);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.cb-arduino-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 20px;
+  text-align: center;
+}
+
+.cb-arduino-body {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cb-arduino-body.is-horizontal {
+  flex-direction: row;
+}
+
+.cb-arduino-body.is-vertical {
+  flex-direction: column;
+}
+
+.cb-arduino-split-sash {
+  flex-shrink: 0;
+  background: var(--border-subtle);
+  transition: background-color 100ms ease;
+  z-index: 5;
+}
+
+.cb-arduino-split-sash.is-horizontal {
+  width: 5px;
+  cursor: col-resize;
+}
+
+.cb-arduino-split-sash.is-vertical {
+  height: 5px;
+  cursor: row-resize;
+}
+
+.cb-arduino-split-sash:hover {
+  background: var(--accent);
+}
+
+.cb-arduino-editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
+.cb-arduino-file-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.cb-arduino-file-tab {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.cb-arduino-file-tab.active {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.cb-arduino-file-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.cb-arduino-file-tab.active .cb-arduino-file-tab-btn {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cb-arduino-file-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 2px 4px;
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.cb-arduino-file-close:hover {
+  color: var(--danger);
+}
+
+.cb-arduino-add-file-btn {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cb-arduino-add-file-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cb-arduino-add-file-input {
+  width: 110px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.cb-arduino-add-file-err {
+  font-size: 10.5px;
+  color: var(--danger);
+}
+
+.cb-arduino-compile-badge-wrap {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cb-arduino-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.cb-arduino-badge.ok {
+  color: var(--sim-green);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.cb-arduino-badge.err {
+  color: var(--danger);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.cb-arduino-badge.warn {
+  color: var(--warning);
+  background: #fefce8;
+  border: 1px solid #fde68a;
+}
+
+.cb-arduino-monaco-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
+.cb-arduino-editor-loading {
+  padding: 20px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.cb-arduino-side-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex-grow: 1;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+}
+
+.cb-arduino-side-tabs {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  background: #f8fafc;
+}
+
+.cb-arduino-side-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.cb-arduino-side-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--bg-surface);
+  font-weight: 600;
+}
+
+.cb-arduino-side-hide-btn {
+  margin-left: auto;
+  margin-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.cb-arduino-side-hide-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.cb-serial-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cb-serial-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cb-serial-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cb-serial-status.connected {
+  color: var(--sim-green);
+}
+
+.cb-serial-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.cb-serial-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cb-serial-output {
+  flex: 1;
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #0f172a;
+  background: #fafafa;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cb-serial-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.cb-diag-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.cb-diag-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.cb-diag-banner.ok {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: var(--sim-green);
+}
+
+.cb-diag-banner.err {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: var(--danger);
+}
+
+.cb-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cb-diag-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.cb-diag-item.error {
+  border-left-color: var(--danger);
+}
+
+.cb-diag-item.warning {
+  border-left-color: var(--warning);
+}
+
+.cb-diag-item:hover {
+  background: var(--bg-hover);
+}
+
+.cb-diag-loc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cb-diag-msg {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.cb-diag-raw {
+  margin: 0;
+  padding: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.cb-diag-telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.cb-diag-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.cb-diag-log.error {
+  color: var(--danger);
+}
+
+.cb-diag-log.warn {
+  color: var(--warning);
 }

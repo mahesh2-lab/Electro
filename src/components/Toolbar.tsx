@@ -6,22 +6,36 @@ import {
   Check,
   ChevronDown,
   ClipboardPaste,
+  Code2,
   Copy,
   CornerDownRight,
   Eye,
   EyeOff,
+  LayoutPanelLeft,
+  Maximize2,
   Minus,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
+  PanelTop,
+  Pause,
   Play,
   Redo2,
   RotateCcw,
   RotateCw,
   Spline,
   Square,
+  StepForward,
   StickyNote,
+  Terminal,
   Trash2,
   Undo2,
 } from "lucide-react";
+import { microcontrollerRegistry } from "../simulation/microcontrollers/core/MicrocontrollerRegistry";
+import "../simulation/microcontrollers/arduino/boards/ArduinoUno";
+import { useArduinoStore } from "../store/useArduinoStore";
 import { useCircuitStore, WIRE_COLORS } from "../store/useCircuitStore";
+import { useWorkbenchLayoutStore } from "../store/useWorkbenchLayoutStore";
 import { WireStyle } from "../types/circuit";
 import { LoadingButton, ThreeNodeLoader } from "./ui/CircuitLoader";
 
@@ -61,6 +75,37 @@ export const Toolbar: React.FC = React.memo(() => {
   const isSimulating = useCircuitStore((s) => s.isSimulating);
   const simulationPending = useCircuitStore((s) => s.simulationPending);
   const toggleSimulation = useCircuitStore((s) => s.toggleSimulation);
+  const hasMcu = useCircuitStore((s) =>
+    s.parts.some((p) =>
+      microcontrollerRegistry.isMicrocontrollerDevice(p.deviceId)
+    )
+  );
+  const panelOpen = useArduinoStore((s) => s.panelOpen);
+  const openPanel = useArduinoStore((s) => s.openPanel);
+  const closePanel = useArduinoStore((s) => s.closePanel);
+  const togglePanel = useArduinoStore((s) => s.togglePanel);
+  const isSimPaused = useArduinoStore((s) => s.isSimPaused);
+  const pauseMcuSimulation = useArduinoStore((s) => s.pauseMcuSimulation);
+  const resumeMcuSimulation = useArduinoStore((s) => s.resumeMcuSimulation);
+  const resetMcuSimulation = useArduinoStore((s) => s.resetMcuSimulation);
+  const stepMcuSimulation = useArduinoStore((s) => s.stepMcuSimulation);
+
+  const sidebarOpen = useCircuitStore((s) => s.sidebarOpen);
+  const toggleSidebar = useCircuitStore((s) => s.toggleSidebar);
+
+  const componentsDock = useWorkbenchLayoutStore((s) => s.componentsDock);
+  const arduinoDock = useWorkbenchLayoutStore((s) => s.arduinoDock);
+  const arduinoMaximized = useWorkbenchLayoutStore((s) => s.arduinoMaximized);
+  const showTerminalPane = useWorkbenchLayoutStore((s) => s.showTerminalPane);
+  const setComponentsDock = useWorkbenchLayoutStore((s) => s.setComponentsDock);
+  const setArduinoDock = useWorkbenchLayoutStore((s) => s.setArduinoDock);
+  const toggleArduinoMaximized = useWorkbenchLayoutStore(
+    (s) => s.toggleArduinoMaximized
+  );
+  const toggleTerminalPane = useWorkbenchLayoutStore(
+    (s) => s.toggleTerminalPane
+  );
+  const resetLayout = useWorkbenchLayoutStore((s) => s.resetLayout);
 
   const hasSelection = useCircuitStore(
     (s) =>
@@ -83,8 +128,10 @@ export const Toolbar: React.FC = React.memo(() => {
   const rotateSelected = useCircuitStore((s) => s.rotateSelected);
 
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [justCopied, setJustCopied] = useState(false);
   const colorWrapRef = useRef<HTMLDivElement>(null);
+  const viewWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!lastCopiedAt) return;
@@ -104,9 +151,25 @@ export const Toolbar: React.FC = React.memo(() => {
       ) {
         setColorMenuOpen(false);
       }
+      if (
+        viewWrapRef.current &&
+        !viewWrapRef.current.contains(e.target as Node)
+      ) {
+        setViewMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setColorMenuOpen(false);
+        setViewMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   return (
@@ -286,6 +349,275 @@ export const Toolbar: React.FC = React.memo(() => {
       </div>
 
       <div className="cb-toolbar-group">
+        <div className="cb-view-menu-wrap" ref={viewWrapRef}>
+          <button
+            type="button"
+            className={`cb-file-btn ${viewMenuOpen ? "active" : ""}`}
+            aria-label="View docks and layout"
+            aria-expanded={viewMenuOpen}
+            title="Show, hide, or rearrange workspace docks"
+            onClick={() => setViewMenuOpen((v) => !v)}
+          >
+            <LayoutPanelLeft size={14} strokeWidth={1.75} />
+            <span>View</span>
+            <ChevronDown size={13} strokeWidth={1.75} />
+          </button>
+
+          {viewMenuOpen && (
+            <div
+              className="cb-view-popover"
+              role="menu"
+              aria-label="Workspace docks"
+            >
+              <div className="cb-view-section-label">Panels</div>
+
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={sidebarOpen}
+                className="cb-view-row"
+                onClick={toggleSidebar}
+              >
+                <span className="cb-view-row-left">
+                  <PanelRight size={14} strokeWidth={1.75} className="cb-view-icon" />
+                  <span className="cb-view-label">Components</span>
+                </span>
+                <span className="cb-view-row-right">
+                  <kbd className="cb-context-kbd">Ctrl+B</kbd>
+                  <span
+                    className={`cb-view-switch ${sidebarOpen ? "on" : ""}`}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+
+              {sidebarOpen && (
+                <div className="cb-view-subrow">
+                  <span className="cb-view-sublabel">Side</span>
+                  <div className="cb-view-seg" role="group" aria-label="Components dock side">
+                    <button
+                      type="button"
+                      className={`cb-view-seg-btn ${componentsDock === "left" ? "active" : ""}`}
+                      onClick={() => setComponentsDock("left")}
+                    >
+                      <PanelLeft size={11} strokeWidth={1.85} />
+                      <span>Left</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`cb-view-seg-btn ${componentsDock === "right" ? "active" : ""}`}
+                      onClick={() => setComponentsDock("right")}
+                    >
+                      <PanelRight size={11} strokeWidth={1.85} />
+                      <span>Right</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={panelOpen}
+                className="cb-view-row"
+                onClick={togglePanel}
+              >
+                <span className="cb-view-row-left">
+                  <Code2 size={14} strokeWidth={1.75} className="cb-view-icon" />
+                  <span className="cb-view-label">Arduino Code</span>
+                </span>
+                <span className="cb-view-row-right">
+                  <kbd className="cb-context-kbd">Ctrl+J</kbd>
+                  <span
+                    className={`cb-view-switch ${panelOpen ? "on" : ""}`}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+
+              {panelOpen && (
+                <div className="cb-view-subgroup">
+                  <div className="cb-view-subrow">
+                    <span className="cb-view-sublabel">Position</span>
+                    <div className="cb-view-seg" role="group" aria-label="Arduino Code dock position">
+                      <button
+                        type="button"
+                        className={`cb-view-seg-btn icon-only ${arduinoDock === "left" ? "active" : ""}`}
+                        onClick={() => setArduinoDock("left")}
+                        title="Dock Left"
+                        aria-label="Dock Left"
+                      >
+                        <PanelLeft size={12} strokeWidth={1.85} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`cb-view-seg-btn icon-only ${arduinoDock === "bottom" ? "active" : ""}`}
+                        onClick={() => setArduinoDock("bottom")}
+                        title="Dock Bottom"
+                        aria-label="Dock Bottom"
+                      >
+                        <PanelBottom size={12} strokeWidth={1.85} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`cb-view-seg-btn icon-only ${arduinoDock === "right" ? "active" : ""}`}
+                        onClick={() => setArduinoDock("right")}
+                        title="Dock Right"
+                        aria-label="Dock Right"
+                      >
+                        <PanelRight size={12} strokeWidth={1.85} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`cb-view-seg-btn icon-only ${arduinoDock === "top" ? "active" : ""}`}
+                        onClick={() => setArduinoDock("top")}
+                        title="Dock Top"
+                        aria-label="Dock Top"
+                      >
+                        <PanelTop size={12} strokeWidth={1.85} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={showTerminalPane}
+                    className="cb-view-row compact"
+                    onClick={toggleTerminalPane}
+                  >
+                    <span className="cb-view-row-left">
+                      <Terminal size={13} strokeWidth={1.75} className="cb-view-icon" />
+                      <span className="cb-view-label">Serial Monitor</span>
+                    </span>
+                    <span className="cb-view-row-right">
+                      <span
+                        className={`cb-view-switch ${showTerminalPane ? "on" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={arduinoMaximized}
+                    className="cb-view-row compact"
+                    onClick={toggleArduinoMaximized}
+                  >
+                    <span className="cb-view-row-left">
+                      <Maximize2 size={13} strokeWidth={1.75} className="cb-view-icon" />
+                      <span className="cb-view-label">Maximize Panel</span>
+                    </span>
+                    <span className="cb-view-row-right">
+                      <span
+                        className={`cb-view-switch ${arduinoMaximized ? "on" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              <div className="cb-context-divider" />
+
+              <button
+                type="button"
+                role="menuitem"
+                className="cb-view-row"
+                onClick={() => {
+                  const anyVisible = sidebarOpen || panelOpen;
+                  if (anyVisible) {
+                    if (sidebarOpen) toggleSidebar();
+                    if (panelOpen) closePanel();
+                  } else {
+                    if (!sidebarOpen) toggleSidebar();
+                    openPanel();
+                  }
+                  setViewMenuOpen(false);
+                }}
+              >
+                <span className="cb-view-row-left">
+                  {sidebarOpen || panelOpen ? (
+                    <EyeOff size={14} strokeWidth={1.75} className="cb-view-icon" />
+                  ) : (
+                    <Eye size={14} strokeWidth={1.75} className="cb-view-icon" />
+                  )}
+                  <span className="cb-view-label">
+                    {sidebarOpen || panelOpen
+                      ? "Hide All Panels"
+                      : "Show All Panels"}
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="cb-view-row"
+                onClick={() => {
+                  resetLayout();
+                  setViewMenuOpen(false);
+                }}
+              >
+                <span className="cb-view-row-left">
+                  <RotateCcw size={14} strokeWidth={1.75} className="cb-view-icon" />
+                  <span className="cb-view-label">Reset Layout</span>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {hasMcu && (
+          <button
+            type="button"
+            className={`cb-file-btn ${panelOpen ? "active" : ""}`}
+            onClick={togglePanel}
+            title="Toggle Arduino Code & Serial Monitor"
+            aria-pressed={panelOpen}
+          >
+            <Code2 size={14} strokeWidth={1.75} />
+            <span>Code</span>
+          </button>
+        )}
+        {isSimulating && hasMcu && (
+          <div className="cb-tool-cluster" aria-label="MCU execution controls">
+            <button
+              type="button"
+              className="cb-tool-btn"
+              title={isSimPaused ? "Resume MCU" : "Pause MCU"}
+              aria-label={isSimPaused ? "Resume MCU" : "Pause MCU"}
+              onClick={() =>
+                void (isSimPaused ? resumeMcuSimulation() : pauseMcuSimulation())
+              }
+            >
+              {isSimPaused ? (
+                <Play size={14} strokeWidth={1.75} />
+              ) : (
+                <Pause size={14} strokeWidth={1.75} />
+              )}
+            </button>
+            <button
+              type="button"
+              className="cb-tool-btn"
+              title="Step 1 AVR Instruction"
+              aria-label="Step 1 AVR Instruction"
+              onClick={() => void stepMcuSimulation()}
+            >
+              <StepForward size={14} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="cb-tool-btn"
+              title="Reset MCU"
+              aria-label="Reset MCU"
+              onClick={() => void resetMcuSimulation()}
+            >
+              <RotateCcw size={14} strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
         {isSimulating && (
           <span
             className="cb-status-pill cb-status-pill--sim"
@@ -293,7 +625,7 @@ export const Toolbar: React.FC = React.memo(() => {
             aria-live="polite"
           >
             <ThreeNodeLoader decorative variant="sim" />
-            <span>Simulation running.</span>
+            <span>{isSimPaused ? "Simulation paused." : "Simulation running."}</span>
           </span>
         )}
         <LoadingButton
