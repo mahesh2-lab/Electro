@@ -5,6 +5,8 @@ import type {
   SimulationWarning,
 } from '../types/circuit';
 import { formatValueWithUnit } from '../utils/units';
+import { ARDUINO_UNO_GPIO_PINS } from './microcontrollers/arduino/boards/ArduinoPinMap';
+import type { McuSolveContext } from './microcontrollers/arduino/bridge/ArduinoHardwareBridge';
 
 export interface CheckConnectionsContext {
   part: PlacedPart;
@@ -37,14 +39,17 @@ export interface MnaStampContext {
   ) => void;
   recordDiodeError: (err: number) => void;
   stateMap: Map<string, unknown>;
+  mcuContext?: McuSolveContext;
 }
 
 export interface BehavioralContext {
   part: PlacedPart;
   device: DeviceDefinition;
+  hasAnyActiveSupply: boolean;
   nodeV: Record<string, number>;
   getNet: (pinId: string) => string;
   stateMap: Map<string, unknown>;
+  mcuContext?: McuSolveContext;
 }
 
 export interface FinalizeContext {
@@ -58,6 +63,7 @@ export interface FinalizeContext {
   pinNetMap: Record<string, string>;
   stateMap: Map<string, unknown>;
   addWarning: (warning: SimulationWarning) => void;
+  mcuContext?: McuSolveContext;
 }
 
 export type DeviceSimulationModel = {
@@ -755,6 +761,296 @@ const batteryPackModel = createBatteryModel((part) => {
   };
 });
 
+const LOGIC_G_IN = 1e-6; // 1 MΩ input pull-down keeps open/switch-disconnected inputs cleanly LOW
+const LOGIC_R_OUT = 25; // 25 Ω CMOS output driver impedance
+const LOGIC_G_OUT = 1 / LOGIC_R_OUT;
+const LOGIC_MAX_OUTPUT_CURRENT = 0.05; // 50 mA output source/sink limit
+
+function readLogicGateSettings(part: PlacedPart) {
+  return {
+    vHigh: clampNum(part.properties.highVoltage, 5, 1.2, 15),
+    threshold: clampNum(part.properties.threshold, 2.5, 0.5, 10),
+  };
+}
+
+function createLogicGateModel(
+  inputPins: readonly string[],
+  evaluate: (inputs: boolean[]) => boolean
+): DeviceSimulationModel {
+  return {
+    stamp: ({ part, hasAnyActiveSupply, getNet, addConductance, addCurrentSource, stateMap }) => {
+      for (const pinId of inputPins) {
+        addConductance(getNet(pinId), '0', LOGIC_G_IN);
+      }
+
+      const yNet = getNet('y');
+      if (!hasAnyActiveSupply) {
+        addConductance(yNet, '0', LOGIC_G_IN);
+        return;
+      }
+
+      const { vHigh } = readLogicGateSettings(part);
+      const outHigh = Boolean(stateMap.get(`logicOut:${part.id}`) ?? false);
+      const vTarget = outHigh ? vHigh : 0;
+      addConductance(yNet, '0', LOGIC_G_OUT);
+      if (vTarget !== 0) {
+        addCurrentSource('0', yNet, vTarget * LOGIC_G_OUT);
+      }
+    },
+    updateBehavioralState: ({ part, hasAnyActiveSupply, nodeV, getNet, stateMap }) => {
+      const stateKey = `logicOut:${part.id}`;
+      const prev = Boolean(stateMap.get(stateKey) ?? false);
+      const { threshold } = readLogicGateSettings(part);
+      const next = hasAnyActiveSupply
+        ? evaluate(inputPins.map((pid) => (nodeV[getNet(pid)] ?? 0) >= threshold))
+        : false;
+      if (next !== prev) {
+        stateMap.set(stateKey, next);
+        return true;
+      }
+      return false;
+    },
+    finalizeOutput: ({ part, partLabel, pinVoltages, hasAnyActiveSupply, addWarning }) => {
+      const { vHigh, threshold } = readLogicGateSettings(part);
+      const logicInputs: Record<string, boolean> = {};
+      const currents: Record<string, number> = {};
+
+      for (const pid of inputPins) {
+        const vIn = pinVoltages[pid] ?? 0;
+        logicInputs[pid] = Boolean(hasAnyActiveSupply && vIn >= threshold);
+        currents[pid] = vIn * LOGIC_G_IN;
+      }
+
+      const logicOutput = hasAnyActiveSupply
+        ? evaluate(inputPins.map((pid) => logicInputs[pid]))
+        : false;
+
+      if (!hasAnyActiveSupply) {
+        currents.y = (pinVoltages.y ?? 0) * LOGIC_G_IN;
+        return {
+          currents,
+          logicInputs,
+          logicOutput: false,
+          powerWatts: 0,
+          overcurrent: false,
+        };
+      }
+
+      const vTarget = logicOutput ? vHigh : 0;
+      const vY = pinVoltages.y ?? 0;
+      const iOut = (vTarget - vY) * LOGIC_G_OUT;
+      const absOut = Math.abs(iOut);
+      const over = absOut > LOGIC_MAX_OUTPUT_CURRENT * 1.1;
+
+      if (over) {
+        addWarning(
+          partWarning(
+            part,
+            `warn-logic-oc-${part.id}`,
+            'warning',
+            'OVERCURRENT',
+            `${partLabel} output current is ${formatValueWithUnit(absOut, 'A')} (exceeds ${formatValueWithUnit(LOGIC_MAX_OUTPUT_CURRENT, 'A')} rating).`
+          )
+        );
+      }
+
+      currents.y = iOut;
+      return {
+        currents,
+        logicInputs,
+        logicOutput,
+        powerWatts: Math.abs(vTarget - vY) * absOut,
+        overcurrent: over,
+      };
+    },
+  };
+}
+
+const logicAndModel = createLogicGateModel(['a', 'b'], ([a, b]) => a && b);
+const logicOrModel = createLogicGateModel(['a', 'b'], ([a, b]) => a || b);
+const logicNotModel = createLogicGateModel(['in'], ([a]) => !a);
+const logicNandModel = createLogicGateModel(['a', 'b'], ([a, b]) => !(a && b));
+const logicNorModel = createLogicGateModel(['a', 'b'], ([a, b]) => !(a || b));
+const logicXorModel = createLogicGateModel(['a', 'b'], ([a, b]) => a !== b);
+const logicXnorModel = createLogicGateModel(['a', 'b'], ([a, b]) => a === b);
+const logicBufferModel = createLogicGateModel(['in'], ([a]) => a);
+
+const UNO_GPIO_G_OUT = 1 / 30; // ~30 Ω ATmega328P pin output driver impedance
+const UNO_GPIO_G_PULLUP = 1 / 35000; // ~35 kΩ internal pull-up resistor
+const UNO_GPIO_G_HIZ = 1e-8; // 100 MΩ Hi-Z input
+const UNO_MAX_PIN_CURRENT_A = 0.04; // 40 mA absolute max per I/O pin
+const UNO_5V_G_OUT = 10; // 0.1 Ω 5V rail impedance
+const UNO_3V3_G_OUT = 5; // 0.2 Ω 3.3V rail impedance
+
+function isArduinoPowered(
+  part: PlacedPart,
+  nodeV?: Record<string, number>,
+  getNet?: (pinId: string) => string
+): boolean {
+  if (Boolean(part.properties.usbPowered ?? true)) return true;
+  if (nodeV && getNet) {
+    const vVin = (nodeV[getNet('vin')] ?? 0) - (nodeV[getNet('gnd1')] ?? 0);
+    if (vVin >= 6.0) return true;
+  }
+  return false;
+}
+
+const arduinoUnoModel: DeviceSimulationModel = {
+  isPowerSource: true,
+  groundPriority: 3,
+  getGroundPinId: () => 'gnd1',
+  isActiveSupply: (part) => Boolean(part.properties.usbPowered ?? true),
+  getInternalShorts: () => [
+    ['gnd1', 'gnd2'],
+    ['gnd1', 'gnd3'],
+  ],
+  stamp: ({ part, nodeV, getNet, addConductance, addCurrentSource, mcuContext }) => {
+    const gndNet = getNet('gnd1');
+    const powered = isArduinoPowered(part, nodeV, getNet);
+    const fiveVNet = getNet('5v');
+    const threeVNet = getNet('3v3');
+    const iorefNet = getNet('ioref');
+    const resetNet = getNet('reset');
+
+    if (powered) {
+      addConductance(fiveVNet, gndNet, UNO_5V_G_OUT);
+      addCurrentSource(gndNet, fiveVNet, 5.0 * UNO_5V_G_OUT);
+
+      addConductance(iorefNet, gndNet, 1.0);
+      addCurrentSource(gndNet, iorefNet, 5.0);
+
+      addConductance(threeVNet, gndNet, UNO_3V3_G_OUT);
+      addCurrentSource(gndNet, threeVNet, 3.3 * UNO_3V3_G_OUT);
+
+      // 10k pull-up on RESET pin
+      addConductance(resetNet, gndNet, 1e-4);
+      addCurrentSource(gndNet, resetNet, 5.0 * 1e-4);
+    } else {
+      addConductance(fiveVNet, gndNet, UNO_GPIO_G_HIZ);
+      addConductance(threeVNet, gndNet, UNO_GPIO_G_HIZ);
+      addConductance(iorefNet, gndNet, UNO_GPIO_G_HIZ);
+      addConductance(resetNet, gndNet, UNO_GPIO_G_HIZ);
+    }
+
+    const heldInReset = Boolean(mcuContext?.heldInResetByPart?.[part.id]);
+    const partPins = mcuContext?.pinStatesByPart[part.id];
+
+    for (const pin of ARDUINO_UNO_GPIO_PINS) {
+      const pinNet = getNet(pin.pinId);
+      if (!powered || heldInReset) {
+        addConductance(pinNet, gndNet, UNO_GPIO_G_HIZ);
+        continue;
+      }
+
+      const st = partPins?.[pin.pinId];
+      if (!st || st.mode === 'input' || st.mode === 'analog' || st.mode === 'disconnected') {
+        addConductance(pinNet, gndNet, UNO_GPIO_G_HIZ);
+      } else if (st.mode === 'input_pullup') {
+        addConductance(pinNet, gndNet, UNO_GPIO_G_PULLUP);
+        addCurrentSource(gndNet, pinNet, 5.0 * UNO_GPIO_G_PULLUP);
+      } else if (st.mode === 'output_high') {
+        const vTarget = st.drivenVoltage || 5.0;
+        addConductance(pinNet, gndNet, UNO_GPIO_G_OUT);
+        addCurrentSource(gndNet, pinNet, vTarget * UNO_GPIO_G_OUT);
+      } else if (st.mode === 'output_low') {
+        addConductance(pinNet, gndNet, UNO_GPIO_G_OUT);
+      } else {
+        addConductance(pinNet, gndNet, UNO_GPIO_G_HIZ);
+      }
+    }
+  },
+  finalizeOutput: ({
+    part,
+    partLabel,
+    nodeV,
+    pinVoltages,
+    getNet,
+    addWarning,
+    mcuContext,
+  }) => {
+    const powered = isArduinoPowered(part, nodeV, getNet);
+    const heldInReset = Boolean(mcuContext?.heldInResetByPart?.[part.id]);
+    const partPins = mcuContext?.pinStatesByPart[part.id];
+    const visual = mcuContext?.visualByPart?.[part.id];
+
+    const vGnd = pinVoltages.gnd1 ?? 0;
+    const currents: Record<string, number> = {};
+    const mcuPinModes: Record<string, string> = {};
+    const overPins: string[] = [];
+
+    for (const pin of ARDUINO_UNO_GPIO_PINS) {
+      const vRel = (pinVoltages[pin.pinId] ?? vGnd) - vGnd;
+      const st = partPins?.[pin.pinId];
+      mcuPinModes[pin.pinId] = powered && !heldInReset && st ? st.mode : 'input';
+
+      if (powered && !heldInReset && st) {
+        if (st.mode === 'output_high') {
+          const iOut = ((st.drivenVoltage || 5.0) - vRel) * UNO_GPIO_G_OUT;
+          currents[pin.pinId] = iOut;
+          if (Math.abs(iOut) > UNO_MAX_PIN_CURRENT_A * 1.05) {
+            overPins.push(`${pin.pinId.toUpperCase()} (${formatValueWithUnit(Math.abs(iOut), 'A')})`);
+          }
+        } else if (st.mode === 'output_low') {
+          const iOut = -vRel * UNO_GPIO_G_OUT;
+          currents[pin.pinId] = iOut;
+          if (Math.abs(iOut) > UNO_MAX_PIN_CURRENT_A * 1.05) {
+            overPins.push(`${pin.pinId.toUpperCase()} (${formatValueWithUnit(Math.abs(iOut), 'A')})`);
+          }
+        } else if (st.mode === 'input_pullup') {
+          currents[pin.pinId] = (5.0 - vRel) * UNO_GPIO_G_PULLUP;
+        } else {
+          currents[pin.pinId] = -vRel * UNO_GPIO_G_HIZ;
+        }
+      } else {
+        currents[pin.pinId] = 0;
+      }
+    }
+
+    const v5 = (pinVoltages['5v'] ?? vGnd) - vGnd;
+    const i5v = powered ? Math.max(0, (5.0 - v5) * UNO_5V_G_OUT) : 0;
+    currents['5v'] = i5v;
+    const railOvercurrent = powered && i5v > 0.55;
+
+    if (overPins.length > 0 || railOvercurrent) {
+      addWarning({
+        id: `warn-uno-oc-${part.id}`,
+        severity: 'warning',
+        code: 'OVERCURRENT',
+        message:
+          overPins.length > 0
+            ? `${partLabel} GPIO overcurrent on ${overPins.join(', ')} (exceeds 40 mA ATmega328P pin limit; add a series resistor).`
+            : `${partLabel} 5V regulator current (${formatValueWithUnit(i5v, 'A')}) exceeds 500 mA limit.`,
+        partIds: [part.id],
+        componentIds: [part.id],
+      });
+    }
+
+    const d13State = partPins?.d13;
+    const vD13 = (pinVoltages.d13 ?? vGnd) - vGnd;
+    const mcuLedBrightness =
+      visual?.builtInLedDuty !== undefined
+        ? visual.builtInLedDuty
+        : d13State?.mode === 'output_high'
+          ? d13State.dutyCycle
+          : powered && vD13 > 2.5
+            ? 1
+            : 0;
+
+    return {
+      currents,
+      supplyVoltage: powered ? Math.max(0, v5) : 0,
+      supplyCurrent: i5v,
+      supplyMode: powered ? 'CV' : 'OFF',
+      mcuPowered: powered,
+      mcuLedBrightness: powered ? mcuLedBrightness : 0,
+      mcuTxActive: Boolean(powered && visual?.txActive),
+      mcuRxActive: Boolean(powered && visual?.rxActive),
+      mcuPinModes,
+      overcurrent: overPins.length > 0 || railOvercurrent,
+    };
+  },
+};
+
 export const SIMULATION_MODELS: Record<string, DeviceSimulationModel> = {
   resistor: resistorModel,
   rgbLedCommonCathode: rgbLedCommonCathodeModel,
@@ -770,4 +1066,13 @@ export const SIMULATION_MODELS: Record<string, DeviceSimulationModel> = {
   npnBjt: npnBjtModel,
   dcMotor: dcMotorModel,
   multimeter: multimeterModel,
+  logicAnd: logicAndModel,
+  logicOr: logicOrModel,
+  logicNot: logicNotModel,
+  logicNand: logicNandModel,
+  logicNor: logicNorModel,
+  logicXor: logicXorModel,
+  logicXnor: logicXnorModel,
+  logicBuffer: logicBufferModel,
+  arduinoUno: arduinoUnoModel,
 };

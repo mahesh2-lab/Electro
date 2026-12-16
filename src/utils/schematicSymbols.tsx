@@ -25,6 +25,121 @@ export interface RenderedSchematicSymbol {
 const SYM_RED = '#dc4a4a';
 const LABEL_MUTED = '#475569';
 
+type SchematicGateKind =
+  | 'and'
+  | 'or'
+  | 'not'
+  | 'nand'
+  | 'nor'
+  | 'xor'
+  | 'xnor'
+  | 'buffer';
+
+const SCHEMATIC_GATE_META: Record<
+  SchematicGateKind,
+  { label: string; singleInput?: boolean; inverted?: boolean }
+> = {
+  and: { label: 'AND' },
+  or: { label: 'OR' },
+  not: { label: 'NOT', singleInput: true, inverted: true },
+  nand: { label: 'NAND', inverted: true },
+  nor: { label: 'NOR', inverted: true },
+  xor: { label: 'XOR' },
+  xnor: { label: 'XNOR', inverted: true },
+  buffer: { label: 'BUF', singleInput: true },
+};
+
+function renderSchematicLogicGate(
+  kind: SchematicGateKind
+): RenderedSchematicSymbol {
+  const meta = SCHEMATIC_GATE_META[kind];
+  const pins: Record<string, Point> = meta.singleInput
+    ? { in: { x: -30, y: 0 }, y: { x: 30, y: 0 } }
+    : { a: { x: -30, y: -10 }, b: { x: -30, y: 10 }, y: { x: 30, y: 0 } };
+
+  const isXor = kind === 'xor' || kind === 'xnor';
+  const isOr = kind === 'or' || kind === 'nor' || isXor;
+  const isAnd = kind === 'and' || kind === 'nand';
+  const isTri = kind === 'not' || kind === 'buffer';
+
+  const inputEndX = isXor ? -17.5 : isOr ? -11.5 : -14;
+  const bodyEndX = isAnd ? 14 : isOr ? 14 : 11;
+  const bubbleCx = bodyEndX + 3;
+  const outStartX = meta.inverted ? bubbleCx + 3 : bodyEndX;
+
+  return {
+    bounds: { minX: -32, minY: -18, maxX: 32, maxY: 18 },
+    bodyBounds: { minX: -18, minY: -16, maxX: 20, maxY: 16 },
+    pins,
+    valueLabel: meta.label,
+    element: (
+      <g>
+        {meta.singleInput ? (
+          <line x1={-30} y1={0} x2={-14} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+        ) : (
+          <>
+            <line x1={-30} y1={-10} x2={inputEndX} y2={-10} stroke={SYM_RED} strokeWidth={1.5} />
+            <line x1={-30} y1={10} x2={inputEndX} y2={10} stroke={SYM_RED} strokeWidth={1.5} />
+          </>
+        )}
+        <line x1={outStartX} y1={0} x2={30} y2={0} stroke={SYM_RED} strokeWidth={1.5} />
+
+        {isAnd && (
+          <path
+            d="M -14 -14 L 0 -14 A 14 14 0 0 1 0 14 L -14 14 Z"
+            fill="#ffffff"
+            stroke={SYM_RED}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+        )}
+
+        {isOr && (
+          <>
+            {isXor && (
+              <path
+                d="M -19 -14 Q -13 0 -19 14"
+                fill="none"
+                stroke={SYM_RED}
+                strokeWidth={1.6}
+                strokeLinecap="round"
+              />
+            )}
+            <path
+              d="M -14 -14 Q -7 0 -14 14 Q 3 14 14 0 Q 3 -14 -14 -14 Z"
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+            />
+          </>
+        )}
+
+        {isTri && (
+          <polygon
+            points="-14,-13 -14,13 11,0"
+            fill="#ffffff"
+            stroke={SYM_RED}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+        )}
+
+        {meta.inverted && (
+          <circle
+            cx={bubbleCx}
+            cy={0}
+            r={3}
+            fill="#ffffff"
+            stroke={SYM_RED}
+            strokeWidth={1.5}
+          />
+        )}
+      </g>
+    ),
+  };
+}
+
 /**
  * Render an authentic IEEE/IEC engineering schematic symbol for any registered device,
  * using standard schematic pin layouts (on 10px grid steps) rather than breadboard offsets.
@@ -534,6 +649,138 @@ export function getSchematicSymbol(
             >
               -
             </text>
+          </g>
+        ),
+      };
+    }
+
+    case 'art/gate-and.svg':
+      return renderSchematicLogicGate('and');
+    case 'art/gate-or.svg':
+      return renderSchematicLogicGate('or');
+    case 'art/gate-not.svg':
+      return renderSchematicLogicGate('not');
+    case 'art/gate-nand.svg':
+      return renderSchematicLogicGate('nand');
+    case 'art/gate-nor.svg':
+      return renderSchematicLogicGate('nor');
+    case 'art/gate-xor.svg':
+      return renderSchematicLogicGate('xor');
+    case 'art/gate-xnor.svg':
+      return renderSchematicLogicGate('xnor');
+    case 'art/gate-buffer.svg':
+      return renderSchematicLogicGate('buffer');
+
+    case 'art/arduino-uno.svg': {
+      const leftPins = [
+        'vin',
+        '5v',
+        '3v3',
+        'ioref',
+        'reset',
+        'aref',
+        'gnd1',
+        'gnd2',
+        'gnd3',
+        'a0',
+        'a1',
+        'a2',
+        'a3',
+        'a4',
+        'a5',
+      ];
+      const rightPins = [
+        'd0',
+        'd1',
+        'd2',
+        'd3',
+        'd4',
+        'd5',
+        'd6',
+        'd7',
+        'd8',
+        'd9',
+        'd10',
+        'd11',
+        'd12',
+        'd13',
+      ];
+      const rows = Math.max(leftPins.length, rightPins.length);
+      const boxH = rows * 20 + 20;
+      const halfH = Math.round(boxH / 20) * 10;
+      const halfW = 50;
+      const pinsMap: Record<string, Point> = {};
+
+      leftPins.forEach((id, i) => {
+        pinsMap[id] = { x: -halfW - 10, y: -halfH + 20 + i * 20 };
+      });
+      rightPins.forEach((id, i) => {
+        pinsMap[id] = { x: halfW + 10, y: -halfH + 20 + i * 20 };
+      });
+
+      return {
+        bounds: { minX: -halfW - 14, minY: -halfH - 6, maxX: halfW + 14, maxY: halfH + 6 },
+        bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
+        pins: pinsMap,
+        valueLabel: 'ATmega328P',
+        element: (
+          <g>
+            <rect
+              x={-halfW}
+              y={-halfH}
+              width={halfW * 2}
+              height={halfH * 2}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.6}
+            />
+            <text
+              x={0}
+              y={-halfH + 12}
+              textAnchor="middle"
+              fontSize={7.5}
+              fontWeight={700}
+              fill={SYM_RED}
+              fontFamily="Inter, sans-serif"
+            >
+              UNO R3
+            </text>
+            {leftPins.map((id) => {
+              const p = pinsMap[id];
+              return (
+                <g key={id}>
+                  <line x1={-halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
+                  <text
+                    x={-halfW + 4}
+                    y={p.y + 2.5}
+                    textAnchor="start"
+                    fontSize={6.5}
+                    fill={SYM_RED}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {id.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
+            {rightPins.map((id) => {
+              const p = pinsMap[id];
+              return (
+                <g key={id}>
+                  <line x1={halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
+                  <text
+                    x={halfW - 4}
+                    y={p.y + 2.5}
+                    textAnchor="end"
+                    fontSize={6.5}
+                    fill={SYM_RED}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {id.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
           </g>
         ),
       };

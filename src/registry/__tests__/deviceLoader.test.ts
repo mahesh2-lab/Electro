@@ -38,6 +38,14 @@ describe('deviceLoader', () => {
         'multimeter',
         'battery-9v',
         'battery-pack',
+        'and-gate',
+        'or-gate',
+        'not-gate',
+        'nand-gate',
+        'nor-gate',
+        'xor-gate',
+        'xnor-gate',
+        'buffer-gate',
       ])
     );
 

@@ -31,13 +31,52 @@ function toJsonInput(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
+let seedSyncDone = false;
+
 async function seedDevicesIfEmpty(): Promise<void> {
-  if ((await prisma.device.count()) > 0) return;
+  if (seedSyncDone) return;
+
+  const existing = await prisma.device.findMany({
+    select: { id: true, model: true },
+  });
 
   const seedPath = path.resolve(process.cwd(), "devices.json");
   const raw = await fs.readFile(seedPath, "utf-8");
   const validated = validateDevicesRegistry(JSON.parse(raw));
-  await replaceDevicesInDb(validated.devices);
+
+  if (existing.length === 0) {
+    await replaceDevicesInDb(validated.devices);
+    seedSyncDone = true;
+    return;
+  }
+
+  const existingIds = new Set(existing.map((d) => d.id));
+  const existingModels = new Set(existing.map((d) => d.model));
+  const missingBuiltIns = validated.devices
+    .map((device, sortOrder) => ({ device, sortOrder }))
+    .filter(
+      ({ device }) =>
+        !existingIds.has(device.id) && !existingModels.has(device.model)
+    );
+
+  if (missingBuiltIns.length > 0) {
+    await prisma.device.createMany({
+      data: missingBuiltIns.map(({ device, sortOrder }) => ({
+        id: device.id,
+        name: device.name,
+        category: device.category,
+        refPrefix: device.refPrefix,
+        model: device.model,
+        art: device.art,
+        pins: toJsonInput(device.pins),
+        properties: toJsonInput(device.properties),
+        sortOrder,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  seedSyncDone = true;
 }
 
 export async function listDevicesFromDb(): Promise<DeviceDefinition[]> {

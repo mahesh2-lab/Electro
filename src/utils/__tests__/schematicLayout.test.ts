@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import rawRegistry from '../../../devices.json';
+import { renderDeviceArt } from '../../art/artRegistry';
 import { DeviceDefinition, PlacedPart, Wire } from '../../types/circuit';
 import { routeSchematicCircuit } from '../schematicLayout';
+import { getSchematicSymbol } from '../schematicSymbols';
 
 const DEVICE_MAP: Record<string, DeviceDefinition> = Object.fromEntries(
   (rawRegistry.devices as unknown as DeviceDefinition[]).map((d) => [d.id, d])
@@ -80,5 +82,45 @@ describe('routeSchematicCircuit', () => {
     const [rNode, dNode] = scene.nodes;
     const sep = Math.hypot(rNode.x - dNode.x, rNode.y - dNode.y);
     expect(sep).toBeGreaterThanOrEqual(70);
+  });
+
+  it('renders circuit art and schematic symbols for all registered logic gates', () => {
+    const logicGates = Object.values(DEVICE_MAP).filter((d) => d.category === 'Logic');
+    expect(logicGates).toHaveLength(8);
+
+    for (const def of logicGates) {
+      const part: PlacedPart = {
+        id: `p-${def.id}`,
+        deviceId: def.id,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        properties: { highVoltage: 5, threshold: 2.5 },
+      };
+
+      const art = renderDeviceArt(def.art, {
+        device: def,
+        part,
+        isRunning: true,
+        simOutput: {
+          pinVoltages: { y: 5 },
+          currents: {},
+          logicInputs: def.pins.length === 2 ? { in: false } : { a: true, b: false },
+          logicOutput: true,
+        },
+      });
+      expect(art.bounds.maxX - art.bounds.minX).toBeGreaterThan(20);
+      expect(art.element).toBeTruthy();
+
+      const sym = getSchematicSymbol(def, part, {
+        pinVoltages: { y: 5 },
+        currents: {},
+        logicOutput: true,
+      }, true);
+      for (const pin of def.pins) {
+        expect(sym.pins[pin.id]).toBeDefined();
+      }
+      expect(sym.valueLabel).toBeTruthy();
+    }
   });
 });

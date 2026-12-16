@@ -1714,6 +1714,709 @@ function renderFallbackDevice(ctx: DeviceArtContext): RenderedDeviceArt {
   };
 }
 
+type LogicGateKind =
+  | 'and'
+  | 'or'
+  | 'not'
+  | 'nand'
+  | 'nor'
+  | 'xor'
+  | 'xnor'
+  | 'buffer';
+
+const LOGIC_GATE_META: Record<
+  LogicGateKind,
+  { badge: string; singleInput?: boolean; inverted?: boolean }
+> = {
+  and: { badge: 'AND' },
+  or: { badge: 'OR' },
+  not: { badge: 'NOT', singleInput: true, inverted: true },
+  nand: { badge: 'NAND', inverted: true },
+  nor: { badge: 'NOR', inverted: true },
+  xor: { badge: 'XOR' },
+  xnor: { badge: 'XNOR', inverted: true },
+  buffer: { badge: 'BUF', singleInput: true },
+};
+
+function renderLogicGateSymbolPath(
+  kind: LogicGateKind,
+  bodyFill: string
+): React.ReactNode {
+  switch (kind) {
+    case 'and':
+    case 'nand':
+      return (
+        <path
+          d="M -9.5 -8.5 L 0 -8.5 A 8.5 8.5 0 0 1 0 8.5 L -9.5 8.5 Z"
+          fill={bodyFill}
+          strokeWidth={1.4}
+          strokeLinejoin="round"
+        />
+      );
+    case 'or':
+    case 'nor':
+      return (
+        <path
+          d="M -10 -8.5 Q -5.5 0 -10 8.5 Q 1.5 8.5 9.5 0 Q 1.5 -8.5 -10 -8.5 Z"
+          fill={bodyFill}
+          strokeWidth={1.4}
+          strokeLinejoin="round"
+        />
+      );
+    case 'xor':
+    case 'xnor':
+      return (
+        <g>
+          <path
+            d="M -12.5 -8.5 Q -8 0 -12.5 8.5"
+            fill="none"
+            strokeWidth={1.35}
+            strokeLinecap="round"
+          />
+          <path
+            d="M -8.5 -8.5 Q -4 0 -8.5 8.5 Q 2.5 8.5 10 0 Q 2.5 -8.5 -8.5 -8.5 Z"
+            fill={bodyFill}
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+          />
+        </g>
+      );
+    case 'not':
+    case 'buffer':
+      return (
+        <path
+          d="M -8.5 -8 L -8.5 8 L 7.5 0 Z"
+          fill={bodyFill}
+          strokeWidth={1.4}
+          strokeLinejoin="round"
+        />
+      );
+  }
+}
+
+function renderLogicGateArt(
+  kind: LogicGateKind,
+  ctx: DeviceArtContext
+): RenderedDeviceArt {
+  const meta = LOGIC_GATE_META[kind];
+  const uid = makeSvgUid(ctx);
+  const bodyGradId = `gate-body-${uid}`;
+  const isRunning = Boolean(ctx.isRunning);
+  const sim = ctx.simOutput;
+  const outHigh = Boolean(isRunning && sim?.logicOutput);
+  const overcurrent = Boolean(isRunning && sim?.overcurrent);
+  const aHigh = Boolean(isRunning && sim?.logicInputs?.[meta.singleInput ? 'in' : 'a']);
+  const bHigh = Boolean(isRunning && !meta.singleInput && sim?.logicInputs?.b);
+
+  const symbolStroke = overcurrent
+    ? '#b42318'
+    : outHigh
+      ? '#166534'
+      : '#18181b';
+  const symbolFill = overcurrent
+    ? '#fee2e2'
+    : outHigh
+      ? '#dcfce7'
+      : '#ffffff';
+
+  const bubbleX =
+    kind === 'nand'
+      ? 10.6
+      : kind === 'nor' || kind === 'xnor'
+        ? 11.8
+        : kind === 'not'
+          ? 9.6
+          : 0;
+
+  return {
+    bounds: { minX: -32, minY: -20, maxX: 32, maxY: 20 },
+    sparkAnchor: { x: 0, y: 0 },
+    selectionOutline: (
+      <rect
+        x={-21}
+        y={-18}
+        width={42}
+        height={36}
+        rx={3.5}
+        fill="#1e5a8a"
+        stroke="#1e5a8a"
+        strokeWidth={2.8}
+        strokeLinejoin="round"
+      />
+    ),
+    element: (
+      <g>
+        <defs>
+          <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#e6e9ee" />
+            <stop offset="65%" stopColor="#d3d8e0" />
+            <stop offset="100%" stopColor="#bcc3cd" />
+          </linearGradient>
+        </defs>
+
+        {/* Tinned terminal leads with stamped collars ending at exact 10px grid pins */}
+        {meta.singleInput ? (
+          <g>
+            <line x1={-30} y1={0} x2={-21} y2={0} stroke="#8f97a0" strokeWidth={2.2} strokeLinecap="round" />
+            <line x1={-29.5} y1={-0.35} x2={-21.5} y2={-0.35} stroke="#c8ced6" strokeWidth={0.65} strokeLinecap="round" />
+            <rect x={-23} y={-2} width={2} height={4} rx={0.4} fill="#9ca4ae" />
+          </g>
+        ) : (
+          <g>
+            <line x1={-30} y1={-10} x2={-21} y2={-10} stroke="#8f97a0" strokeWidth={2.2} strokeLinecap="round" />
+            <line x1={-29.5} y1={-10.35} x2={-21.5} y2={-10.35} stroke="#c8ced6" strokeWidth={0.65} strokeLinecap="round" />
+            <rect x={-23} y={-12} width={2} height={4} rx={0.4} fill="#9ca4ae" />
+            <line x1={-30} y1={10} x2={-21} y2={10} stroke="#8f97a0" strokeWidth={2.2} strokeLinecap="round" />
+            <line x1={-29.5} y1={9.65} x2={-21.5} y2={9.65} stroke="#c8ced6" strokeWidth={0.65} strokeLinecap="round" />
+            <rect x={-23} y={8} width={2} height={4} rx={0.4} fill="#9ca4ae" />
+          </g>
+        )}
+        <line x1={21} y1={0} x2={30} y2={0} stroke="#8f97a0" strokeWidth={2.2} strokeLinecap="round" />
+        <line x1={21.5} y1={-0.35} x2={29.5} y2={-0.35} stroke="#c8ced6" strokeWidth={0.65} strokeLinecap="round" />
+        <rect x={21} y={-2} width={2} height={4} rx={0.4} fill="#9ca4ae" />
+
+        {/* Brushed aluminum / light engineering module housing matching Switch & PowerSupply */}
+        <rect
+          x={-21}
+          y={-18}
+          width={42}
+          height={36}
+          rx={3.5}
+          fill={`url(#${bodyGradId})`}
+          stroke={overcurrent ? '#b42318' : '#a7afb9'}
+          strokeWidth={overcurrent ? 1.4 : 0.8}
+        />
+
+        {/* Recessed clean drafting-paper faceplate */}
+        <rect
+          x={-18}
+          y={-15}
+          width={36}
+          height={30}
+          rx={2}
+          fill="#fafafa"
+          stroke="#cbd5e1"
+          strokeWidth={0.65}
+        />
+
+        {/* Crisp IEEE gate symbol in CircuitBench ink / sim-green */}
+        <g transform="translate(0, -2.5)" stroke={symbolStroke}>
+          {meta.singleInput ? (
+            <line x1={-15} y1={0} x2={-8.5} y2={0} strokeWidth={1.2} />
+          ) : (
+            <>
+              <line
+                x1={-15}
+                y1={-4.5}
+                x2={kind === 'xor' || kind === 'xnor' ? -10.5 : -9}
+                y2={-4.5}
+                strokeWidth={1.2}
+              />
+              <line
+                x1={-15}
+                y1={4.5}
+                x2={kind === 'xor' || kind === 'xnor' ? -10.5 : -9}
+                y2={4.5}
+                strokeWidth={1.2}
+              />
+            </>
+          )}
+          {renderLogicGateSymbolPath(kind, symbolFill)}
+          {meta.inverted && (
+            <circle cx={bubbleX} cy={0} r={1.9} fill={symbolFill} strokeWidth={1.3} />
+          )}
+          <line
+            x1={meta.inverted ? bubbleX + 2 : kind === 'and' || kind === 'buffer' ? 9 : 10}
+            y1={0}
+            x2={15}
+            y2={0}
+            strokeWidth={1.2}
+          />
+        </g>
+
+        {/* Monospace silkscreen gate name */}
+        <text
+          x={0}
+          y={12.4}
+          textAnchor="middle"
+          fontSize={4.8}
+          fontWeight={700}
+          letterSpacing={0.4}
+          fill={overcurrent ? '#b42318' : outHigh ? '#166534' : '#4e5251'}
+          fontFamily="JetBrains Mono, monospace"
+        >
+          {meta.badge}
+        </text>
+
+        {/* Subtle pin logic-state indicator dots */}
+        {meta.singleInput ? (
+          <circle
+            cx={-16}
+            cy={0}
+            r={1.35}
+            fill={isRunning ? (aHigh ? '#16a34a' : '#cbd5e1') : '#cbd5e1'}
+            stroke={isRunning && aHigh ? '#166534' : '#94a3b8'}
+            strokeWidth={0.45}
+          />
+        ) : (
+          <>
+            <circle
+              cx={-16}
+              cy={-9.5}
+              r={1.35}
+              fill={isRunning ? (aHigh ? '#16a34a' : '#cbd5e1') : '#cbd5e1'}
+              stroke={isRunning && aHigh ? '#166534' : '#94a3b8'}
+              strokeWidth={0.45}
+            />
+            <circle
+              cx={-16}
+              cy={9.5}
+              r={1.35}
+              fill={isRunning ? (bHigh ? '#16a34a' : '#cbd5e1') : '#cbd5e1'}
+              stroke={isRunning && bHigh ? '#166534' : '#94a3b8'}
+              strokeWidth={0.45}
+            />
+          </>
+        )}
+        <circle
+          cx={16}
+          cy={0}
+          r={1.5}
+          fill={
+            overcurrent
+              ? '#b42318'
+              : isRunning
+                ? outHigh
+                  ? '#16a34a'
+                  : '#cbd5e1'
+                : '#cbd5e1'
+          }
+          stroke={
+            overcurrent
+              ? '#912018'
+              : isRunning && outHigh
+                ? '#166534'
+                : '#94a3b8'
+          }
+          strokeWidth={0.45}
+        />
+      </g>
+    ),
+  };
+}
+
+function renderArduinoUnoArt(ctx: DeviceArtContext): RenderedDeviceArt {
+  const usbPowered = getDeviceProp(ctx.device, ctx.part, 'usbPowered', true);
+  const sim = ctx.simOutput;
+  const powered = Boolean(ctx.isRunning && (sim?.mcuPowered ?? usbPowered));
+  const ledDuty = ctx.isRunning ? clamp(sim?.mcuLedBrightness ?? 0, 0, 1) : 0;
+  const txActive = Boolean(ctx.isRunning && sim?.mcuTxActive);
+  const rxActive = Boolean(ctx.isRunning && sim?.mcuRxActive);
+  const overcurrent = Boolean(ctx.isRunning && sim?.overcurrent);
+  const interactive = Boolean(ctx.onInteractiveAction);
+
+  const topLeftPins = [
+    { x: -60, label: 'AREF' },
+    { x: -50, label: 'GND' },
+    { x: -40, label: '13' },
+    { x: -30, label: '12' },
+    { x: -20, label: '~11' },
+    { x: -10, label: '~10' },
+    { x: 0, label: '~9' },
+    { x: 10, label: '8' },
+  ];
+  const topRightPins = [
+    { x: 30, label: '7' },
+    { x: 40, label: '~6' },
+    { x: 50, label: '~5' },
+    { x: 60, label: '4' },
+    { x: 70, label: '~3' },
+    { x: 80, label: '2' },
+    { x: 90, label: 'TX1' },
+    { x: 100, label: 'RX0' },
+  ];
+  const powerPins = [
+    { x: -20, label: 'IORF' },
+    { x: -10, label: 'RST' },
+    { x: 0, label: '3V3' },
+    { x: 10, label: '5V' },
+    { x: 20, label: 'GND' },
+    { x: 30, label: 'GND' },
+    { x: 40, label: 'VIN' },
+  ];
+  const analogPins = [
+    { x: 60, label: 'A0' },
+    { x: 70, label: 'A1' },
+    { x: 80, label: 'A2' },
+    { x: 90, label: 'A3' },
+    { x: 100, label: 'A4' },
+    { x: 110, label: 'A5' },
+  ];
+
+  const pcbPath =
+    'M -122 -90 L 118 -90 L 126 -82 L 126 -24 L 129 -20 L 129 66 L 122 73 L 122 90 L -122 90 Z';
+
+  return {
+    bounds: { minX: -136, minY: -94, maxX: 132, maxY: 94 },
+    sparkAnchor: { x: 0, y: 0 },
+    selectionOutline: (
+      <path
+        d={pcbPath}
+        fill="#3b8ed7"
+        stroke="#3b8ed7"
+        strokeWidth={3.2}
+        strokeLinejoin="round"
+      />
+    ),
+    element: (
+      <g>
+        {/* Teal-blue Arduino Uno R3 PCB */}
+        <path
+          d={pcbPath}
+          fill="#0b7a8e"
+          stroke={overcurrent ? '#b42318' : '#085968'}
+          strokeWidth={overcurrent ? 1.8 : 1.1}
+          strokeLinejoin="round"
+        />
+        <path
+          d="M -118 -86 L 116 -86 L 122 -80 L 122 68 L 118 86 L -118 86 Z"
+          fill="none"
+          stroke="#1394aa"
+          strokeWidth={0.6}
+          opacity={0.55}
+        />
+
+        {/* Mounting holes */}
+        {[
+          { cx: -78, cy: -80 },
+          { cx: 112, cy: -22 },
+          { cx: 112, cy: 58 },
+          { cx: -75, cy: 78 },
+        ].map((h, i) => (
+          <g key={i}>
+            <circle cx={h.cx} cy={h.cy} r={4.8} fill="#d4af37" opacity={0.85} />
+            <circle cx={h.cx} cy={h.cy} r={2.8} fill="#f4f4f5" />
+          </g>
+        ))}
+
+        {/* USB-B connector (left) */}
+        <rect
+          x={-134}
+          y={-56}
+          width={42}
+          height={34}
+          rx={2}
+          fill="#cfd5dc"
+          stroke="#7b8490"
+          strokeWidth={1}
+        />
+        <rect x={-134} y={-52} width={6} height={26} fill="#9aa3ae" />
+        <line x1={-124} y1={-48} x2={-96} y2={-48} stroke="#eef2f6" strokeWidth={1.2} />
+
+        {/* DC Barrel Jack (bottom-left) */}
+        <rect
+          x={-132}
+          y={44}
+          width={40}
+          height={28}
+          rx={2}
+          fill="#26292d"
+          stroke="#111315"
+          strokeWidth={1}
+        />
+        <rect x={-134} y={48} width={6} height={20} rx={1} fill="#3c4047" />
+        <rect x={-106} y={48} width={8} height={20} fill="#181a1d" />
+
+        {/* Interactive Reset tactile button (top-left) */}
+        <g
+          style={{ cursor: interactive ? 'pointer' : 'default' }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            if (!ctx.onInteractiveAction) return;
+            e.stopPropagation();
+            playSfx('pushButton');
+            ctx.onInteractiveAction('resetMcu');
+          }}
+        >
+          <title>Reset Arduino Uno MCU</title>
+          <rect
+            x={-114}
+            y={-82}
+            width={22}
+            height={18}
+            rx={2}
+            fill="#d7dce2"
+            stroke="#7b8490"
+            strokeWidth={0.8}
+          />
+          <circle cx={-103} cy={-73} r={5.2} fill="#f8fafc" stroke="#94a3b8" strokeWidth={0.8} />
+          <text
+            x={-103}
+            y={-58}
+            textAnchor="middle"
+            fontSize={4.2}
+            fontWeight={700}
+            fill="#e2f4f7"
+            fontFamily="Inter, sans-serif"
+          >
+            RESET
+          </text>
+        </g>
+
+        {/* ATmega16U2 USB interface IC & 16MHz crystal */}
+        <rect
+          x={-84}
+          y={-42}
+          width={18}
+          height={18}
+          rx={1.5}
+          fill="#22252a"
+          stroke="#4b5563"
+          strokeWidth={0.7}
+        />
+        <rect
+          x={-72}
+          y={-8}
+          width={26}
+          height={10}
+          rx={5}
+          fill="#d1d5db"
+          stroke="#9ca3af"
+          strokeWidth={0.8}
+        />
+
+        {/* Voltage regulator + electrolytic caps */}
+        <rect x={-104} y={14} width={14} height={18} rx={1} fill="#25282c" />
+        <rect x={-108} y={18} width={4} height={10} fill="#b8bec6" />
+        <circle cx={-66} cy={56} r={9.5} fill="#d1d5db" stroke="#64748b" strokeWidth={0.8} />
+        <path d="M -73 50 A 9 9 0 0 1 -59 50 Z" fill="#334155" />
+        <circle cx={-44} cy={56} r={9.5} fill="#d1d5db" stroke="#64748b" strokeWidth={0.8} />
+        <path d="M -51 50 A 9 9 0 0 1 -37 50 Z" fill="#334155" />
+
+        {/* ATmega328P DIP-28 Microcontroller */}
+        <g>
+          <rect
+            x={-16}
+            y={26}
+            width={116}
+            height={34}
+            rx={2}
+            fill="#1e2024"
+            stroke="#3f444d"
+            strokeWidth={0.8}
+          />
+          <rect
+            x={-12}
+            y={30}
+            width={108}
+            height={26}
+            rx={1}
+            fill="#2b2f36"
+          />
+          <path d="M -12 39 A 4 4 0 0 1 -12 47 Z" fill="#181a1d" />
+          {Array.from({ length: 14 }).map((_, idx) => {
+            const px = -8 + idx * 7.8;
+            return (
+              <g key={idx}>
+                <rect x={px} y={23} width={3.2} height={4} fill="#b8c0ca" />
+                <rect x={px} y={59} width={3.2} height={4} fill="#b8c0ca" />
+              </g>
+            );
+          })}
+          <text
+            x={42}
+            y={45}
+            textAnchor="middle"
+            fontSize={6.2}
+            fontWeight={600}
+            fill="#9ca3af"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            ATMEGA328P-PU
+          </text>
+        </g>
+
+        {/* Arduino UNO R3 Silkscreen */}
+        <g fill="#ffffff">
+          <circle cx={14} cy={-30} r={9} fill="none" stroke="#ffffff" strokeWidth={2.2} />
+          <circle cx={34} cy={-30} r={9} fill="none" stroke="#ffffff" strokeWidth={2.2} />
+          <line x1={10.5} y1={-30} x2={17.5} y2={-30} stroke="#ffffff" strokeWidth={1.8} />
+          <line x1={30.5} y1={-30} x2={37.5} y2={-30} stroke="#ffffff" strokeWidth={1.8} />
+          <line x1={34} y1={-33.5} x2={34} y2={-26.5} stroke="#ffffff" strokeWidth={1.8} />
+          <text
+            x={24}
+            y={-10}
+            textAnchor="middle"
+            fontSize={10}
+            fontWeight={800}
+            letterSpacing={1.2}
+            fontFamily="Inter, sans-serif"
+          >
+            ARDUINO
+          </text>
+          <rect x={-10} y={-4} width={42} height={14} rx={2} fill="#ffffff" />
+          <text
+            x={11}
+            y={6.2}
+            textAnchor="middle"
+            fontSize={9}
+            fontWeight={800}
+            fill="#0b7a8e"
+            fontFamily="Inter, sans-serif"
+          >
+            UNO
+          </text>
+          <rect x={35} y={-4} width={22} height={14} rx={2} fill="none" stroke="#ffffff" strokeWidth={1.3} />
+          <text
+            x={46}
+            y={6.2}
+            textAnchor="middle"
+            fontSize={8.5}
+            fontWeight={700}
+            fill="#ffffff"
+            fontFamily="Inter, sans-serif"
+          >
+            R3
+          </text>
+        </g>
+
+        {/* Status SMD LEDs: ON (green), L/D13 (amber), TX (amber), RX (amber) */}
+        <g>
+          {/* ON LED */}
+          <rect x={78} y={-42} width={10} height={6} rx={1} fill="#e2e8f0" stroke="#64748b" strokeWidth={0.5} />
+          <rect
+            x={80}
+            y={-41}
+            width={6}
+            height={4}
+            rx={0.6}
+            fill={powered ? '#22c55e' : '#94a3b8'}
+          />
+          {powered && (
+            <circle cx={83} cy={-39} r={7} fill="#22c55e" fillOpacity={0.28} />
+          )}
+          <text x={93} y={-37} fontSize={5} fontWeight={700} fill="#ffffff" fontFamily="Inter, sans-serif">
+            ON
+          </text>
+
+          {/* L (Pin 13) LED */}
+          <rect x={-52} y={-48} width={10} height={6} rx={1} fill="#e2e8f0" stroke="#64748b" strokeWidth={0.5} />
+          <rect
+            x={-50}
+            y={-47}
+            width={6}
+            height={4}
+            rx={0.6}
+            fill={ledDuty > 0.02 ? '#f59e0b' : '#94a3b8'}
+            fillOpacity={ledDuty > 0.02 ? 0.35 + ledDuty * 0.65 : 1}
+          />
+          {ledDuty > 0.02 && (
+            <circle cx={-47} cy={-45} r={7 + ledDuty * 3} fill="#f59e0b" fillOpacity={0.2 + ledDuty * 0.35} />
+          )}
+          <text x={-57} y={-43} textAnchor="end" fontSize={5} fontWeight={700} fill="#ffffff" fontFamily="Inter, sans-serif">
+            L
+          </text>
+
+          {/* TX LED */}
+          <rect x={-52} y={-36} width={10} height={6} rx={1} fill="#e2e8f0" stroke="#64748b" strokeWidth={0.5} />
+          <rect
+            x={-50}
+            y={-35}
+            width={6}
+            height={4}
+            rx={0.6}
+            fill={txActive ? '#f59e0b' : '#94a3b8'}
+          />
+          {txActive && <circle cx={-47} cy={-33} r={6} fill="#f59e0b" fillOpacity={0.35} />}
+          <text x={-57} y={-31} textAnchor="end" fontSize={5} fontWeight={700} fill="#ffffff" fontFamily="Inter, sans-serif">
+            TX
+          </text>
+
+          {/* RX LED */}
+          <rect x={-52} y={-24} width={10} height={6} rx={1} fill="#e2e8f0" stroke="#64748b" strokeWidth={0.5} />
+          <rect
+            x={-50}
+            y={-23}
+            width={6}
+            height={4}
+            rx={0.6}
+            fill={rxActive ? '#f59e0b' : '#94a3b8'}
+          />
+          {rxActive && <circle cx={-47} cy={-21} r={6} fill="#f59e0b" fillOpacity={0.35} />}
+          <text x={-57} y={-19} textAnchor="end" fontSize={5} fontWeight={700} fill="#ffffff" fontFamily="Inter, sans-serif">
+            RX
+          </text>
+        </g>
+
+        {/* ICSP 2x3 pin header */}
+        <rect x={100} y={-10} width={16} height={24} rx={1.5} fill="#1f2328" />
+        {[0, 1].map((col) =>
+          [0, 1, 2].map((row) => (
+            <circle
+              key={`icsp-${col}-${row}`}
+              cx={104.5 + col * 7}
+              cy={-4 + row * 6}
+              r={1.6}
+              fill="#d4af37"
+            />
+          ))
+        )}
+
+        {/* Top digital headers (AREF..D8, D7..D0) */}
+        <rect x={-66} y={-90} width={82} height={10} rx={1} fill="#1a1d21" />
+        <rect x={24} y={-90} width={82} height={10} rx={1} fill="#1a1d21" />
+        {[...topLeftPins, ...topRightPins].map((p) => (
+          <g key={p.label}>
+            <rect x={p.x - 2.6} y={-87.6} width={5.2} height={5.2} rx={0.6} fill="#0b0d0f" stroke="#4b5563" strokeWidth={0.4} />
+            <text
+              x={p.x}
+              y={-72}
+              textAnchor="end"
+              fontSize={5}
+              fontWeight={600}
+              fill="#eef7f9"
+              fontFamily="JetBrains Mono, monospace"
+              transform={`rotate(-90 ${p.x} -72)`}
+            >
+              {p.label}
+            </text>
+          </g>
+        ))}
+        <text x={20} y={-60} textAnchor="middle" fontSize={4.8} fontWeight={700} fill="#cbe8ee" fontFamily="Inter, sans-serif">
+          DIGITAL (PWM ~)
+        </text>
+
+        {/* Bottom Power & Analog In headers */}
+        <rect x={-26} y={80} width={72} height={10} rx={1} fill="#1a1d21" />
+        <rect x={54} y={80} width={62} height={10} rx={1} fill="#1a1d21" />
+        {[...powerPins, ...analogPins].map((p) => (
+          <g key={`${p.x}-${p.label}`}>
+            <rect x={p.x - 2.6} y={82.4} width={5.2} height={5.2} rx={0.6} fill="#0b0d0f" stroke="#4b5563" strokeWidth={0.4} />
+            <text
+              x={p.x}
+              y={77}
+              textAnchor="start"
+              fontSize={5}
+              fontWeight={600}
+              fill="#eef7f9"
+              fontFamily="JetBrains Mono, monospace"
+              transform={`rotate(-90 ${p.x} 77)`}
+            >
+              {p.label}
+            </text>
+          </g>
+        ))}
+        <text x={10} y={65} textAnchor="middle" fontSize={4.5} fontWeight={700} fill="#cbe8ee" fontFamily="Inter, sans-serif">
+          POWER
+        </text>
+        <text x={85} y={65} textAnchor="middle" fontSize={4.5} fontWeight={700} fill="#cbe8ee" fontFamily="Inter, sans-serif">
+          ANALOG IN
+        </text>
+      </g>
+    ),
+  };
+}
+
 const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt> = {
   'art/resistor.svg': renderResistorArt,
   'art/led-rgb.svg': renderRgbLedArt,
@@ -1729,6 +2432,15 @@ const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt
   'art/npn-transistor.svg': () => renderNpnTransistorArt(),
   'art/dc-motor.svg': renderDcMotorArt,
   'art/multimeter.svg': renderMultimeterArt,
+  'art/gate-and.svg': (ctx) => renderLogicGateArt('and', ctx),
+  'art/gate-or.svg': (ctx) => renderLogicGateArt('or', ctx),
+  'art/gate-not.svg': (ctx) => renderLogicGateArt('not', ctx),
+  'art/gate-nand.svg': (ctx) => renderLogicGateArt('nand', ctx),
+  'art/gate-nor.svg': (ctx) => renderLogicGateArt('nor', ctx),
+  'art/gate-xor.svg': (ctx) => renderLogicGateArt('xor', ctx),
+  'art/gate-xnor.svg': (ctx) => renderLogicGateArt('xnor', ctx),
+  'art/gate-buffer.svg': (ctx) => renderLogicGateArt('buffer', ctx),
+  'art/arduino-uno.svg': renderArduinoUnoArt,
 };
 
 export function renderDeviceArt(

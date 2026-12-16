@@ -508,4 +508,173 @@ describe('MNA DC Circuit Solver (devices.json registry)', () => {
     expect(offRes.componentOutputs.bp1.supplyVoltage).toBe(0);
     expect(Math.abs(offRes.componentOutputs.r1.currents['1'])).toBeLessThan(1e-5);
   });
+
+  it('evaluates full truth tables for all 2-input and 1-input logic gates', () => {
+    const twoInputCases: Array<{
+      deviceId: string;
+      expected: [boolean, boolean, boolean, boolean]; // (0,0), (0,1), (1,0), (1,1)
+    }> = [
+      { deviceId: 'and-gate', expected: [false, false, false, true] },
+      { deviceId: 'or-gate', expected: [false, true, true, true] },
+      { deviceId: 'nand-gate', expected: [true, true, true, false] },
+      { deviceId: 'nor-gate', expected: [true, false, false, false] },
+      { deviceId: 'xor-gate', expected: [false, true, true, false] },
+      { deviceId: 'xnor-gate', expected: [true, false, false, true] },
+    ];
+
+    const inputs: Array<[boolean, boolean]> = [
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ];
+
+    for (const { deviceId, expected } of twoInputCases) {
+      inputs.forEach(([inA, inB], idx) => {
+        const res = solveCircuit(
+          `${deviceId}-${idx}`,
+          [
+            part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+            part('swA', 'switch', { closed: inA }),
+            part('swB', 'switch', { closed: inB }),
+            part('u1', deviceId),
+          ],
+          [
+            wire('w1', 'ps1', 'pos', 'swA', '1'),
+            wire('w2', 'swA', '2', 'u1', 'a'),
+            wire('w3', 'ps1', 'pos', 'swB', '1'),
+            wire('w4', 'swB', '2', 'u1', 'b'),
+          ],
+          deviceMap
+        );
+
+        expect(res.converged).toBe(true);
+        expect(res.componentOutputs.u1.logicInputs).toEqual({ a: inA, b: inB });
+        expect(res.componentOutputs.u1.logicOutput).toBe(expected[idx]);
+        expect(res.componentOutputs.u1.pinVoltages.y).toBeCloseTo(
+          expected[idx] ? 5 : 0,
+          1
+        );
+      });
+    }
+
+    const singleInputCases: Array<{ deviceId: string; expected: [boolean, boolean] }> = [
+      { deviceId: 'not-gate', expected: [true, false] },
+      { deviceId: 'buffer-gate', expected: [false, true] },
+    ];
+
+    for (const { deviceId, expected } of singleInputCases) {
+      [false, true].forEach((inVal, idx) => {
+        const res = solveCircuit(
+          `${deviceId}-${idx}`,
+          [
+            part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+            part('sw1', 'switch', { closed: inVal }),
+            part('u1', deviceId),
+          ],
+          [
+            wire('w1', 'ps1', 'pos', 'sw1', '1'),
+            wire('w2', 'sw1', '2', 'u1', 'in'),
+          ],
+          deviceMap
+        );
+
+        expect(res.converged).toBe(true);
+        expect(res.componentOutputs.u1.logicInputs).toEqual({ in: inVal });
+        expect(res.componentOutputs.u1.logicOutput).toBe(expected[idx]);
+        expect(res.componentOutputs.u1.pinVoltages.y).toBeCloseTo(
+          expected[idx] ? 5 : 0,
+          1
+        );
+      });
+    }
+  });
+
+  it('propagates cascaded logic gates to drive LEDs and respects supply state & overcurrent', () => {
+    // Half-adder: Sum = A XOR B, Carry = A AND B, with A=1, B=1 -> Sum=0, Carry=1 (LED lights)
+    const halfAdder = solveCircuit(
+      'Half Adder 1+1',
+      [
+        part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+        part('swA', 'switch', { closed: true }),
+        part('swB', 'switch', { closed: true }),
+        part('uSum', 'xor-gate'),
+        part('uCarry', 'and-gate'),
+        part('rCarry', 'resistor', { resistance: 150, powerRating: 0.25 }),
+        part('dCarry', 'led', { color: 'green', forwardVoltage: 2, maxCurrent: 0.02 }),
+        part('uInv', 'not-gate'),
+      ],
+      [
+        wire('w1', 'ps1', 'pos', 'swA', '1'),
+        wire('w2', 'ps1', 'pos', 'swB', '1'),
+        wire('w3', 'swA', '2', 'uSum', 'a'),
+        wire('w4', 'swB', '2', 'uSum', 'b'),
+        wire('w5', 'swA', '2', 'uCarry', 'a'),
+        wire('w6', 'swB', '2', 'uCarry', 'b'),
+        wire('w7', 'uCarry', 'y', 'rCarry', '1'),
+        wire('w8', 'rCarry', '2', 'dCarry', 'anode'),
+        wire('w9', 'dCarry', 'cathode', 'ps1', 'neg'),
+        wire('w10', 'uSum', 'y', 'uInv', 'in'),
+      ],
+      deviceMap
+    );
+
+    expect(halfAdder.converged).toBe(true);
+    expect(halfAdder.componentOutputs.uSum.logicOutput).toBe(false);
+    expect(halfAdder.componentOutputs.uCarry.logicOutput).toBe(true);
+    expect(halfAdder.componentOutputs.uInv.logicOutput).toBe(true);
+    expect(halfAdder.componentOutputs.dCarry.ledBrightness).toBeGreaterThan(0.5);
+    expect(halfAdder.warnings).toEqual([]);
+
+    // Supply turned OFF de-energizes logic gate outputs
+    const poweredOff = solveCircuit(
+      'Supply Off',
+      [
+        part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: false }),
+        part('u1', 'not-gate'),
+      ],
+      [wire('w1', 'u1', 'in', 'ps1', 'neg')],
+      deviceMap
+    );
+    expect(poweredOff.converged).toBe(true);
+    expect(poweredOff.componentOutputs.u1.logicOutput).toBe(false);
+    expect(poweredOff.componentOutputs.u1.pinVoltages.y).toBeCloseTo(0, 4);
+
+    // Output shorted directly to ground while HIGH triggers OVERCURRENT warning
+    const shortedOut = solveCircuit(
+      'Gate Output Short',
+      [
+        part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+        part('u1', 'not-gate'),
+      ],
+      [
+        wire('w1', 'u1', 'in', 'ps1', 'neg'),
+        wire('w2', 'u1', 'y', 'ps1', 'neg'),
+      ],
+      deviceMap
+    );
+    expect(shortedOut.converged).toBe(true);
+    expect(shortedOut.componentOutputs.u1.overcurrent).toBe(true);
+    expect(
+      shortedOut.warnings.some((w) => w.code === 'OVERCURRENT' && w.partIds?.includes('u1'))
+    ).toBe(true);
+
+    // Custom 3.3V logic highVoltage and 1.65V threshold
+    const lowVoltageLogic = solveCircuit(
+      '3.3V Logic',
+      [
+        part('ps1', 'power-supply', { voltage: 3.3, currentLimit: 1, on: true }),
+        part('sw1', 'switch', { closed: true }),
+        part('u1', 'buffer-gate', { highVoltage: 3.3, threshold: 1.65 }),
+      ],
+      [
+        wire('w1', 'ps1', 'pos', 'sw1', '1'),
+        wire('w2', 'sw1', '2', 'u1', 'in'),
+      ],
+      deviceMap
+    );
+    expect(lowVoltageLogic.converged).toBe(true);
+    expect(lowVoltageLogic.componentOutputs.u1.logicOutput).toBe(true);
+    expect(lowVoltageLogic.componentOutputs.u1.pinVoltages.y).toBeCloseTo(3.3, 1);
+  });
 });

@@ -65,7 +65,7 @@ export const AdminPage: React.FC = () => {
     [devices]
   );
   const categories = useMemo(() => {
-    const set = new Set(['Basic', 'Output', 'Input', 'Power', 'Instruments', 'Prototyping']);
+    const set = new Set(['Basic', 'Output', 'Input', 'Power', 'Instruments', 'Prototyping', 'Logic']);
     for (const d of devices) set.add(d.category);
     return Array.from(set);
   }, [devices]);

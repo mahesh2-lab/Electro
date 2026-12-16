@@ -694,6 +694,340 @@
           "default": true
         }
       ]
+    },
+    {
+      "id": "and-gate",
+      "name": "AND Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicAnd",
+      "art": "art/gate-and.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "or-gate",
+      "name": "OR Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicOr",
+      "art": "art/gate-or.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "not-gate",
+      "name": "NOT Gate (Inverter)",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicNot",
+      "art": "art/gate-not.svg",
+      "pins": [
+        { "id": "in", "name": "Input", "x": -30, "y": 0 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "nand-gate",
+      "name": "NAND Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicNand",
+      "art": "art/gate-nand.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "nor-gate",
+      "name": "NOR Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicNor",
+      "art": "art/gate-nor.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "xor-gate",
+      "name": "XOR Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicXor",
+      "art": "art/gate-xor.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "xnor-gate",
+      "name": "XNOR Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicXnor",
+      "art": "art/gate-xnor.svg",
+      "pins": [
+        { "id": "a", "name": "Input A", "x": -30, "y": -10 },
+        { "id": "b", "name": "Input B", "x": -30, "y": 10 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "buffer-gate",
+      "name": "Buffer Gate",
+      "category": "Logic",
+      "refPrefix": "U",
+      "model": "logicBuffer",
+      "art": "art/gate-buffer.svg",
+      "pins": [
+        { "id": "in", "name": "Input", "x": -30, "y": 0 },
+        { "id": "y", "name": "Output Y", "x": 30, "y": 0 }
+      ],
+      "properties": [
+        {
+          "id": "highVoltage",
+          "label": "High output voltage",
+          "type": "number",
+          "default": 5,
+          "unit": "V",
+          "min": 1.2,
+          "max": 15,
+          "step": 0.1
+        },
+        {
+          "id": "threshold",
+          "label": "Input threshold",
+          "type": "number",
+          "default": 2.5,
+          "unit": "V",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "id": "arduino-uno",
+      "name": "Arduino Uno R3",
+      "category": "Microcontrollers",
+      "refPrefix": "U",
+      "model": "arduinoUno",
+      "art": "art/arduino-uno.svg",
+      "pins": [
+        { "id": "aref", "name": "AREF (Analog Reference)", "x": -60, "y": -85 },
+        { "id": "gnd3", "name": "GND (Digital Ground)", "x": -50, "y": -85 },
+        { "id": "d13", "name": "D13 (SCK / Built-in LED)", "x": -40, "y": -85 },
+        { "id": "d12", "name": "D12 (MISO)", "x": -30, "y": -85 },
+        { "id": "d11", "name": "D11 (PWM ~ / MOSI)", "x": -20, "y": -85 },
+        { "id": "d10", "name": "D10 (PWM ~ / SS)", "x": -10, "y": -85 },
+        { "id": "d9", "name": "D9 (PWM ~)", "x": 0, "y": -85 },
+        { "id": "d8", "name": "D8", "x": 10, "y": -85 },
+        { "id": "d7", "name": "D7", "x": 30, "y": -85 },
+        { "id": "d6", "name": "D6 (PWM ~)", "x": 40, "y": -85 },
+        { "id": "d5", "name": "D5 (PWM ~)", "x": 50, "y": -85 },
+        { "id": "d4", "name": "D4", "x": 60, "y": -85 },
+        { "id": "d3", "name": "D3 (PWM ~ / INT1)", "x": 70, "y": -85 },
+        { "id": "d2", "name": "D2 (INT0)", "x": 80, "y": -85 },
+        { "id": "d1", "name": "D1 (TX)", "x": 90, "y": -85 },
+        { "id": "d0", "name": "D0 (RX)", "x": 100, "y": -85 },
+        { "id": "ioref", "name": "IOREF", "x": -20, "y": 85 },
+        { "id": "reset", "name": "RESET", "x": -10, "y": 85 },
+        { "id": "3v3", "name": "3.3V", "x": 0, "y": 85 },
+        { "id": "5v", "name": "5V", "x": 10, "y": 85 },
+        { "id": "gnd1", "name": "GND", "x": 20, "y": 85 },
+        { "id": "gnd2", "name": "GND", "x": 30, "y": 85 },
+        { "id": "vin", "name": "VIN", "x": 40, "y": 85 },
+        { "id": "a0", "name": "A0 (Analog In 0)", "x": 60, "y": 85 },
+        { "id": "a1", "name": "A1 (Analog In 1)", "x": 70, "y": 85 },
+        { "id": "a2", "name": "A2 (Analog In 2)", "x": 80, "y": 85 },
+        { "id": "a3", "name": "A3 (Analog In 3)", "x": 90, "y": 85 },
+        { "id": "a4", "name": "A4 (SDA)", "x": 100, "y": 85 },
+        { "id": "a5", "name": "A5 (SCL)", "x": 110, "y": 85 }
+      ],
+      "properties": [
+        {
+          "id": "usbPowered",
+          "label": "USB 5V Power",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "boardVariant",
+          "label": "MCU Clock",
+          "type": "select",
+          "default": "16mhz",
+          "options": [
+            { "label": "ATmega328P @ 16 MHz", "value": "16mhz" }
+          ]
+        }
+      ]
     }
   ]
 }

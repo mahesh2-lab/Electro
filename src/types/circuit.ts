@@ -126,6 +126,15 @@ export interface ComponentSimOutput {
   /** Multimeter readout */
   meterValue?: number;
   meterUnit?: string;
+  /** Digital logic gate pin states when simulating */
+  logicInputs?: Record<string, boolean>;
+  logicOutput?: boolean;
+  /** Microcontroller board visual indicators */
+  mcuPowered?: boolean;
+  mcuLedBrightness?: number;
+  mcuTxActive?: boolean;
+  mcuRxActive?: boolean;
+  mcuPinModes?: Record<string, string>;
   /** General fault/overcurrent flag */
   overcurrent?: boolean;
 }

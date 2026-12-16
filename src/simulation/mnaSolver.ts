@@ -7,6 +7,7 @@ import type {
   Wire,
 } from '../types/circuit';
 import { SIMULATION_MODELS } from './models';
+import type { McuSolveContext } from './microcontrollers/arduino/bridge/ArduinoHardwareBridge';
 import { buildPartLabels, compileNetlist, pinKey } from './netlist';
 
 /** Solve linear system A * x = b via Gaussian elimination with partial pivoting */
@@ -61,7 +62,8 @@ export function solveCircuit(
   projectName: string,
   parts: PlacedPart[],
   wires: Wire[],
-  deviceMap: Record<string, DeviceDefinition>
+  deviceMap: Record<string, DeviceDefinition>,
+  mcuContext?: McuSolveContext
 ): SimulationResult {
   const compiled = compileNetlist(projectName, parts, wires, deviceMap);
   const { pinNetMap, nonGroundNets, netlistText } = compiled;
@@ -150,7 +152,7 @@ export function solveCircuit(
   const stateMap = new Map<string, unknown>();
   let converged = false;
   let totalIters = 0;
-  const MAX_OUTER = 14;
+  const MAX_OUTER = 32;
   const MAX_NR = 160;
 
   for (let outer = 0; outer < MAX_OUTER; outer++) {
@@ -226,6 +228,7 @@ export function solveCircuit(
             maxDiodeErr = Math.max(maxDiodeErr, err);
           },
           stateMap,
+          mcuContext,
         });
       }
 
@@ -256,9 +259,11 @@ export function solveCircuit(
       const changed = modelFn.updateBehavioralState({
         part,
         device,
+        hasAnyActiveSupply,
         nodeV,
         getNet: (pinId) => pinNetMap[pinKey(part.id, pinId)] ?? '0',
         stateMap,
+        mcuContext,
       });
       if (changed) outerChanged = true;
     }
@@ -294,6 +299,7 @@ export function solveCircuit(
         pinNetMap,
         stateMap,
         addWarning,
+        mcuContext,
       }) ?? {};
 
     componentOutputs[part.id] = {
