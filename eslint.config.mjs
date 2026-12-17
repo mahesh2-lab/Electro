@@ -9,7 +9,12 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
-    ignores: ['.next/**', 'out/**', 'dist/**', 'next-env.d.ts'],
+    ignores: [
+      '.next/**', 'out/**', 'dist/**', 'next-env.d.ts',
+      // Arduino packages and the generated WASM bindings ship with their toolchains.
+      '.mcu-toolchain-cache/**',
+      'src/simulation/microcontrollers/esp32/vendor/esp_emu.js',
+    ],
   },
   {
     settings: {
