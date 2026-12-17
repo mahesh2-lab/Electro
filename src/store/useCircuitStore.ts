@@ -4,7 +4,6 @@ import {
   getDefaultDeviceProperties,
   getDevicePins,
   loadDevicesFromUrl,
-  saveDevicesRegistry,
 } from "../registry/deviceLoader";
 import {
   DeviceDefinition,
@@ -25,7 +24,8 @@ import {
   snapToGrid,
 } from "../utils/geometry";
 import { playSfx, setSfxEnabledState } from "../utils/sfx";
-import { sanitizePlacedPart } from "../utils/storage";
+import { limitProjectName, sanitizePlacedPart } from "../utils/storage";
+import { autoArrangeCircuit as createAutoArrangement } from "../utils/autoArrangeCircuit";
 
 export const WIRE_COLORS = [
   "#16a34a", // green
@@ -63,8 +63,8 @@ function cloneWire(w: Wire, offset = 0, id = w.id, from = w.from, to = w.to): Wi
     from: { ...from },
     to: { ...to },
     points: w.points.map((p) => ({
-      x: offset ? snapToGrid(p.x + offset) : p.x,
-      y: offset ? snapToGrid(p.y + offset) : p.y,
+      x: p.x + offset,
+      y: p.y + offset,
     })),
   };
 }
@@ -110,8 +110,8 @@ function cloneSelectionWithOffset(
       ...src,
       id: nextId,
       name: undefined,
-      x: snapToGrid(src.x + offset),
-      y: snapToGrid(src.y + offset),
+      x: src.x + offset,
+      y: src.y + offset,
     });
   });
 
@@ -203,15 +203,6 @@ export interface CircuitStoreState {
   // Registry actions
   loadDevices: (url?: string) => Promise<void>;
   setDevices: (devices: DeviceDefinition[]) => void;
-  saveDeviceRegistry: (
-    devices: DeviceDefinition[],
-  ) => Promise<{ persistedTo: "server" | "local" }>;
-  upsertDeviceDefinition: (
-    device: DeviceDefinition,
-  ) => Promise<{ persistedTo: "server" | "local" }>;
-  deleteDeviceDefinition: (
-    deviceId: string,
-  ) => Promise<{ persistedTo: "server" | "local" }>;
 
   // UI actions
   setProjectName: (name: string) => void;
@@ -237,6 +228,7 @@ export interface CircuitStoreState {
     updater: Partial<ViewportState> | ((prev: ViewportState) => ViewportState),
   ) => void;
   zoomToFit: (canvasWidth: number, canvasHeight: number) => void;
+  reformatCircuit: () => void;
   toggleSimulation: () => void;
   setSimulationResult: (result: SimulationResult | null) => void;
 
@@ -375,33 +367,8 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       devicesError: null,
     }),
 
-  saveDeviceRegistry: async (devices) => {
-    const result = await saveDevicesRegistry(devices);
-    set({
-      devices,
-      deviceMap: buildDeviceMap(devices),
-      devicesLoading: false,
-      devicesError: null,
-    });
-    return result;
-  },
-
-  upsertDeviceDefinition: async (device) => {
-    const prev = get().devices;
-    const exists = prev.some((d) => d.id === device.id);
-    const next = exists
-      ? prev.map((d) => (d.id === device.id ? device : d))
-      : [...prev, device];
-    return get().saveDeviceRegistry(next);
-  },
-
-  deleteDeviceDefinition: async (deviceId) => {
-    const next = get().devices.filter((d) => d.id !== deviceId);
-    return get().saveDeviceRegistry(next);
-  },
-
   setProjectName: (name) => {
-    const next = name.trim() || "Untitled Circuit";
+    const next = limitProjectName(name) || "Untitled Circuit";
     if (next === get().projectName) return;
     set((s) => ({
       ...pushHistory(s),
@@ -420,7 +387,9 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       lastSavedAt: savedAt !== undefined ? savedAt : s.lastSavedAt,
     })),
   setViewTransition: (viewTransition) => set({ viewTransition }),
-  setSimulationPending: (simulationPending) => set({ simulationPending }),
+  setSimulationPending: (simulationPending) => {
+    if (get().simulationPending !== simulationPending) set({ simulationPending });
+  },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarCategory: (sidebarCategory) => set({ sidebarCategory }),
   setSidebarSearch: (sidebarSearch) => set({ sidebarSearch }),
@@ -521,7 +490,24 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     }));
   },
 
-  setSimulationResult: (simulationResult) => set({ simulationResult }),
+  reformatCircuit: () => {
+    if (get().isSimulating) return;
+    set((state) => {
+      if (state.parts.length === 0) return state;
+      const layout = createAutoArrangement(state.parts, state.wires, state.deviceMap);
+      return {
+        ...pushHistory(state),
+        parts: layout.parts,
+        wires: layout.wires,
+        selectedPartIds: [],
+        selectedWireIds: [],
+        selectedNoteId: null,
+      };
+    });
+    playSfx("partPlace");
+  },
+
+  setSimulationResult: (simulationResult) => set({ simulationResult, simulationPending: false }),
 
   captureHistory: () => {
     if (get().isSimulating) return;
@@ -553,14 +539,18 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
 
   moveParts: (moves, recordHistory = false) => {
     if (get().isSimulating || moves.length === 0) return;
-    const map = new Map(moves.map((m) => [m.id, m]));
-    set((s) => ({
-      ...(recordHistory ? pushHistory(s) : {}),
-      parts: s.parts.map((p) => {
-        const m = map.get(p.id);
-        return m ? { ...p, x: snapToGrid(m.x), y: snapToGrid(m.y) } : p;
-      }),
-    }));
+    const map = new Map(moves.map(m => [m.id, m]));
+    set(s => {
+      let changed = false;
+      const parts = s.parts.map(part => {
+        const move = map.get(part.id);
+        if (!move || (move.x === part.x && move.y === part.y)) return part;
+        changed = true;
+        return { ...part, x: move.x, y: move.y };
+      });
+      if (!changed) return s;
+      return { ...(recordHistory ? pushHistory(s) : {}), parts };
+    });
   },
 
   selectPart: (id, additive = false) =>
@@ -932,7 +922,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   loadProjectData: (data) =>
     set({
       ...RESET_PROJECT_FIELDS,
-      projectName: data.name?.trim() || "Untitled Circuit",
+      projectName: limitProjectName(data.name ?? "") || "Untitled Circuit",
       parts: (data.parts ?? []).map(sanitizePlacedPart),
       wires: data.wires ?? [],
       notes: data.notes ?? [],

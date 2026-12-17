@@ -1,19 +1,31 @@
 import type {
+  FirmwareArtifact,
   McuExecutionSliceResult,
   McuRuntimeDiagnostics,
   McuRuntimeSnapshot,
+  RuntimeCapabilities,
 } from '../microcontrollers/core/types';
+import type { McuWifiSimulationConfig } from './McuExecutionSession';
 
 export type McuWorkerRequest =
   | {
       type: 'init';
       requestId: number;
       boardId: string;
+      wifiSimulation?: McuWifiSimulationConfig;
     }
   | {
       type: 'loadFirmware';
       requestId: number;
-      hex: string;
+      firmware: FirmwareArtifact | string;
+    }
+  | {
+      type: 'start';
+      requestId: number;
+    }
+  | {
+      type: 'stop';
+      requestId: number;
     }
   | {
       type: 'stepSlice';
@@ -24,6 +36,8 @@ export type McuWorkerRequest =
       vcc: number;
       aref?: number;
       serialRxBytes?: number[];
+      i2cSlaveAddresses?: number[];
+      spiLoopback?: boolean;
     }
   | {
       type: 'stepInstruction';
@@ -32,6 +46,7 @@ export type McuWorkerRequest =
       connectedPins: Record<string, boolean>;
       vcc: number;
       aref?: number;
+      i2cSlaveAddresses?: number[];
     }
   | {
       type: 'serialRx';
@@ -64,6 +79,7 @@ export type McuWorkerResponse =
       type: 'ack';
       requestId: number;
       snapshot?: McuRuntimeSnapshot;
+      capabilities?: RuntimeCapabilities;
     }
   | {
       type: 'sliceResult';

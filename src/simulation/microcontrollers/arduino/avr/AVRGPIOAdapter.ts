@@ -28,6 +28,14 @@ interface TrackedPinAccum {
   transitions: number;
   lastSampledHigh: boolean;
   connected: boolean;
+  lastPwmDutyCycle?: number;
+  lastPwmFrequencyHz?: number;
+  lastPwmCycle?: number;
+  lastPulseRisingCycle?: number;
+  lastPulseWidthCycles?: number;
+  lastPulsePeriodCycles?: number;
+  repeatingPulse?: boolean;
+  lastPulseEdgeCycle?: number;
 }
 
 /**
@@ -97,6 +105,20 @@ export class AVRGPIOAdapter {
             (tracked.lastState === PinState.Low && nextState === PinState.High)
           ) {
             tracked.transitions++;
+            tracked.lastPulseEdgeCycle = now;
+            if (nextState === PinState.High) {
+              const rise = tracked.lastPulseRisingCycle;
+              if (rise !== undefined && now > rise) {
+                // A single HIGH-LOW-HIGH sequence can be an ordinary button change.
+                const period = now - rise;
+                const previous = tracked.lastPulsePeriodCycles;
+                tracked.repeatingPulse = previous !== undefined && Math.abs(period - previous) <= previous * 0.1;
+                tracked.lastPulsePeriodCycles = period;
+              }
+              tracked.lastPulseRisingCycle = now;
+            } else if (tracked.lastPulseRisingCycle !== undefined) {
+              tracked.lastPulseWidthCycles = now - tracked.lastPulseRisingCycle;
+            }
           }
           tracked.lastState = nextState;
           tracked.lastChangeCycle = now;
@@ -197,8 +219,19 @@ export class AVRGPIOAdapter {
       let impedanceOhms = AVR_INPUT_HIZ_OHMS;
       let pwmFrequencyHz: number | undefined;
       let floating = false;
+      const pulseIsFresh = tracked.repeatingPulse && tracked.lastPulseEdgeCycle !== undefined &&
+        now - tracked.lastPulseEdgeCycle <= clockHz * 0.06 &&
+        tracked.lastPulseWidthCycles !== undefined &&
+        tracked.lastPulsePeriodCycles !== undefined &&
+        tracked.lastPulsePeriodCycles > 0;
 
-      if (tracked.transitions >= 2 && (state === PinState.High || state === PinState.Low)) {
+      if (pulseIsFresh && (state === PinState.High || state === PinState.Low)) {
+        dutyCycle = Math.max(0, Math.min(1, tracked.lastPulseWidthCycles! / tracked.lastPulsePeriodCycles!));
+        pwmFrequencyHz = clockHz / tracked.lastPulsePeriodCycles!;
+        mode = dutyCycle >= 0.5 ? 'output_high' : 'output_low';
+        drivenVoltage = dutyCycle * vcc;
+        impedanceOhms = AVR_OUTPUT_IMPEDANCE_OHMS;
+      } else if (tracked.transitions >= 2 && (state === PinState.High || state === PinState.Low)) {
         dutyCycle = Math.max(0, Math.min(1, totalHighCycles / totalSliceCycles));
         mode = dutyCycle >= 0.5 ? 'output_high' : 'output_low';
         drivenVoltage = dutyCycle * vcc;
@@ -207,6 +240,24 @@ export class AVRGPIOAdapter {
         if (sliceSec > 0) {
           pwmFrequencyHz = Math.round((tracked.transitions / 2) / sliceSec);
         }
+        tracked.lastPwmDutyCycle = dutyCycle;
+        tracked.lastPwmFrequencyHz = pwmFrequencyHz;
+        tracked.lastPwmCycle = now;
+      } else if (
+        tracked.lastPwmDutyCycle !== undefined &&
+        tracked.lastPwmCycle !== undefined &&
+        now - tracked.lastPwmCycle <= clockHz * 0.005 &&
+        (state === PinState.High || state === PinState.Low)
+      ) {
+        // Deterministic stepping can end on a short slice wholly inside one
+        // PWM phase. Keep the most recent full-waveform measurement for at
+        // most 5 ms so the final phase does not turn a PWM output into a DC
+        // low/high reading. A persistent digital write naturally expires.
+        dutyCycle = tracked.lastPwmDutyCycle;
+        pwmFrequencyHz = tracked.lastPwmFrequencyHz;
+        mode = dutyCycle >= 0.5 ? 'output_high' : 'output_low';
+        drivenVoltage = dutyCycle * vcc;
+        impedanceOhms = AVR_OUTPUT_IMPEDANCE_OHMS;
       } else if (state === PinState.High) {
         mode = 'output_high';
         drivenVoltage = vcc;
@@ -237,6 +288,7 @@ export class AVRGPIOAdapter {
         pinId,
         mode,
         drivenVoltage,
+        driverVoltageNominal: vcc,
         dutyCycle,
         ...(pwmFrequencyHz !== undefined ? { pwmFrequencyHz } : {}),
         impedanceOhms,

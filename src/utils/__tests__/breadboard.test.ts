@@ -77,13 +77,13 @@ describe('Breadboard components (4 sizes + integrated power supply)', () => {
   it('generates exact pin counts, unique IDs, and 5px-grid coordinates for all 4 sizes', () => {
     const expectedPlainCounts: Record<BreadboardSize, number> = {
       mini: 170,
-      half: 400,
+      half: 420,
       full: 830,
       large: 1660,
     };
     const expectedSupplyCounts: Record<BreadboardSize, number> = {
       mini: 180, // 170 tie-points + 2x5 power output bus
-      half: 400,
+      half: 420,
       full: 830,
       large: 1660,
     };
@@ -100,7 +100,25 @@ describe('Breadboard components (4 sizes + integrated power supply)', () => {
       const supplyPins = getDevicePins(deviceMap['breadboard-power'], supplyPart);
       expect(supplyPins).toHaveLength(expectedSupplyCounts[size]);
       expect(new Set(supplyPins.map((p) => p.id)).size).toBe(supplyPins.length);
+    }
 
+    expect(BREADBOARD_SIZES.half.bodyWidth).toBe(330);
+    expect(BREADBOARD_SIZES.half.bodyHeight).toBe(212);
+    const halfPins = Object.fromEntries(
+      generateBreadboardPins('half', false).map((p) => [p.id, p])
+    );
+    expect(halfPins.tp_n1).toMatchObject({ x: -145, y: -95 });
+    expect(halfPins.tp_p1).toMatchObject({ x: -145, y: -85 });
+    expect(halfPins.j1).toMatchObject({ x: -145, y: -55 });
+    expect(halfPins.f1).toMatchObject({ x: -145, y: -15 });
+    expect(halfPins.e1).toMatchObject({ x: -145, y: 15 });
+    expect(halfPins.a1).toMatchObject({ x: -145, y: 55 });
+    expect(halfPins.bp_n1).toMatchObject({ x: -145, y: 85 });
+    expect(halfPins.bp_p1).toMatchObject({ x: -145, y: 95 });
+    expect(halfPins.a30).toMatchObject({ x: 145, y: 55 });
+
+    for (const size of ALL_SIZES) {
+      const supplyPart = makePart('bbp', 'breadboard-power', { size });
       for (const rot of [0, 90, 180, 270]) {
         const rotated = { ...supplyPart, x: 100, y: 120, rotation: rot };
         for (const pin of generateBreadboardPins(size, true)) {

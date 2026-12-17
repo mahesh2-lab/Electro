@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="800" viewBox="-45 -64 90 160" role="img" aria-labelledby="title desc">
+  <title id="title">MQ gas sensor module</title>
+  <desc id="desc">Blue sensor board with four through-holes, copper traces, vias and two SMD parts, a gray cylindrical gas sensor with a woven metal mesh top, three test pads, and a four-pin header with silver pins.</desc>
+
+  <defs>
+    <linearGradient id="fm-board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2858DA"/>
+      <stop offset="1" stop-color="#1C42BB"/>
+    </linearGradient>
+    <linearGradient id="fm-tin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E4E8EC"/>
+      <stop offset="1" stop-color="#AEB4BB"/>
+    </linearGradient>
+    <radialGradient id="fm-solder" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#F3F5F7"/>
+      <stop offset="1" stop-color="#9AA0A7"/>
+    </radialGradient>
+    <linearGradient id="fm-pin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5C6166"/>
+      <stop offset="0.3" stop-color="#EEF0F2"/>
+      <stop offset="0.6" stop-color="#B6BBC1"/>
+      <stop offset="1" stop-color="#4C5156"/>
+    </linearGradient>
+    <linearGradient id="fm-housing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A4C50"/>
+      <stop offset="1" stop-color="#1A1B1D"/>
+    </linearGradient>
+    <linearGradient id="fm-side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8E9298"/>
+      <stop offset="0.55" stop-color="#7C8086"/>
+      <stop offset="1" stop-color="#686C72"/>
+    </linearGradient>
+    <radialGradient id="fm-cap" cx="0.33" cy="0.28" r="0.9">
+      <stop offset="0" stop-color="#C4C7CB"/>
+      <stop offset="1" stop-color="#8F9399"/>
+    </radialGradient>
+    <radialGradient id="fm-shine" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.24"/>
+    </radialGradient>
+    <clipPath id="fm-clip"><circle cx="0" cy="0" r="22"/></clipPath>
+  </defs>
+
+  <!-- ===== pin header ===== -->
+  <g id="pins"><path d="M-16.25,60V89.2L-15.55,92.5H-14.45L-13.75,89.2V60Z" fill="url(#fm-pin)" stroke="#4B5055" stroke-width="0.3" stroke-linejoin="round"/><path d="M-16.25,89.2L-15.55,92.5H-14.45L-13.75,89.2Z" fill="#6E747A" opacity="0.7"/><path d="M-6.25,60V89.2L-5.55,92.5H-4.45L-3.75,89.2V60Z" fill="url(#fm-pin)" stroke="#4B5055" stroke-width="0.3" stroke-linejoin="round"/><path d="M-6.25,89.2L-5.55,92.5H-4.45L-3.75,89.2Z" fill="#6E747A" opacity="0.7"/><path d="M3.75,60V89.2L4.45,92.5H5.55L6.25,89.2V60Z" fill="url(#fm-pin)" stroke="#4B5055" stroke-width="0.3" stroke-linejoin="round"/><path d="M3.75,89.2L4.45,92.5H5.55L6.25,89.2Z" fill="#6E747A" opacity="0.7"/><path d="M13.75,60V89.2L14.45,92.5H15.55L16.25,89.2V60Z" fill="url(#fm-pin)" stroke="#4B5055" stroke-width="0.3" stroke-linejoin="round"/><path d="M13.75,89.2L14.45,92.5H15.55L16.25,89.2Z" fill="#6E747A" opacity="0.7"/></g>
+  <g id="housing">
+    <rect x="-20.5" y="58.5" width="41" height="5.5" rx="0.6" fill="url(#fm-housing)" stroke="#0E0F10" stroke-width="0.3"/>
+    <rect x="-20.2" y="58.8" width="40.4" height="0.9" fill="#FFFFFF" opacity="0.18"/>
+    <g fill="#101113" stroke="#5A5D62" stroke-width="0.2">
+      <rect x="-16.4" y="60.3" width="2.8" height="2.2"/><rect x="-6.4" y="60.3" width="2.8" height="2.2"/>
+      <rect x="3.6" y="60.3" width="2.8" height="2.2"/><rect x="13.6" y="60.3" width="2.8" height="2.2"/>
+    </g>
+    
+  </g>
+  <g id="pin-tips" fill="url(#fm-pin)" stroke="#4B5055" stroke-width="0.3" stroke-linejoin="round">
+    <path d="M-16.25,64V89.2L-15.55,92.5H-14.45L-13.75,89.2V64Z"/>
+    <path d="M-6.25,64V89.2L-5.55,92.5H-4.45L-3.75,89.2V64Z"/>
+    <path d="M3.75,64V89.2L4.45,92.5H5.55L6.25,89.2V64Z"/>
+    <path d="M13.75,64V89.2L14.45,92.5H15.55L16.25,89.2V64Z"/>
+  </g>
+
+  <!-- ===== board ===== -->
+  <path id="board" d="M-38,-60H38A2,2 0 0 1 40,-58V58A2,2 0 0 1 38,60H-38A2,2 0 0 1 -40,58V-58A2,2 0 0 1 -38,-60ZM-33.95,-51.5a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0ZM26.55,-51.5a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0ZM-33.95,45.4a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0ZM26.55,45.4a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" fill="url(#fm-board)" fill-rule="evenodd" stroke="#11308E" stroke-width="0.5"/>
+  <g id="board-edge" fill="none" stroke-linecap="round">
+    <path d="M-38,-59.4H38M-39.4,-58V58" stroke="#6C93F2" stroke-opacity="0.55" stroke-width="0.4"/>
+    <path d="M38,59.4H-38M39.4,58V-58" stroke="#0C2276" stroke-opacity="0.55" stroke-width="0.4"/>
+  </g>
+
+  <!-- ===== copper traces under solder mask ===== -->
+  <g id="traces" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-15,53V47L-12,44V18M-5,53V18M5,53V18M15,53V47L12,44V18M-18.5,26.6H-12M-28.5,16.9L-20,8.4" stroke="#16389F" stroke-width="1.7"/>
+    <path d="M-15,53V47L-12,44V18M-5,53V18M5,53V18M15,53V47L12,44V18M-18.5,26.6H-12M-28.5,16.9L-20,8.4" stroke="#3566DD" stroke-width="1.15"/>
+  </g>
+
+  <!-- ===== silkscreen (outlines only) ===== -->
+  <g id="silkscreen" fill="none" stroke="#EAF0FF" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M29.5,6V32.5h-4"/>
+    <rect x="-8.4" y="32.2" width="16.8" height="7.6" rx="0.6" stroke-width="0.35"/>
+    <rect x="3" y="26.4" width="14" height="6" rx="0.6" stroke-width="0.35" stroke-opacity="0"/>
+    <path d="M-20.5,49.5h1.6M-19.7,48.7v1.6" stroke-width="0.35"/>
+  </g>
+
+  <!-- ===== mounting holes ===== -->
+  <g id="mounting-holes"><path d="M-35.45,-51.5a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0ZM-33.95,-51.5a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" fill="url(#fm-tin)" fill-rule="evenodd" stroke="#7E848C" stroke-width="0.3"/><circle cx="-30.25" cy="-51.5" r="3.7" fill="none" stroke="#0F2A80" stroke-opacity="0.45" stroke-width="0.3"/><path d="M25.05,-51.5a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0ZM26.55,-51.5a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" fill="url(#fm-tin)" fill-rule="evenodd" stroke="#7E848C" stroke-width="0.3"/><circle cx="30.25" cy="-51.5" r="3.7" fill="none" stroke="#0F2A80" stroke-opacity="0.45" stroke-width="0.3"/><path d="M-35.45,45.4a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0ZM-33.95,45.4a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" fill="url(#fm-tin)" fill-rule="evenodd" stroke="#7E848C" stroke-width="0.3"/><circle cx="-30.25" cy="45.4" r="3.7" fill="none" stroke="#0F2A80" stroke-opacity="0.45" stroke-width="0.3"/><path d="M25.05,45.4a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0ZM26.55,45.4a3.7,3.7 0 1,0 7.4,0a3.7,3.7 0 1,0 -7.4,0Z" fill="url(#fm-tin)" fill-rule="evenodd" stroke="#7E848C" stroke-width="0.3"/><circle cx="30.25" cy="45.4" r="3.7" fill="none" stroke="#0F2A80" stroke-opacity="0.45" stroke-width="0.3"/></g>
+
+  <!-- ===== SMD parts ===== -->
+  <g id="smd-pads"><rect x="-6.6" y="34.0" width="3.2" height="4.0" rx="0.4" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><rect x="3.4" y="34.0" width="3.2" height="4.0" rx="0.4" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><rect x="3.4" y="27.5" width="3.2" height="4.0" rx="0.4" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><rect x="10.4" y="27.5" width="3.2" height="4.0" rx="0.4" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/></g>
+  <g id="smd-r1"><rect x="-3.8" y="34.45" width="7.6" height="3.1" rx="0.35" fill="#1B1C1E"/><rect x="-3.8" y="34.45" width="1.3" height="3.1" rx="0.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.2"/><rect x="2.5" y="34.45" width="1.3" height="3.1" rx="0.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.2"/><rect x="-2.5" y="34.45" width="5.0" height="0.6" fill="#FFFFFF" opacity="0.18"/></g>
+  <g id="smd-c1"><rect x="5.0" y="27.95" width="7.0" height="3.1" rx="0.35" fill="#A87D4A"/><rect x="5.0" y="27.95" width="1.3" height="3.1" rx="0.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.2"/><rect x="10.7" y="27.95" width="1.3" height="3.1" rx="0.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.2"/><rect x="6.3" y="27.95" width="4.4" height="0.6" fill="#FFFFFF" opacity="0.18"/></g>
+
+  <!-- ===== vias ===== -->
+  <g id="vias"><circle cx="-12" cy="33" r="1.25" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><circle cx="-12" cy="33" r="0.5" fill="#2A3F8F"/><circle cx="-5" cy="25" r="1.25" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><circle cx="-5" cy="25" r="0.5" fill="#2A3F8F"/><circle cx="12" cy="38" r="1.25" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><circle cx="12" cy="38" r="0.5" fill="#2A3F8F"/><circle cx="5" cy="44.5" r="1.25" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.25"/><circle cx="5" cy="44.5" r="0.5" fill="#2A3F8F"/></g>
+
+  <!-- ===== test pads ===== -->
+  <g id="test-pads"><circle cx="-28.5" cy="16.9" r="3.2" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="-28.5" cy="16.9" r="1.66" fill="#2A3F8F"/><circle cx="-28.5" cy="16.9" r="1.66" fill="none" stroke="#0F2A80" stroke-opacity="0.5" stroke-width="0.25"/><circle cx="-18.5" cy="26.6" r="3.2" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="-18.5" cy="26.6" r="1.66" fill="#2A3F8F"/><circle cx="-18.5" cy="26.6" r="1.66" fill="none" stroke="#0F2A80" stroke-opacity="0.5" stroke-width="0.25"/><circle cx="-27.5" cy="36.7" r="3.0" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="-27.5" cy="36.7" r="1.56" fill="#2A3F8F"/><circle cx="-27.5" cy="36.7" r="1.56" fill="none" stroke="#0F2A80" stroke-opacity="0.5" stroke-width="0.25"/></g>
+
+  <!-- ===== header pads ===== -->
+  <g id="header-pads"><rect x="-18.3" y="49.7" width="6.6" height="6.6" rx="0.6" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="-15" cy="53" r="2.1" fill="url(#fm-solder)"/><rect x="-15.9" y="52.1" width="1.8" height="1.8" fill="#3E4348"/><circle cx="-5" cy="53" r="3.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="-5" cy="53" r="2.1" fill="url(#fm-solder)"/><rect x="-5.9" y="52.1" width="1.8" height="1.8" fill="#3E4348"/><circle cx="5" cy="53" r="3.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="5" cy="53" r="2.1" fill="url(#fm-solder)"/><rect x="4.1" y="52.1" width="1.8" height="1.8" fill="#3E4348"/><circle cx="15" cy="53" r="3.3" fill="url(#fm-tin)" stroke="#7E848C" stroke-width="0.3"/><circle cx="15" cy="53" r="2.1" fill="url(#fm-solder)"/><rect x="14.1" y="52.1" width="1.8" height="1.8" fill="#3E4348"/></g>
+
+  <!-- ===== sensor ===== -->
+  <g id="sensor">
+    <circle cx="1.6" cy="-9.6" r="33.2" fill="#0A1F6B" opacity="0.18"/>
+    <circle cx="0.9" cy="-10.6" r="33.2" fill="#0A1F6B" opacity="0.26"/>
+    <circle cx="0.3" cy="-12" r="33.2" fill="url(#fm-side)"/>
+    <circle cx="0" cy="-16" r="33" fill="url(#fm-cap)" stroke="#7F8389" stroke-width="0.5"/>
+    <circle cx="0" cy="-16" r="32.1" fill="none" stroke="#E3E5E8" stroke-opacity="0.55" stroke-width="0.4"/>
+    <circle cx="0" cy="-16" r="28.2" fill="none" stroke="#7F8389" stroke-opacity="0.55" stroke-width="0.3"/>
+    <circle cx="0" cy="-16" r="27.2" fill="none" stroke="#E3E5E8" stroke-opacity="0.5" stroke-width="0.3"/>
+    <circle cx="0" cy="-16.5" r="24.2" fill="#8D9298" stroke="#6E7378" stroke-width="0.5"/>
+    <circle cx="0" cy="-16.5" r="23.4" fill="#4E4A44"/>
+    <g transform="translate(0,-16.5)">
+      <circle cx="0" cy="0" r="22" fill="#A39D93"/>
+      <g clip-path="url(#fm-clip)" fill="none">
+        <path d="M-23,-68.45L23,-22.45M-23,-67.35L23,-21.35M-23,-66.25L23,-20.25M-23,-65.15L23,-19.15M-23,-64.05L23,-18.05M-23,-62.95L23,-16.95M-23,-61.85L23,-15.85M-23,-60.75L23,-14.75M-23,-59.65L23,-13.65M-23,-58.55L23,-12.55M-23,-57.45L23,-11.45M-23,-56.35L23,-10.35M-23,-55.25L23,-9.25M-23,-54.15L23,-8.15M-23,-53.05L23,-7.05M-23,-51.95L23,-5.95M-23,-50.85L23,-4.85M-23,-49.75L23,-3.75M-23,-48.65L23,-2.65M-23,-47.55L23,-1.55M-23,-46.45L23,-0.45M-23,-45.35L23,0.65M-23,-44.25L23,1.75M-23,-43.15L23,2.85M-23,-42.05L23,3.95M-23,-40.95L23,5.05M-23,-39.85L23,6.15M-23,-38.75L23,7.25M-23,-37.65L23,8.35M-23,-36.55L23,9.45M-23,-35.45L23,10.55M-23,-34.35L23,11.65M-23,-33.25L23,12.75M-23,-32.15L23,13.85M-23,-31.05L23,14.95M-23,-29.95L23,16.05M-23,-28.85L23,17.15M-23,-27.75L23,18.25M-23,-26.65L23,19.35M-23,-25.55L23,20.45M-23,-24.45L23,21.55M-23,-23.35L23,22.65M-23,-22.25L23,23.75M-23,-21.15L23,24.85M-23,-20.05L23,25.95M-23,-18.95L23,27.05M-23,-17.85L23,28.15M-23,-16.75L23,29.25M-23,-15.65L23,30.35M-23,-14.55L23,31.45M-23,-13.45L23,32.55M-23,-12.35L23,33.65M-23,-11.25L23,34.75M-23,-10.15L23,35.85M-23,-9.05L23,36.95M-23,-7.95L23,38.05M-23,-6.85L23,39.15M-23,-5.75L23,40.25M-23,-4.65L23,41.35M-23,-3.55L23,42.45M-23,-2.45L23,43.55M-23,-1.35L23,44.65M-23,-0.25L23,45.75M-23,0.85L23,46.85M-23,1.95L23,47.95M-23,3.05L23,49.05M-23,4.15L23,50.15M-23,5.25L23,51.25M-23,6.35L23,52.35M-23,7.45L23,53.45M-23,8.55L23,54.55M-23,9.65L23,55.65M-23,10.75L23,56.75M-23,11.85L23,57.85M-23,12.95L23,58.95M-23,14.05L23,60.05M-23,15.15L23,61.15M-23,16.25L23,62.25M-23,17.35L23,63.35M-23,18.45L23,64.45M-23,19.55L23,65.55M-23,20.65L23,66.65M-23,21.75L23,67.75M-23,22.85L23,68.85M-23,-22.45L23,-68.45M-23,-21.35L23,-67.35M-23,-20.25L23,-66.25M-23,-19.15L23,-65.15M-23,-18.05L23,-64.05M-23,-16.95L23,-62.95M-23,-15.85L23,-61.85M-23,-14.75L23,-60.75M-23,-13.65L23,-59.65M-23,-12.55L23,-58.55M-23,-11.45L23,-57.45M-23,-10.35L23,-56.35M-23,-9.25L23,-55.25M-23,-8.15L23,-54.15M-23,-7.05L23,-53.05M-23,-5.95L23,-51.95M-23,-4.85L23,-50.85M-23,-3.75L23,-49.75M-23,-2.65L23,-48.65M-23,-1.55L23,-47.55M-23,-0.45L23,-46.45M-23,0.65L23,-45.35M-23,1.75L23,-44.25M-23,2.85L23,-43.15M-23,3.95L23,-42.05M-23,5.05L23,-40.95M-23,6.15L23,-39.85M-23,7.25L23,-38.75M-23,8.35L23,-37.65M-23,9.45L23,-36.55M-23,10.55L23,-35.45M-23,11.65L23,-34.35M-23,12.75L23,-33.25M-23,13.85L23,-32.15M-23,14.95L23,-31.05M-23,16.05L23,-29.95M-23,17.15L23,-28.85M-23,18.25L23,-27.75M-23,19.35L23,-26.65M-23,20.45L23,-25.55M-23,21.55L23,-24.45M-23,22.65L23,-23.35M-23,23.75L23,-22.25M-23,24.85L23,-21.15M-23,25.95L23,-20.05M-23,27.05L23,-18.95M-23,28.15L23,-17.85M-23,29.25L23,-16.75M-23,30.35L23,-15.65M-23,31.45L23,-14.55M-23,32.55L23,-13.45M-23,33.65L23,-12.35M-23,34.75L23,-11.25M-23,35.85L23,-10.15M-23,36.95L23,-9.05M-23,38.05L23,-7.95M-23,39.15L23,-6.85M-23,40.25L23,-5.75M-23,41.35L23,-4.65M-23,42.45L23,-3.55M-23,43.55L23,-2.45M-23,44.65L23,-1.35M-23,45.75L23,-0.25M-23,46.85L23,0.85M-23,47.95L23,1.95M-23,49.05L23,3.05M-23,50.15L23,4.15M-23,51.25L23,5.25M-23,52.35L23,6.35M-23,53.45L23,7.45M-23,54.55L23,8.55M-23,55.65L23,9.65M-23,56.75L23,10.75M-23,57.85L23,11.85M-23,58.95L23,12.95M-23,60.05L23,14.05M-23,61.15L23,15.15M-23,62.25L23,16.25M-23,63.35L23,17.35M-23,64.45L23,18.45M-23,65.55L23,19.55M-23,66.65L23,20.65M-23,67.75L23,21.75M-23,68.85L23,22.85" stroke="#D3CCBF" stroke-width="0.2"/>
+        <path d="M-23,-69.00L23,-23.00M-23,-67.90L23,-21.90M-23,-66.80L23,-20.80M-23,-65.70L23,-19.70M-23,-64.60L23,-18.60M-23,-63.50L23,-17.50M-23,-62.40L23,-16.40M-23,-61.30L23,-15.30M-23,-60.20L23,-14.20M-23,-59.10L23,-13.10M-23,-58.00L23,-12.00M-23,-56.90L23,-10.90M-23,-55.80L23,-9.80M-23,-54.70L23,-8.70M-23,-53.60L23,-7.60M-23,-52.50L23,-6.50M-23,-51.40L23,-5.40M-23,-50.30L23,-4.30M-23,-49.20L23,-3.20M-23,-48.10L23,-2.10M-23,-47.00L23,-1.00M-23,-45.90L23,0.10M-23,-44.80L23,1.20M-23,-43.70L23,2.30M-23,-42.60L23,3.40M-23,-41.50L23,4.50M-23,-40.40L23,5.60M-23,-39.30L23,6.70M-23,-38.20L23,7.80M-23,-37.10L23,8.90M-23,-36.00L23,10.00M-23,-34.90L23,11.10M-23,-33.80L23,12.20M-23,-32.70L23,13.30M-23,-31.60L23,14.40M-23,-30.50L23,15.50M-23,-29.40L23,16.60M-23,-28.30L23,17.70M-23,-27.20L23,18.80M-23,-26.10L23,19.90M-23,-25.00L23,21.00M-23,-23.90L23,22.10M-23,-22.80L23,23.20M-23,-21.70L23,24.30M-23,-20.60L23,25.40M-23,-19.50L23,26.50M-23,-18.40L23,27.60M-23,-17.30L23,28.70M-23,-16.20L23,29.80M-23,-15.10L23,30.90M-23,-14.00L23,32.00M-23,-12.90L23,33.10M-23,-11.80L23,34.20M-23,-10.70L23,35.30M-23,-9.60L23,36.40M-23,-8.50L23,37.50M-23,-7.40L23,38.60M-23,-6.30L23,39.70M-23,-5.20L23,40.80M-23,-4.10L23,41.90M-23,-3.00L23,43.00M-23,-1.90L23,44.10M-23,-0.80L23,45.20M-23,0.30L23,46.30M-23,1.40L23,47.40M-23,2.50L23,48.50M-23,3.60L23,49.60M-23,4.70L23,50.70M-23,5.80L23,51.80M-23,6.90L23,52.90M-23,8.00L23,54.00M-23,9.10L23,55.10M-23,10.20L23,56.20M-23,11.30L23,57.30M-23,12.40L23,58.40M-23,13.50L23,59.50M-23,14.60L23,60.60M-23,15.70L23,61.70M-23,16.80L23,62.80M-23,17.90L23,63.90M-23,19.00L23,65.00M-23,20.10L23,66.10M-23,21.20L23,67.20M-23,22.30L23,68.30M-23,-23.00L23,-69.00M-23,-21.90L23,-67.90M-23,-20.80L23,-66.80M-23,-19.70L23,-65.70M-23,-18.60L23,-64.60M-23,-17.50L23,-63.50M-23,-16.40L23,-62.40M-23,-15.30L23,-61.30M-23,-14.20L23,-60.20M-23,-13.10L23,-59.10M-23,-12.00L23,-58.00M-23,-10.90L23,-56.90M-23,-9.80L23,-55.80M-23,-8.70L23,-54.70M-23,-7.60L23,-53.60M-23,-6.50L23,-52.50M-23,-5.40L23,-51.40M-23,-4.30L23,-50.30M-23,-3.20L23,-49.20M-23,-2.10L23,-48.10M-23,-1.00L23,-47.00M-23,0.10L23,-45.90M-23,1.20L23,-44.80M-23,2.30L23,-43.70M-23,3.40L23,-42.60M-23,4.50L23,-41.50M-23,5.60L23,-40.40M-23,6.70L23,-39.30M-23,7.80L23,-38.20M-23,8.90L23,-37.10M-23,10.00L23,-36.00M-23,11.10L23,-34.90M-23,12.20L23,-33.80M-23,13.30L23,-32.70M-23,14.40L23,-31.60M-23,15.50L23,-30.50M-23,16.60L23,-29.40M-23,17.70L23,-28.30M-23,18.80L23,-27.20M-23,19.90L23,-26.10M-23,21.00L23,-25.00M-23,22.10L23,-23.90M-23,23.20L23,-22.80M-23,24.30L23,-21.70M-23,25.40L23,-20.60M-23,26.50L23,-19.50M-23,27.60L23,-18.40M-23,28.70L23,-17.30M-23,29.80L23,-16.20M-23,30.90L23,-15.10M-23,32.00L23,-14.00M-23,33.10L23,-12.90M-23,34.20L23,-11.80M-23,35.30L23,-10.70M-23,36.40L23,-9.60M-23,37.50L23,-8.50M-23,38.60L23,-7.40M-23,39.70L23,-6.30M-23,40.80L23,-5.20M-23,41.90L23,-4.10M-23,43.00L23,-3.00M-23,44.10L23,-1.90M-23,45.20L23,-0.80M-23,46.30L23,0.30M-23,47.40L23,1.40M-23,48.50L23,2.50M-23,49.60L23,3.60M-23,50.70L23,4.70M-23,51.80L23,5.80M-23,52.90L23,6.90M-23,54.00L23,8.00M-23,55.10L23,9.10M-23,56.20L23,10.20M-23,57.30L23,11.30M-23,58.40L23,12.40M-23,59.50L23,13.50M-23,60.60L23,14.60M-23,61.70L23,15.70M-23,62.80L23,16.80M-23,63.90L23,17.90M-23,65.00L23,19.00M-23,66.10L23,20.10M-23,67.20L23,21.20M-23,68.30L23,22.30" stroke="#58544C" stroke-width="0.3"/>
+      </g>
+      <circle cx="0" cy="0" r="22" fill="url(#fm-shine)"/>
+      <path d="M-21.42,-7.8A22.8,22.8 0 0 1 -3.96,-22.45" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="0.5" stroke-linecap="round"/>
+      <path d="M21.42,7.8A22.8,22.8 0 0 1 3.96,22.45" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="0.5" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

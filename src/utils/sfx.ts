@@ -40,7 +40,7 @@ const SAMPLE_URLS: Record<FileSampleKey, string> = {
   psOff: '/audiofx/ps_switch_off.wav',
   push: '/audiofx/push_button.wav',
   slideOn: '/audiofx/slide_switch_on.wav',
-  slideOff: '/audiofx/slide_switcch_off.wav',
+  slideOff: '/audiofx/slide_switch_off.wav',
 };
 
 interface SfxRecipe {
@@ -567,10 +567,6 @@ export function setSfxEnabledState(enabled: boolean, persist = true): void {
   if (persist) {
     writeStoredSfxEnabled(enabled);
   }
-}
-
-export function getSfxEnabledState(): boolean {
-  return sfxEnabled;
 }
 
 function playBuffer(ctx: AudioContext, buf: AudioBuffer, recipe: SfxRecipe): void {

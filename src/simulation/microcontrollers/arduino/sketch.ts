@@ -1,139 +1,18 @@
+import { createDefaultSketchFiles } from './examples';
 import type { PlacedPart } from '../../../types/circuit';
+import type { BoardDefinition, FirmwareArtifact } from '../core/types';
 
 export interface SketchFile {
   name: string;
   content: string;
 }
 
-export interface ArduinoSketchState {
-  boardId: string;
-  fqbn: string;
-  files: SketchFile[];
-  activeFile: string;
-}
-
-export const DEFAULT_ARDUINO_INO = `// Blink LED on D13 (built-in LED + external LED on pin 13)
-void setup() {
-  pinMode(13, OUTPUT);
-  Serial.begin(9600);
-  Serial.println("Arduino Uno ready");
-}
-
-void loop() {
-  digitalWrite(13, HIGH);
-  Serial.println("LED ON");
-  delay(500);
-  digitalWrite(13, LOW);
-  Serial.println("LED OFF");
-  delay(500);
-}
-`;
-
-export interface ArduinoSketchExample {
-  id: string;
-  label: string;
-  description: string;
-  files: SketchFile[];
-}
-
-export const ARDUINO_SKETCH_EXAMPLES: readonly ArduinoSketchExample[] = [
-  {
-    id: 'blink',
-    label: 'Blink (D13)',
-    description: 'Toggles D13 and prints state to Serial Monitor.',
-    files: [{ name: 'sketch.ino', content: DEFAULT_ARDUINO_INO }],
-  },
-  {
-    id: 'button-led',
-    label: 'Button + LED (D2 -> D13)',
-    description: 'Reads push button on D2 (INPUT_PULLUP) and drives LED on D13.',
-    files: [
-      {
-        name: 'sketch.ino',
-        content: `const int BUTTON_PIN = 2;
-const int LED_PIN = 13;
-
-void setup() {
-  pinMode(BUTTON_PIN, INPUT_PULLUP);
-  pinMode(LED_PIN, OUTPUT);
-  Serial.begin(9600);
-}
-
-void loop() {
-  int pressed = (digitalRead(BUTTON_PIN) == LOW);
-  digitalWrite(LED_PIN, pressed ? HIGH : LOW);
-  Serial.println(pressed ? "Button PRESSED" : "Button RELEASED");
-  delay(100);
-}
-`,
-      },
-    ],
-  },
-  {
-    id: 'pot-pwm',
-    label: 'Potentiometer -> PWM LED (A0 -> D9)',
-    description: 'Reads analog voltage on A0 and dims an LED on PWM pin D9.',
-    files: [
-      {
-        name: 'sketch.ino',
-        content: `const int POT_PIN = A0;
-const int PWM_LED_PIN = 9;
-
-void setup() {
-  pinMode(PWM_LED_PIN, OUTPUT);
-  Serial.begin(9600);
-}
-
-void loop() {
-  int raw = analogRead(POT_PIN);
-  int duty = map(raw, 0, 1023, 0, 255);
-  analogWrite(PWM_LED_PIN, duty);
-  Serial.print("A0=");
-  Serial.print(raw);
-  Serial.print(" PWM=");
-  Serial.println(duty);
-  delay(100);
-}
-`,
-      },
-    ],
-  },
-  {
-    id: 'serial-echo',
-    label: 'Serial Echo & Control',
-    description: 'Reads Serial input ("1"/"0") to control D13 and echoes commands.',
-    files: [
-      {
-        name: 'sketch.ino',
-        content: `void setup() {
-  pinMode(13, OUTPUT);
-  Serial.begin(9600);
-  Serial.println("Send '1' to turn ON D13, '0' to turn OFF:");
-}
-
-void loop() {
-  if (Serial.available() > 0) {
-    char ch = Serial.read();
-    if (ch == '1') {
-      digitalWrite(13, HIGH);
-      Serial.println("D13 -> HIGH");
-    } else if (ch == '0') {
-      digitalWrite(13, LOW);
-      Serial.println("D13 -> LOW");
-    } else if (ch != '\\r' && ch != '\\n') {
-      Serial.print("Echo: ");
-      Serial.println(ch);
-    }
-  }
-}
-`,
-      },
-    ],
-  },
-];
+export * from './examples';
 
 export const SKETCH_FILES_PROP = 'sketchFiles';
 export const SKETCH_ACTIVE_FILE_PROP = 'activeFile';
+export const TOOLCHAIN_ID_PROP = 'toolchainId';
+export const COMPILED_ARTIFACT_PROP = 'compiledArtifact';
 export const COMPILED_HEX_PROP = 'compiledHex';
 export const COMPILED_HASH_PROP = 'compiledHash';
 
@@ -148,11 +27,11 @@ export function isValidSketchFileName(name: string): boolean {
   );
 }
 
-export function createDefaultSketchFiles(): SketchFile[] {
-  return [{ name: 'sketch.ino', content: DEFAULT_ARDUINO_INO }];
-}
-
-export function parseSketchFilesFromPart(part: PlacedPart | undefined): SketchFile[] {
+export function parseSketchFilesFromPart(
+  part: PlacedPart | undefined,
+  boardId?: string
+): SketchFile[] {
+  const effectiveBoardId = boardId ?? part?.deviceId;
   const raw = part?.properties?.[SKETCH_FILES_PROP];
   if (typeof raw === 'string' && raw.trim().length > 0) {
     try {
@@ -161,22 +40,17 @@ export function parseSketchFilesFromPart(part: PlacedPart | undefined): SketchFi
         const clean: SketchFile[] = [];
         const seen = new Set<string>();
         for (const item of parsed) {
-          if (
-            typeof item === 'object' &&
-            item !== null &&
-            typeof (item as SketchFile).name === 'string' &&
-            typeof (item as SketchFile).content === 'string'
-          ) {
-            const name = (item as SketchFile).name.trim();
-            if (isValidSketchFileName(name) && !seen.has(name)) {
-              seen.add(name);
-              clean.push({ name, content: (item as SketchFile).content });
-            }
-          }
+          if (!item || typeof item !== 'object' ||
+              !('name' in item) || typeof item.name !== 'string' ||
+              !('content' in item) || typeof item.content !== 'string') continue;
+          const name = item.name.trim();
+          if (!isValidSketchFileName(name) || seen.has(name)) continue;
+          seen.add(name);
+          clean.push({ name, content: item.content });
         }
         if (clean.length > 0) {
           if (!clean.some((f) => f.name.endsWith('.ino'))) {
-            clean.unshift({ name: 'sketch.ino', content: DEFAULT_ARDUINO_INO });
+            clean.unshift(createDefaultSketchFiles(effectiveBoardId)[0]);
           }
           return clean;
         }
@@ -185,11 +59,61 @@ export function parseSketchFilesFromPart(part: PlacedPart | undefined): SketchFi
       // fallback to default sketch
     }
   }
-  return createDefaultSketchFiles();
+  return createDefaultSketchFiles(effectiveBoardId);
 }
 
 export function serializeSketchFiles(files: readonly SketchFile[]): string {
   return JSON.stringify(files);
+}
+
+export function serializeFirmwareArtifact(artifact: FirmwareArtifact): string {
+  return JSON.stringify(artifact);
+}
+
+export function parseCompiledArtifactFromPart(
+  part: PlacedPart | undefined,
+  board?: BoardDefinition
+): FirmwareArtifact | null {
+  if (!part) return null;
+  const raw = part.properties?.[COMPILED_ARTIFACT_PROP];
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) {
+        const a = parsed as Partial<FirmwareArtifact>;
+        if (
+          typeof a.format === 'string' &&
+          typeof a.payload === 'string' &&
+          typeof a.boardId === 'string' &&
+          typeof a.toolchainId === 'string' &&
+          (a.encoding === 'utf-8' || a.encoding === 'base64')
+        ) {
+          return a as FirmwareArtifact;
+        }
+      }
+    } catch {
+      // fall through to legacy compiledHex
+    }
+  }
+
+  const hex = part.properties?.[COMPILED_HEX_PROP];
+  if (typeof hex === 'string' && hex.trim().length > 0) {
+    const hash =
+      typeof part.properties?.[COMPILED_HASH_PROP] === 'string'
+        ? part.properties[COMPILED_HASH_PROP]
+        : undefined;
+    return {
+      format: 'intel-hex',
+      boardId: board?.id ?? 'arduino-uno',
+      toolchainId: board?.toolchains[0]?.id ?? 'arduino-cli-avr',
+      target: board?.fqbn ?? 'arduino:avr:uno',
+      payload: hex,
+      encoding: 'utf-8',
+      ...(hash ? { metadata: { hash } } : {}),
+    };
+  }
+
+  return null;
 }
 
 export function hashSketchFiles(files: readonly SketchFile[], fqbn = 'arduino:avr:uno'): string {
@@ -200,4 +124,11 @@ export function hashSketchFiles(files: readonly SketchFile[], fqbn = 'arduino:av
     h = Math.imul(h, 16777619);
   }
   return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+export function hashFirmwareInputs(
+  files: readonly SketchFile[], boardId: string, toolchainId: string,
+  target: string, format: string, libraries: readonly string[]
+): string {
+  return hashSketchFiles(files, `${boardId}:${toolchainId}:${target}:${format}:${libraries.join('|')}`);
 }

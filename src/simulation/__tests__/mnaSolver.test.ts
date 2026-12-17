@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import rawRegistry from '../../../devices.json';
 import { validateDevicesRegistry } from '../../registry/deviceLoader';
 import type { DeviceDefinition, PlacedPart, Wire } from '../../types/circuit';
+import { compileNetlist } from '../netlist';
 import { solveCircuit } from '../mnaSolver';
 import { SIMULATION_MODELS } from '../models';
 
@@ -50,11 +51,127 @@ function wire(
 }
 
 describe('MNA DC Circuit Solver (devices.json registry)', () => {
+  it('joins all three touching terminals in either insertion order', () => {
+    const a = part('a', 'resistor');
+    const b = part('b', 'resistor');
+    const c = { ...part('c', 'resistor'), y: 40 };
+    for (const parts of [[a,b,c], [c,b,a]]) {
+      const nets = compileNetlist('test', parts, [], deviceMap).pinNetMap;
+      expect(nets['a:1']).toBe(nets['c:2']);
+      expect(nets['b:1']).toBe(nets['c:2']);
+      expect(nets['a:2']).not.toBe(nets['b:2']);
+    }
+  });
+
+  it('connects only touching pins, even on a tightly spaced header', () => {
+    const sensor = part('s', 'ultrasonic-distance-sensor');
+    const resistor = { ...part('r', 'resistor'), x: -3.75, y: 38 };
+    const nets = () => compileNetlist('Contact', [sensor, resistor], [], deviceMap).pinNetMap;
+    const connected = nets();
+    expect(connected['r:2']).toBe(connected['s:vcc']);
+    expect(new Set(deviceMap[sensor.deviceId].pins.map(pin => connected['s:' + pin.id])).size).toBe(4);
+    resistor.y += 1;
+    const separated = nets();
+    expect(separated['r:2']).not.toBe(separated['s:vcc']);
+  });
+
   it('maps every model in devices.json to a SIMULATION_MODELS handler', () => {
     for (const device of registry.devices) {
       expect(SIMULATION_MODELS[device.model]).toBeDefined();
       expect(typeof SIMULATION_MODELS[device.model].stamp).toBe('function');
     }
+  });
+
+  it('simulates the TMP36 voltage for the selected temperature', () => {
+    const parts = [
+      part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+      part('temp', 'tmp36', { temperatureC: 30 }),
+      part('load', 'resistor', { resistance: 100000 }),
+    ];
+    const wires = [
+      wire('vcc', 'ps1', 'pos', 'temp', 'vcc'),
+      wire('gnd', 'ps1', 'neg', 'temp', 'gnd'),
+      wire('signal', 'temp', 'out', 'load', '1'),
+      wire('return', 'load', '2', 'ps1', 'neg'),
+    ];
+    const result = solveCircuit('TMP36', parts, wires, deviceMap);
+    expect(result.converged).toBe(true);
+    expect(result.componentOutputs.temp.pinVoltages.out).toBeCloseTo(0.792, 2);
+  });
+
+  it('varies the LDR output with light and switches digital sensor outputs', () => {
+    const parts = [
+      part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+      part('ldr', 'ldr-module', { lightLevel: 80 }),
+      part('pir', 'pir-motion-sensor', { motionDetected: true }),
+      part('load1', 'resistor', { resistance: 100000 }),
+      part('load2', 'resistor', { resistance: 100000 }),
+    ];
+    const wires = [
+      wire('ldr-vcc', 'ps1', 'pos', 'ldr', 'vcc'),
+      wire('pir-vcc', 'ps1', 'pos', 'pir', 'vcc'),
+      wire('ldr-gnd', 'ps1', 'neg', 'ldr', 'gnd'),
+      wire('pir-gnd', 'ps1', 'neg', 'pir', 'gnd'),
+      wire('ldr-signal', 'ldr', 'out', 'load1', '1'),
+      wire('pir-signal', 'pir', 'out', 'load2', '1'),
+      wire('load1-gnd', 'load1', '2', 'ps1', 'neg'),
+      wire('load2-gnd', 'load2', '2', 'ps1', 'neg'),
+    ];
+    const result = solveCircuit('Sensors', parts, wires, deviceMap);
+    expect(result.converged).toBe(true);
+    expect(result.componentOutputs.ldr.pinVoltages.out).toBeCloseTo(3.96, 2);
+    expect(result.componentOutputs.pir.pinVoltages.out).toBeCloseTo(4.95, 1);
+  });
+
+  it('models the two-lead photoresistor in a voltage divider', () => {
+    const simulateAt = (lightLevel: number) => {
+      const parts = [
+        part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+        part('ldr', 'photoresistor', { lightLevel }),
+        part('pull-down', 'resistor', { resistance: 10000 }),
+      ];
+      const wires = [
+        wire('ldr-vcc', 'ps1', 'pos', 'ldr', '1'),
+        wire('ldr-a0', 'ldr', '2', 'pull-down', '1'),
+        wire('a0-gnd', 'pull-down', '2', 'ps1', 'neg'),
+      ];
+      return solveCircuit('Photoresistor divider', parts, wires, deviceMap);
+    };
+
+    const dark = simulateAt(0);
+    const bright = simulateAt(100);
+    expect(dark.converged).toBe(true);
+    expect(bright.converged).toBe(true);
+    expect(dark.componentOutputs.ldr.pinVoltages['2']).toBeCloseTo(5 * 10_000 / 110_000, 2);
+    expect(bright.componentOutputs.ldr.pinVoltages['2']).toBeCloseTo(5 * 10_000 / 11_000, 2);
+  });
+
+  it('switches the digital LDR output at its darkness threshold', () => {
+    const simulateAt = (lightLevel: number) => {
+      const parts = [
+        part('ps1', 'power-supply', { voltage: 5, currentLimit: 1, on: true }),
+        part('ldr', 'ldr-digital-module', { lightLevel, threshold: 50 }),
+        part('ao-load', 'resistor', { resistance: 100000 }),
+        part('do-load', 'resistor', { resistance: 100000 }),
+      ];
+      const wires = [
+        wire('vcc', 'ps1', 'pos', 'ldr', 'vcc'),
+        wire('gnd', 'ps1', 'neg', 'ldr', 'gnd'),
+        wire('ao', 'ldr', 'ao', 'ao-load', '1'),
+        wire('do', 'ldr', 'do', 'do-load', '1'),
+        wire('ao-gnd', 'ao-load', '2', 'ps1', 'neg'),
+        wire('do-gnd', 'do-load', '2', 'ps1', 'neg'),
+      ];
+      return solveCircuit('Digital LDR', parts, wires, deviceMap);
+    };
+    const dark = simulateAt(20);
+    const bright = simulateAt(80);
+    expect(dark.converged).toBe(true);
+    expect(bright.converged).toBe(true);
+    expect(dark.componentOutputs.ldr.pinVoltages.ao).toBeCloseTo(0.99, 1);
+    expect(dark.componentOutputs.ldr.pinVoltages.do).toBeGreaterThan(4);
+    expect(bright.componentOutputs.ldr.pinVoltages.ao).toBeCloseTo(3.96, 1);
+    expect(bright.componentOutputs.ldr.pinVoltages.do).toBeCloseTo(0, 1);
   });
 
   it('operates benchSupply in CV mode when load current is below limit', () => {

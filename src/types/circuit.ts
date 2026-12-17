@@ -1,4 +1,4 @@
-export type ViewMode = 'circuit' | 'schematic' | 'components' | 'admin';
+export type ViewMode = 'circuit' | 'schematic' | 'components';
 
 export type WireStyle = 'orthogonal' | 'straight' | 'curved';
 
@@ -22,6 +22,8 @@ export interface DeviceProperty {
   max?: number;
   step?: number;
   options?: { label: string; value: string }[];
+  inputType?: 'text' | 'password';
+  description?: string;
 }
 
 export interface DeviceDefinition {
@@ -121,11 +123,20 @@ export interface ComponentSimOutput {
   ledBrightness?: number;
   /** RGB LED per-channel brightness 0..1 */
   rgbBrightness?: { r: number; g: number; b: number };
+  /** 8x8 LED matrix pixel brightness array (64 values in row-major order, 0..1) */
+  matrixLeds?: number[];
+  /** Seven-segment brightness by pin id (a-g and dp), values from 0 to 1. */
+  segmentBrightness?: Record<string, number>;
   /** DC motor speed in RPM */
   motorRpm?: number;
+  /** Positional servo horn angle decoded from its MCU signal pulse. */
+  servoAngle?: number;
   /** Multimeter readout */
   meterValue?: number;
   meterUnit?: string;
+  /** Text currently held by a simulated 16×2 I²C character LCD. */
+  lcdLines?: [string, string];
+  lcdBacklight?: boolean;
   /** Digital logic gate pin states when simulating */
   logicInputs?: Record<string, boolean>;
   logicOutput?: boolean;

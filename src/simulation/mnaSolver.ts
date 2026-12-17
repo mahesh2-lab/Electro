@@ -8,7 +8,7 @@ import type {
 } from '../types/circuit';
 import { getDevicePins } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from './models';
-import type { McuSolveContext } from './microcontrollers/arduino/bridge/ArduinoHardwareBridge';
+import type { McuSolveContext } from './microcontrollers/core/McuHardwareBridge';
 import { buildPartLabels, compileNetlist, pinKey } from './netlist';
 
 /** Solve linear system A * x = b via Gaussian elimination with partial pivoting */

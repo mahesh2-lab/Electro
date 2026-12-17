@@ -78,6 +78,18 @@ describe('deviceLoader', () => {
     });
   });
 
+  it('keeps the ESP32 Wi-Fi credential and relay field metadata', () => {
+    const registry = validateDevicesRegistry(rootDevicesRaw);
+    const esp32 = registry.devices.find((device) => device.id === 'esp32-devkit-v1');
+    expect(esp32?.properties.find((property) => property.id === 'wifiPassword')).toMatchObject({
+      inputType: 'password',
+      description: expect.stringContaining('8–63'),
+    });
+    expect(esp32?.properties.find((property) => property.id === 'wifiRelayUrl')).toMatchObject({
+      description: expect.stringContaining('token'),
+    });
+  });
+
   it('returns fresh independent property maps from getDefaultDeviceProperties', () => {
     const registry = validateDevicesRegistry(rootDevicesRaw);
     const resistor = registry.devices[0];
@@ -251,6 +263,25 @@ describe('deviceLoader', () => {
       const badMinOnBool = makeValidRegistry();
       (badMinOnBool.devices[2].properties as Array<Record<string, unknown>>)[2].min = 0;
       expect(() => validateDevicesRegistry(badMinOnBool)).toThrow(/only valid for "number"/i);
+    });
+
+    it('allows an empty-string option value for an explicit no-selection state', () => {
+      const data = makeValidRegistry();
+      data.devices[0].properties = [
+        {
+          id: 'mode',
+          label: 'Mode',
+          type: 'select',
+          default: '',
+          options: [{ label: 'None', value: '' }],
+        },
+      ];
+
+      const parsed = validateDevicesRegistry(data);
+      expect(parsed.devices[0].properties[0]).toMatchObject({
+        default: '',
+        options: [{ label: 'None', value: '' }],
+      });
     });
 
     it('rejects select properties without matching default or options', () => {

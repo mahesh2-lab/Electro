@@ -27,6 +27,145 @@ export interface RenderedSchematicSymbol {
   element: React.ReactNode;
 }
 
+function renderTwoColumnBoard(
+  leftPins: string[],
+  rightPins: string[],
+  title: string,
+  valueLabel: string
+): RenderedSchematicSymbol {
+  const rows = Math.max(leftPins.length, rightPins.length);
+  const boxH = rows * 20 + 20;
+  const halfH = Math.round(boxH / 20) * 10;
+  const halfW = 50;
+  const pinsMap: Record<string, Point> = {};
+
+  leftPins.forEach((id, i) => {
+    pinsMap[id] = { x: -halfW - 10, y: -halfH + 20 + i * 20 };
+  });
+  rightPins.forEach((id, i) => {
+    pinsMap[id] = { x: halfW + 10, y: -halfH + 20 + i * 20 };
+  });
+
+  return {
+    bounds: { minX: -halfW - 14, minY: -halfH - 6, maxX: halfW + 14, maxY: halfH + 6 },
+    bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
+    pins: pinsMap,
+    valueLabel,
+    element: (
+      <g>
+        <rect
+          x={-halfW}
+          y={-halfH}
+          width={halfW * 2}
+          height={halfH * 2}
+          fill="#ffffff"
+          stroke={SYM_RED}
+          strokeWidth={1.6}
+        />
+        <text
+          x={0}
+          y={-halfH + 12}
+          textAnchor="middle"
+          fontSize={7.5}
+          fontWeight={700}
+          fill={SYM_RED}
+          fontFamily="Inter, sans-serif"
+        >
+          {title}
+        </text>
+        {leftPins.map((id) => {
+          const p = pinsMap[id];
+          return (
+            <g key={id}>
+              <line x1={-halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
+              <text
+                x={-halfW + 4}
+                y={p.y + 2.5}
+                textAnchor="start"
+                fontSize={6.5}
+                fill={SYM_RED}
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {id.toUpperCase()}
+              </text>
+            </g>
+          );
+        })}
+        {rightPins.map((id) => {
+          const p = pinsMap[id];
+          return (
+            <g key={id}>
+              <line x1={halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
+              <text
+                x={halfW - 4}
+                y={p.y + 2.5}
+                textAnchor="end"
+                fontSize={6.5}
+                fill={SYM_RED}
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {id.toUpperCase()}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    ),
+  };
+}
+
+function renderAtmegaBoardSchematic(
+  device: DeviceDefinition,
+  part: PlacedPart
+): RenderedSchematicSymbol {
+  const devicePins = getDevicePins(device, part);
+  const leftCount = Math.ceil(devicePins.length / 2);
+  const leftPins = devicePins.slice(0, leftCount);
+  const rightPins = devicePins.slice(leftCount);
+  const rows = Math.max(leftPins.length, rightPins.length);
+  const halfW = 52;
+  const halfH = rows * 10 + 12;
+  const pins: Record<string, Point> = {};
+  leftPins.forEach((pin, i) => { pins[pin.id] = { x: -halfW - 10, y: -halfH + 12 + i * 20 }; });
+  rightPins.forEach((pin, i) => { pins[pin.id] = { x: halfW + 10, y: -halfH + 12 + i * 20 }; });
+  const title = device.id === 'arduino-nano'
+    ? 'ARDUINO NANO'
+    : device.id.endsWith('3v3') ? 'PRO MINI 3.3V' : 'PRO MINI 5V';
+
+  return {
+    bounds: { minX: -halfW - 14, minY: -halfH - 8, maxX: halfW + 14, maxY: halfH + 8 },
+    bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
+    pins,
+    valueLabel: 'ATmega328P',
+    element: (
+      <g>
+        <rect x={-halfW} y={-halfH} width={halfW * 2} height={halfH * 2}
+          fill="#ffffff" stroke={SYM_RED} strokeWidth={1.6} />
+        <text x={0} y={-halfH + 10} textAnchor="middle" fontSize={7.5} fontWeight={700}
+          fill={SYM_RED} fontFamily="Inter, sans-serif">{title}</text>
+        <text x={0} y={-halfH + 19} textAnchor="middle" fontSize={5.5}
+          fill={LABEL_MUTED} fontFamily="JetBrains Mono, monospace">ATmega328P · {device.id.endsWith('3v3') ? '3.3V / 8MHz' : '5V / 16MHz'}</text>
+        {leftPins.map((pin) => {
+          const point = pins[pin.id];
+          return <g key={pin.id}>
+            <line x1={-halfW} y1={point.y} x2={point.x} y2={point.y} stroke={SYM_RED} strokeWidth={1.2} />
+            <text x={-halfW + 3} y={point.y + 2} textAnchor="start" fontSize={5.1}
+              fill={SYM_RED} fontFamily="JetBrains Mono, monospace">{pin.id.toUpperCase()}</text>
+          </g>;
+        })}
+        {rightPins.map((pin) => {
+          const point = pins[pin.id];
+          return <g key={pin.id}>
+            <line x1={halfW} y1={point.y} x2={point.x} y2={point.y} stroke={SYM_RED} strokeWidth={1.2} />
+            <text x={halfW - 3} y={point.y + 2} textAnchor="end" fontSize={5.1}
+              fill={SYM_RED} fontFamily="JetBrains Mono, monospace">{pin.id.toUpperCase()}</text>
+          </g>;
+        })}
+      </g>
+    ),
+  };
+}
+
 const SYM_RED = '#dc4a4a';
 const LABEL_MUTED = '#475569';
 
@@ -711,24 +850,143 @@ export function getSchematicSymbol(
         'd12',
         'd13',
       ];
-      const rows = Math.max(leftPins.length, rightPins.length);
-      const boxH = rows * 20 + 20;
-      const halfH = Math.round(boxH / 20) * 10;
-      const halfW = 50;
-      const pinsMap: Record<string, Point> = {};
+      return renderTwoColumnBoard(leftPins, rightPins, 'UNO R3', 'ATmega328P');
+    }
 
-      leftPins.forEach((id, i) => {
-        pinsMap[id] = { x: -halfW - 10, y: -halfH + 20 + i * 20 };
+    case 'art/arduino-nano.svg':
+    case 'art/arduino-pro-mini.svg':
+      return renderAtmegaBoardSchematic(device, part);
+
+    case 'art/rpi-pico.svg': {
+      const leftPins = [
+        'gp0', 'gp1', 'gnd1', 'gp2', 'gp3', 'gp4', 'gp5', 'gnd2', 'gp6', 'gp7',
+        'gp8', 'gp9', 'gnd3', 'gp10', 'gp11', 'gp12', 'gp13', 'gnd4', 'gp14', 'gp15',
+      ];
+      const rightPins = [
+        'vbus', 'vsys', 'gnd7', '3v3_en', '3v3', 'adc_vref', 'gp28', 'agnd', 'gp27', 'gp26',
+        'run', 'gp22', 'gnd6', 'gp21', 'gp20', 'gp19', 'gp18', 'gnd5', 'gp17', 'gp16',
+      ];
+      return renderTwoColumnBoard(leftPins, rightPins, 'RPI PICO', 'RP2040');
+    }
+
+    case 'art/keypad-4x4.svg': {
+      const keys = [
+        ['1', '2', '3', 'A'],
+        ['4', '5', '6', 'B'],
+        ['7', '8', '9', 'C'],
+        ['*', '0', '#', 'D'],
+      ];
+      const rawPressed = String(getDeviceProp(device, part, 'pressedKey', 'none'));
+      const pressedKey = rawPressed === 'none' ? '' : rawPressed;
+      const rowYs = [-30, -10, 10, 30];
+      const colXs = [-30, -10, 10, 30];
+      const pinsMap: Record<string, Point> = {};
+      rowYs.forEach((y, i) => {
+        pinsMap[`r${i + 1}`] = { x: -50, y };
       });
-      rightPins.forEach((id, i) => {
-        pinsMap[id] = { x: halfW + 10, y: -halfH + 20 + i * 20 };
+      colXs.forEach((x, i) => {
+        pinsMap[`c${i + 1}`] = { x, y: 50 };
       });
 
       return {
-        bounds: { minX: -halfW - 14, minY: -halfH - 6, maxX: halfW + 14, maxY: halfH + 6 },
+        bounds: { minX: -54, minY: -44, maxX: 44, maxY: 54 },
+        bodyBounds: { minX: -40, minY: -40, maxX: 40, maxY: 40 },
+        pins: pinsMap,
+        valueLabel: pressedKey ? `Key: ${pressedKey}` : '4x4',
+        element: (
+          <g>
+            <rect
+              x={-40}
+              y={-40}
+              width={80}
+              height={80}
+              fill="#ffffff"
+              stroke={SYM_RED}
+              strokeWidth={1.4}
+              strokeDasharray="3 2"
+            />
+            {rowYs.map((y, rIdx) => (
+              <g key={`kp-r-${rIdx}`}>
+                <line x1={-50} y1={y} x2={34} y2={y} stroke={SYM_RED} strokeWidth={1.2} />
+                <text
+                  x={-42}
+                  y={y - 3}
+                  textAnchor="end"
+                  fontSize={5.5}
+                  fill={SYM_RED}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  R{rIdx + 1}
+                </text>
+              </g>
+            ))}
+            {colXs.map((x, cIdx) => (
+              <g key={`kp-c-${cIdx}`}>
+                <line x1={x} y1={-34} x2={x} y2={50} stroke={SYM_RED} strokeWidth={1.2} />
+                <text
+                  x={x + 3}
+                  y={47}
+                  textAnchor="start"
+                  fontSize={5.5}
+                  fill={SYM_RED}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  C{cIdx + 1}
+                </text>
+              </g>
+            ))}
+            {keys.map((rowKeys, rIdx) =>
+              rowKeys.map((k, cIdx) => {
+                const isPressed = pressedKey === k;
+                const cx = colXs[cIdx];
+                const cy = rowYs[rIdx];
+                return (
+                  <g key={`kp-node-${k}`}>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={2.8}
+                      fill={isPressed ? '#16a34a' : '#ffffff'}
+                      stroke={SYM_RED}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={cx - 4}
+                      y={cy - 3}
+                      textAnchor="end"
+                      fontSize={4.8}
+                      fontWeight={700}
+                      fill={SYM_RED}
+                      fontFamily="Inter, sans-serif"
+                    >
+                      {k}
+                    </text>
+                  </g>
+                );
+              })
+            )}
+          </g>
+        ),
+      };
+    }
+
+    case 'art/led-matrix-8x8.svg': {
+      const color = String(getDeviceProp(device, part, 'color', 'red')).toUpperCase();
+      const ys = [-70, -50, -30, -10, 10, 30, 50, 70];
+      const halfW = 40;
+      const halfH = 80;
+      const pinsMap: Record<string, Point> = {};
+      ys.forEach((y, i) => {
+        pinsMap[`r${i + 1}`] = { x: -50, y };
+        pinsMap[`c${i + 1}`] = { x: 50, y };
+      });
+      const leds = isRunning && Array.isArray(simOutput?.matrixLeds) ? simOutput!.matrixLeds! : [];
+
+      return {
+        bounds: { minX: -54, minY: -84, maxX: 54, maxY: 84 },
         bodyBounds: { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH },
         pins: pinsMap,
-        valueLabel: 'ATmega328P',
+        valueLabel: `8x8 ${color}`,
         element: (
           <g>
             <rect
@@ -740,53 +998,51 @@ export function getSchematicSymbol(
               stroke={SYM_RED}
               strokeWidth={1.6}
             />
-            <text
-              x={0}
-              y={-halfH + 12}
-              textAnchor="middle"
-              fontSize={7.5}
-              fontWeight={700}
-              fill={SYM_RED}
-              fontFamily="Inter, sans-serif"
-            >
-              UNO R3
-            </text>
-            {leftPins.map((id) => {
-              const p = pinsMap[id];
-              return (
-                <g key={id}>
-                  <line x1={-halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
-                  <text
-                    x={-halfW + 4}
-                    y={p.y + 2.5}
-                    textAnchor="start"
-                    fontSize={6.5}
-                    fill={SYM_RED}
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    {id.toUpperCase()}
-                  </text>
-                </g>
-              );
-            })}
-            {rightPins.map((id) => {
-              const p = pinsMap[id];
-              return (
-                <g key={id}>
-                  <line x1={halfW} y1={p.y} x2={p.x} y2={p.y} stroke={SYM_RED} strokeWidth={1.4} />
-                  <text
-                    x={halfW - 4}
-                    y={p.y + 2.5}
-                    textAnchor="end"
-                    fontSize={6.5}
-                    fill={SYM_RED}
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    {id.toUpperCase()}
-                  </text>
-                </g>
-              );
-            })}
+            {ys.map((y, i) => (
+              <g key={`mat-sym-${i}`}>
+                <line x1={-50} y1={y} x2={-halfW} y2={y} stroke={SYM_RED} strokeWidth={1.4} />
+                <text
+                  x={-halfW + 3.5}
+                  y={y + 2}
+                  textAnchor="start"
+                  fontSize={5.8}
+                  fill={SYM_RED}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  R{i + 1}
+                </text>
+                <line x1={halfW} y1={y} x2={50} y2={y} stroke={SYM_RED} strokeWidth={1.4} />
+                <text
+                  x={halfW - 3.5}
+                  y={y + 2}
+                  textAnchor="end"
+                  fontSize={5.8}
+                  fill={SYM_RED}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  C{i + 1}
+                </text>
+              </g>
+            ))}
+            {/* Inner 8x8 diode grid indicator */}
+            {Array.from({ length: 8 }, (_, r) =>
+              Array.from({ length: 8 }, (__, c) => {
+                const gx = -17.5 + c * 5;
+                const gy = -17.5 + r * 5;
+                const lit = (leds[r * 8 + c] ?? 0) > 0.05;
+                return (
+                  <circle
+                    key={`sg-${r}-${c}`}
+                    cx={gx}
+                    cy={gy}
+                    r={1.4}
+                    fill={lit ? '#ef4444' : 'none'}
+                    stroke={SYM_RED}
+                    strokeWidth={0.6}
+                  />
+                );
+              })
+            )}
           </g>
         ),
       };

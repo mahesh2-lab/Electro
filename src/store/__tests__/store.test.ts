@@ -1,6 +1,7 @@
+import { compileNetlist } from '../../simulation/netlist';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import devicesJson from '../../../devices.json';
-import { validateDevicesRegistry } from '../../registry/deviceLoader';
+import { getDevicePins, validateDevicesRegistry } from '../../registry/deviceLoader';
 import { getPinWorldPos } from '../../utils/geometry';
 import { serializeProject, validateProjectJson } from '../../utils/storage';
 import { useCircuitStore } from '../useCircuitStore';
@@ -17,6 +18,69 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('does not publish duplicate grid moves or capture undo for unchanged positions', () => {
+    const store = useCircuitStore.getState();
+    const part = store.addPart('resistor', 20, 40)!;
+    const changed = vi.fn();
+    const unsubscribe = useCircuitStore.subscribe(changed);
+    try {
+      store.moveParts([{ id: part.id, x: part.x, y: part.y }], true);
+      store.moveParts([{ id: 'missing', x: 200, y: 300 }]);
+      expect(changed).not.toHaveBeenCalled();
+      store.moveParts([{ id: part.id, x: 100, y: 50 }], true);
+      expect(changed).toHaveBeenCalledTimes(1);
+      store.undo();
+      expect(useCircuitStore.getState().parts[0]).toEqual(part);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('publishes a simulation result and clears pending in one notification', () => {
+    const store = useCircuitStore.getState();
+    store.setSimulationPending(true);
+    const changed = vi.fn();
+    const unsubscribe = useCircuitStore.subscribe(changed);
+    try {
+      store.setSimulationPending(true);
+      store.setSimulationResult({
+        running: true, converged: true, iterations: 1, nodeVoltages: {},
+        pinNetMap: {}, componentOutputs: {}, warnings: [], netlistText: '',
+      });
+      store.setSimulationPending(false);
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(useCircuitStore.getState().simulationPending).toBe(false);
+      expect(useCircuitStore.getState().simulationResult?.running).toBe(true);
+    } finally {
+      unsubscribe();
+      store.setSimulationResult(null);
+    }
+  });
+
+  it('preserves fractional pin contacts through duplicate, paste and arrange', () => {
+    const s = useCircuitStore.getState();
+    const sensor = s.addPart('ultrasonic-distance-sensor', 0, 0)!;
+    const resistor = s.addPart('resistor', 0, 40)!;
+    s.moveParts([{ id: resistor.id, x: -3.75, y: 38 }]);
+    s.setSelection([sensor.id, resistor.id]);
+    s.copySelected();
+    s.duplicateSelected();
+    s.pasteClipboard();
+    function check() {
+      const { parts, wires, deviceMap } = useCircuitStore.getState();
+      expect(parts).toHaveLength(6);
+      expect(wires).toHaveLength(0);
+      const nets = compileNetlist('test', parts, wires, deviceMap).pinNetMap;
+      for (let i = 0; i < parts.length; i += 2) {
+        expect(nets[parts[i].id + ':vcc']).toBeDefined();
+        expect(nets[parts[i].id + ':vcc']).toBe(nets[parts[i+1].id + ':2']);
+      }
+    }
+    check();
+    s.reformatCircuit();
+    check();
   });
 
   it('stores ONLY id, deviceId, x, y, rotation, properties on PlacedPart', () => {
@@ -152,9 +216,23 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
     expect(validateProjectJson({ bad: true })).toBeNull();
   });
 
-  it('keeps all device pins on 5px grid under rotation', () => {
+  it('preserves snapped fractional positions when moving parts', () => {
+    const store = useCircuitStore.getState();
+    const resistor = store.addPart('resistor', 100, 100)!;
+    const move = { id: resistor.id, x: 94.06, y: 52.25 };
+    store.moveParts([move]);
+    expect(useCircuitStore.getState().parts[0]).toMatchObject(move);
+  });
+
+  it('rotates every terminal around the part without rounding physical pin offsets', () => {
     const devices = useCircuitStore.getState().devices;
     expect(devices.length).toBeGreaterThan(0);
+    // These footprints follow their artwork rather than the wiring grid.
+    const physicalPitch = new Set([
+      'keypad-4x4', 'i2c-lcd-16x2', 'esp32-devkit-v1', 'ultrasonic-distance-sensor',
+      'tilt-sensor', 'soil-moisture-sensor', 'gas-sensor-module', 'light-bulb',
+      'positional-micro-servo', 'flex-sensor',
+    ]);
     for (const def of devices) {
       const base = {
         id: 'test',
@@ -166,10 +244,16 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
       };
       for (const rot of [0, 90, 180, 270]) {
         const part = { ...base, rotation: rot };
-        for (const pin of def.pins) {
+        for (const pin of getDevicePins(def, part)) {
           const wp = getPinWorldPos(part, pin);
-          expect(Math.abs(wp.x % 5)).toBe(0);
-          expect(Math.abs(wp.y % 5)).toBe(0);
+          const { x, y } = pin;
+          const [dx, dy] = [[x, y], [-y, x], [-x, -y], [y, -x]][rot / 90];
+          expect(wp.x).toBeCloseTo(part.x + dx, 6);
+          expect(wp.y).toBeCloseTo(part.y + dy, 6);
+          if (!physicalPitch.has(def.id)) {
+            expect(Math.abs(wp.x % 5)).toBe(0);
+            expect(Math.abs(wp.y % 5)).toBe(0);
+          }
         }
       }
     }
@@ -196,40 +280,6 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
     await useCircuitStore.getState().loadDevices('/devices.json');
     expect(useCircuitStore.getState().devicesError).toContain('404');
     expect(useCircuitStore.getState().devicesLoading).toBe(false);
-  });
-
-  it('upserts and deletes devices via Admin registry actions', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    );
-
-    const initialCount = useCircuitStore.getState().devices.length;
-    const res = await useCircuitStore.getState().upsertDeviceDefinition({
-      id: 'power-resistor-10w',
-      name: '10W Power Resistor',
-      category: 'Basic',
-      refPrefix: 'R',
-      model: 'resistor',
-      art: 'art/resistor.svg',
-      pins: [
-        { id: '1', name: 'Terminal 1', x: 0, y: 20 },
-        { id: '2', name: 'Terminal 2', x: 0, y: -20 },
-      ],
-      properties: [
-        { id: 'resistance', label: 'Resistance', type: 'number', unit: 'Ω', default: 10, min: 0.1, max: 100000 },
-        { id: 'powerRating', label: 'Power rating', type: 'number', unit: 'W', default: 10, min: 1, max: 50 },
-      ],
-    });
-    expect(res.persistedTo).toBe('server');
-    expect(useCircuitStore.getState().devices.length).toBe(initialCount + 1);
-    expect(useCircuitStore.getState().deviceMap['power-resistor-10w']).toBeDefined();
-
-    await useCircuitStore.getState().deleteDeviceDefinition('power-resistor-10w');
-    expect(useCircuitStore.getState().devices.length).toBe(initialCount);
-    expect(useCircuitStore.getState().deviceMap['power-resistor-10w']).toBeUndefined();
   });
 
   it('selectAll selects all parts and wires and duplicate/paste preserves internal wires', () => {

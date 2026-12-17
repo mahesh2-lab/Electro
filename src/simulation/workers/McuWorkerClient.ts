@@ -1,103 +1,213 @@
-import '../microcontrollers/arduino/boards/ArduinoUno';
-import '../microcontrollers/arduino/avr/AVRRuntime';
+import '../microcontrollers/boards';
 import { microcontrollerRegistry } from '../microcontrollers/core/MicrocontrollerRegistry';
+import { runtimeBackendRegistry } from '../microcontrollers/core/RuntimeBackendRegistry';
 import type {
+  BoardDefinition,
+  ExecutionMode,
+  FirmwareArtifact,
   McuExecutionSliceResult,
   McuRuntimeDiagnostics,
   McuRuntimeSnapshot,
   MicrocontrollerRuntime,
+  RuntimeCapabilities,
 } from '../microcontrollers/core/types';
+import type {
+  McuExecutionSession,
+  McuInstructionStepParams,
+  McuSliceStepParams,
+  McuWifiSimulationConfig,
+} from './McuExecutionSession';
+import { RemoteSandboxSession } from './RemoteSandboxSession';
 import type {
   McuWorkerRequest,
   McuWorkerResponse,
 } from './SimulationWorkerProtocol';
+import { workerBackendRegistry } from './WorkerBackendRegistry';
 
 interface PendingCall {
   resolve: (res: McuWorkerResponse) => void;
   reject: (err: Error) => void;
 }
 
+const WORKER_INIT_TIMEOUT_MS = 8_000;
+
 /**
- * Client-side controller managing a dedicated Web Worker per microcontroller instance,
- * with transparent in-process fallback when Web Workers are unavailable (e.g. Vitest).
+ * Execution session controller supporting both:
+ * - Dedicated browser Web Workers (plus lazy headless Node/Vitest fallback)
+ * - Isolated remote server-sandbox sessions (via RemoteSandboxSession -> /api/mcu/session)
  */
-export class McuWorkerClient {
+export class McuWorkerClient implements McuExecutionSession {
+  readonly backendId: string;
+  readonly executionMode: ExecutionMode;
+
   private worker: Worker | null = null;
   private fallbackRuntime: MicrocontrollerRuntime | null = null;
+  private remoteSession: RemoteSandboxSession | null = null;
+  private capabilities: RuntimeCapabilities | undefined;
   private nextRequestId = 1;
   private pending = new Map<number, PendingCall>();
+  private healthy = true;
   private disposed = false;
 
-  constructor(readonly boardId: string) {}
+  constructor(
+    readonly boardId: string,
+    explicitBackendId?: string,
+    private readonly wifiSimulation?: McuWifiSimulationConfig,
+  ) {
+    const board = microcontrollerRegistry.getBoard(boardId);
+    const resolvedBackend = explicitBackendId ?? board?.runtimeBackendId ?? 'unknown';
+    this.backendId = resolvedBackend;
+    const registeredBackend = runtimeBackendRegistry.getBackend(resolvedBackend);
+    this.executionMode =
+      registeredBackend?.executionMode ??
+      workerBackendRegistry.getExecutionMode(resolvedBackend);
+  }
+
+  getCapabilities(): RuntimeCapabilities | undefined {
+    return this.remoteSession?.getCapabilities() ?? this.capabilities;
+  }
+
+  isHealthy(): boolean {
+    if (this.disposed) return false;
+    if (this.remoteSession) return this.remoteSession.isHealthy();
+    return this.healthy;
+  }
 
   async init(): Promise<McuRuntimeSnapshot | undefined> {
     if (this.disposed) {
       throw new Error('McuWorkerClient has been disposed.');
     }
 
-    if (typeof Worker !== 'undefined') {
-      try {
-        this.worker = new Worker(
-          new URL('./avrSimulation.worker.ts', import.meta.url),
-          { type: 'module' }
-        );
-        this.worker.onmessage = (event: MessageEvent<McuWorkerResponse>) => {
-          const msg = event.data;
-          const call = this.pending.get(msg.requestId);
-          if (!call) return;
-          this.pending.delete(msg.requestId);
-          if (msg.type === 'error') {
-            call.reject(new Error(msg.message));
-          } else {
-            call.resolve(msg);
-          }
-        };
-        this.worker.onerror = (ev) => {
-          const err = new Error(ev.message || 'AVR simulation worker error.');
-          for (const call of this.pending.values()) {
-            call.reject(err);
-          }
-          this.pending.clear();
-        };
+    const board = microcontrollerRegistry.getBoard(this.boardId);
+    if (!board) {
+      this.healthy = false;
+      throw new Error(`Unknown microcontroller board "${this.boardId}".`);
+    }
 
-        const res = await this.sendWorkerRequest({
-          type: 'init',
-          requestId: 0,
-          boardId: this.boardId,
-        });
-        return res.type === 'ack' ? res.snapshot : undefined;
-      } catch {
-        this.worker?.terminate();
-        this.worker = null;
+    if (this.executionMode === 'server-sandbox') {
+      this.remoteSession = new RemoteSandboxSession(board.id, this.backendId);
+      try {
+        const snap = await this.remoteSession.init();
+        this.capabilities = this.remoteSession.getCapabilities();
+        this.healthy = this.remoteSession.isHealthy();
+        return snap;
+      } catch (err) {
+        this.healthy = false;
+        throw err;
+      }
+    }
+
+    if (typeof Worker !== 'undefined') {
+      const launcher = workerBackendRegistry.getWorkerLauncher(this.backendId);
+      if (launcher) {
+        try {
+          this.worker = launcher();
+          this.worker.onmessage = (event: MessageEvent<McuWorkerResponse>) => {
+            const msg = event.data;
+            const call = this.pending.get(msg.requestId);
+            if (!call) return;
+            this.pending.delete(msg.requestId);
+            if (msg.type === 'error') {
+              call.reject(new Error(msg.message));
+            } else {
+              call.resolve(msg);
+            }
+          };
+          this.worker.onerror = (ev) => {
+            this.healthy = false;
+            const err = new Error(
+              ev.message || `MCU worker crashed (${this.backendId}).`
+            );
+            this.rejectAllPending(err);
+          };
+          this.worker.onmessageerror = () => {
+            this.healthy = false;
+            this.rejectAllPending(
+              new Error(`MCU worker message deserialization error (${this.backendId}).`)
+            );
+          };
+
+          const res = await new Promise<McuWorkerResponse>((resolve, reject) => {
+            const timeout = setTimeout(() => {
+              reject(
+                new Error(
+                  `MCU worker (${this.backendId}) did not initialize within ${WORKER_INIT_TIMEOUT_MS} ms.`
+                )
+              );
+            }, WORKER_INIT_TIMEOUT_MS);
+
+            void this.sendWorkerRequest({
+              type: 'init',
+              requestId: 0,
+              boardId: this.boardId,
+              wifiSimulation: this.wifiSimulation,
+            }).then(
+              (response) => {
+                clearTimeout(timeout);
+                resolve(response);
+              },
+              (error: unknown) => {
+                clearTimeout(timeout);
+                reject(error);
+              }
+            );
+          });
+          if (res.type === 'ack') {
+            this.capabilities = res.capabilities ?? res.snapshot?.capabilities;
+            return res.snapshot;
+          }
+          return undefined;
+        } catch {
+          this.worker?.terminate();
+          this.worker = null;
+          this.rejectAllPending(
+            new Error(`MCU worker (${this.backendId}) failed to initialize.`)
+          );
+        }
+      }
+    }
+
+    if (!runtimeBackendRegistry.hasBackendForBoard(board)) {
+      const loadedBackend =
+        await workerBackendRegistry.loadFallbackBackend(this.backendId);
+      if (loadedBackend) {
+        runtimeBackendRegistry.registerBackend(loadedBackend);
       }
     }
 
     this.fallbackRuntime = microcontrollerRegistry.createRuntime(this.boardId);
+    if (this.wifiSimulation) {
+      this.fallbackRuntime.configureWifiSimulation?.(this.wifiSimulation);
+    }
     this.fallbackRuntime.initialize();
+    this.capabilities = this.fallbackRuntime.capabilities;
+    this.healthy = true;
     return this.fallbackRuntime.getState();
   }
 
-  async loadFirmware(hex: string): Promise<McuRuntimeSnapshot | undefined> {
+  async loadFirmware(
+    firmware: FirmwareArtifact | string
+  ): Promise<McuRuntimeSnapshot | undefined> {
+    if (this.remoteSession) {
+      return this.remoteSession.loadFirmware(firmware);
+    }
     if (this.worker) {
       const res = await this.sendWorkerRequest({
         type: 'loadFirmware',
         requestId: 0,
-        hex,
+        firmware,
       });
       return res.type === 'ack' ? res.snapshot : undefined;
     }
-    this.fallbackRuntime?.loadFirmware(hex);
-    return this.fallbackRuntime?.getState();
+    const rt = this.requireFallback();
+    rt.loadFirmware(firmware);
+    return rt.getState();
   }
 
-  async stepSlice(params: {
-    cycles: number;
-    pinVoltages: Record<string, number>;
-    connectedPins: Record<string, boolean>;
-    vcc: number;
-    aref?: number;
-    serialRxBytes?: number[];
-  }): Promise<McuExecutionSliceResult> {
+  async stepSlice(params: McuSliceStepParams): Promise<McuExecutionSliceResult> {
+    if (this.remoteSession) {
+      return this.remoteSession.stepSlice(params);
+    }
     if (this.worker) {
       const res = await this.sendWorkerRequest({
         type: 'stepSlice',
@@ -112,23 +222,30 @@ export class McuWorkerClient {
 
     const rt = this.requireFallback();
     if (params.serialRxBytes && params.serialRxBytes.length > 0) {
+      if (!rt.capabilities.hasSerialMonitor) {
+        throw new Error(
+          `Backend "${rt.backendId}" does not expose Serial input.`
+        );
+      }
       rt.sendSerialBytes(params.serialRxBytes);
     }
     rt.setPinInputVoltages(
       params.pinVoltages,
       params.connectedPins,
       params.vcc,
-      params.aref
+      params.aref,
+      params.i2cSlaveAddresses,
+      params.spiLoopback
     );
     return rt.executeCycles(params.cycles);
   }
 
-  async stepInstruction(params: {
-    pinVoltages: Record<string, number>;
-    connectedPins: Record<string, boolean>;
-    vcc: number;
-    aref?: number;
-  }): Promise<McuExecutionSliceResult> {
+  async stepInstruction(
+    params: McuInstructionStepParams
+  ): Promise<McuExecutionSliceResult> {
+    if (this.remoteSession) {
+      return this.remoteSession.stepInstruction(params);
+    }
     if (this.worker) {
       const res = await this.sendWorkerRequest({
         type: 'stepInstruction',
@@ -136,47 +253,81 @@ export class McuWorkerClient {
         ...params,
       });
       if (res.type !== 'sliceResult') {
-        throw new Error(`Unexpected worker response "${res.type}" for stepInstruction.`);
+        throw new Error(
+          `Unexpected worker response "${res.type}" for stepInstruction.`
+        );
       }
       return res.result;
     }
 
     const rt = this.requireFallback();
+    if (!rt.capabilities.canStepInstruction) {
+      throw new Error(
+        `Backend "${rt.backendId}" does not support single-instruction stepping.`
+      );
+    }
     rt.setPinInputVoltages(
       params.pinVoltages,
       params.connectedPins,
       params.vcc,
-      params.aref
+      params.aref,
+      params.i2cSlaveAddresses
     );
     return rt.stepInstruction();
   }
 
   async sendSerialRx(bytes: number[]): Promise<void> {
     if (bytes.length === 0) return;
+    if (this.remoteSession) {
+      return this.remoteSession.sendSerialRx(bytes);
+    }
     if (this.worker) {
       await this.sendWorkerRequest({ type: 'serialRx', requestId: 0, bytes });
       return;
     }
-    this.fallbackRuntime?.sendSerialBytes(bytes);
+    const rt = this.requireFallback();
+    if (!rt.capabilities.hasSerialMonitor) {
+      throw new Error(
+        `Backend "${rt.backendId}" does not expose Serial input.`
+      );
+    }
+    rt.sendSerialBytes(bytes);
   }
 
   async pause(): Promise<void> {
+    if (this.remoteSession) {
+      return this.remoteSession.pause();
+    }
     if (this.worker) {
       await this.sendWorkerRequest({ type: 'pause', requestId: 0 });
       return;
     }
-    this.fallbackRuntime?.pause();
+    const rt = this.requireFallback();
+    if (!rt.capabilities.canPauseResume) {
+      throw new Error(`Backend "${rt.backendId}" does not support pause/resume.`);
+    }
+    rt.pause();
   }
 
   async resume(): Promise<void> {
+    if (this.remoteSession) {
+      return this.remoteSession.resume();
+    }
     if (this.worker) {
       await this.sendWorkerRequest({ type: 'resume', requestId: 0 });
       return;
     }
-    this.fallbackRuntime?.resume();
+    const rt = this.requireFallback();
+    if (!rt.capabilities.canPauseResume) {
+      throw new Error(`Backend "${rt.backendId}" does not support pause/resume.`);
+    }
+    rt.resume();
   }
 
   async reset(): Promise<McuRuntimeSnapshot | undefined> {
+    if (this.remoteSession) {
+      return this.remoteSession.reset();
+    }
     if (this.worker) {
       const res = await this.sendWorkerRequest({ type: 'reset', requestId: 0 });
       return res.type === 'ack' ? res.snapshot : undefined;
@@ -189,6 +340,9 @@ export class McuWorkerClient {
     diagnostics: McuRuntimeDiagnostics;
     snapshot: McuRuntimeSnapshot;
   } | null> {
+    if (this.remoteSession) {
+      return this.remoteSession.getDiagnostics();
+    }
     if (this.worker) {
       const res = await this.sendWorkerRequest({
         type: 'getDiagnostics',
@@ -209,10 +363,12 @@ export class McuWorkerClient {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const call of this.pending.values()) {
-      call.reject(new Error('MCU worker disposed.'));
+    this.healthy = false;
+    this.rejectAllPending(new Error('MCU execution session disposed.'));
+    if (this.remoteSession) {
+      void this.remoteSession.dispose();
+      this.remoteSession = null;
     }
-    this.pending.clear();
     if (this.worker) {
       try {
         this.worker.postMessage({ type: 'dispose', requestId: 0 });
@@ -230,9 +386,18 @@ export class McuWorkerClient {
     return this.worker !== null;
   }
 
+  private rejectAllPending(err: Error): void {
+    for (const call of this.pending.values()) {
+      call.reject(err);
+    }
+    this.pending.clear();
+  }
+
   private sendWorkerRequest(req: McuWorkerRequest): Promise<McuWorkerResponse> {
-    if (!this.worker || this.disposed) {
-      return Promise.reject(new Error('MCU worker is not active.'));
+    if (!this.worker || this.disposed || !this.healthy) {
+      return Promise.reject(
+        new Error(`MCU worker (${this.backendId}) is not active.`)
+      );
     }
     const requestId = this.nextRequestId++;
     const payload = { ...req, requestId } as McuWorkerRequest;
@@ -243,9 +408,16 @@ export class McuWorkerClient {
   }
 
   private requireFallback(): MicrocontrollerRuntime {
-    if (!this.fallbackRuntime) {
-      throw new Error('MCU runtime is not initialized.');
+    if (!this.fallbackRuntime || !this.healthy) {
+      throw new Error(`MCU runtime (${this.backendId}) is not initialized.`);
     }
     return this.fallbackRuntime;
   }
+}
+
+export function createMcuExecutionSession(
+  board: BoardDefinition,
+  wifiSimulation?: McuWifiSimulationConfig,
+): McuExecutionSession {
+  return new McuWorkerClient(board.id, board.runtimeBackendId, wifiSimulation);
 }

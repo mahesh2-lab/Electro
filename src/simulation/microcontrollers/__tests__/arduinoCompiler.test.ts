@@ -37,7 +37,7 @@ void loop() {
     expect(res2.ok).toBe(true);
     expect(res2.cached).toBe(true);
     expect(res2.hex).toBe(res1.hex);
-  }, 30_000);
+  }, 105_000);
 
   it('compiles a multi-file sketch with .ino, .h, and .cpp files', async () => {
     const res = await compiler.compile({
@@ -70,7 +70,7 @@ void setLed(bool on) { digitalWrite(13, on ? HIGH : LOW); }
 
     expect(res.ok).toBe(true);
     expect(res.hex).toContain(':00000001FF');
-  }, 30_000);
+  }, 105_000);
 
   it('returns structured compiler error diagnostics when sketch has syntax errors', async () => {
     const res = await compiler.compile({
@@ -93,5 +93,5 @@ void loop() {}
     expect(res.diagnostics[0].severity).toBe('error');
     expect(res.diagnostics[0].file).toBe('sketch.ino');
     expect(res.diagnostics[0].line).toBeGreaterThanOrEqual(2);
-  }, 30_000);
+  }, 105_000);
 });

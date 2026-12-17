@@ -26,20 +26,20 @@ export const BREADBOARD_SIZES: Record<BreadboardSize, BreadboardSizeSpec> = {
     sections: 1,
     hasRails: false,
     railGroups: 0,
-    bodyWidth: 190,
-    bodyHeight: 140,
+    bodyWidth: 200,
+    bodyHeight: 148,
   },
   half: {
     id: 'half',
-    label: 'Half (400 pts)',
-    shortLabel: '400 PTS',
-    points: 400,
+    label: 'Half (420 pts)',
+    shortLabel: '420 PTS',
+    points: 420,
     cols: 30,
     sections: 1,
     hasRails: true,
-    railGroups: 5,
-    bodyWidth: 320,
-    bodyHeight: 200,
+    railGroups: 6,
+    bodyWidth: 330,
+    bodyHeight: 212,
   },
   full: {
     id: 'full',
@@ -50,8 +50,8 @@ export const BREADBOARD_SIZES: Record<BreadboardSize, BreadboardSizeSpec> = {
     sections: 1,
     hasRails: true,
     railGroups: 10,
-    bodyWidth: 650,
-    bodyHeight: 200,
+    bodyWidth: 660,
+    bodyHeight: 212,
   },
   large: {
     id: 'large',
@@ -62,21 +62,20 @@ export const BREADBOARD_SIZES: Record<BreadboardSize, BreadboardSizeSpec> = {
     sections: 2,
     hasRails: true,
     railGroups: 10,
-    bodyWidth: 650,
-    bodyHeight: 400,
+    bodyWidth: 660,
+    bodyHeight: 432,
   },
 };
 
-export const TOP_ROWS = ['a', 'b', 'c', 'd', 'e'] as const;
-export const BOT_ROWS = ['f', 'g', 'h', 'i', 'j'] as const;
-export const ALL_ROWS = [...TOP_ROWS, ...BOT_ROWS] as const;
+export const TOP_ROWS = ['j', 'i', 'h', 'g', 'f'] as const;
+export const BOT_ROWS = ['e', 'd', 'c', 'b', 'a'] as const;
 
 const TOP_ROW_YS = [-55, -45, -35, -25, -15] as const;
 const BOT_ROW_YS = [15, 25, 35, 45, 55] as const;
+const TOP_RAIL_NEG_Y = -95;
 const TOP_RAIL_POS_Y = -85;
-const TOP_RAIL_NEG_Y = -75;
-const BOT_RAIL_POS_Y = 75;
 const BOT_RAIL_NEG_Y = 85;
+const BOT_RAIL_POS_Y = 95;
 
 export const SUPPLY_MODULE_WIDTH = 64;
 
@@ -116,15 +115,8 @@ function getColumnXs(cols: number): number[] {
 
 function getRailXs(size: BreadboardSize): number[] {
   if (size === 'half') {
-    // 5 groups of 5 holes = 25 holes, symmetric on 10px grid within [-140..140]
-    const xs: number[] = [];
-    const groupStarts = [-140, -80, -20, 40, 100];
-    for (const start of groupStarts) {
-      for (let i = 0; i < 5; i++) {
-        xs.push(start + i * 10);
-      }
-    }
-    return xs;
+    // 30 rail tie-points matching column grid [-145..145] step 10
+    return getColumnXs(30);
   }
   if (size === 'full' || size === 'large') {
     // 10 groups of 5 holes = 50 holes, split at center [-300..-20] & [20..300]
@@ -141,7 +133,7 @@ function getRailXs(size: BreadboardSize): number[] {
 }
 
 function getSectionYOffsets(sections: number): number[] {
-  return sections === 2 ? [-100, 100] : [0];
+  return sections === 2 ? [-110, 110] : [0];
 }
 
 function makeTermPinId(
@@ -209,7 +201,7 @@ export function generateBreadboardPins(
         const row = TOP_ROWS[r];
         pins.push({
           id: makeTermPinId(s, spec.sections, row, colNum),
-          name: `${secPrefix}${row.toUpperCase()}${colNum} (Strip ${colNum} A–E)`,
+          name: `${secPrefix}${row.toUpperCase()}${colNum} (Strip ${colNum} F–J)`,
           x,
           y: yOff + TOP_ROW_YS[r],
         });
@@ -219,7 +211,7 @@ export function generateBreadboardPins(
         const row = BOT_ROWS[r];
         pins.push({
           id: makeTermPinId(s, spec.sections, row, colNum),
-          name: `${secPrefix}${row.toUpperCase()}${colNum} (Strip ${colNum} F–J)`,
+          name: `${secPrefix}${row.toUpperCase()}${colNum} (Strip ${colNum} A–E)`,
           x,
           y: yOff + BOT_ROW_YS[r],
         });
@@ -286,12 +278,12 @@ export function getBreadboardInternalShorts(
 
   for (let s = 0; s < spec.sections; s++) {
     for (let c = 1; c <= spec.cols; c++) {
-      const topAnchor = makeTermPinId(s, spec.sections, 'a', c);
+      const topAnchor = makeTermPinId(s, spec.sections, TOP_ROWS[0], c);
       for (let r = 1; r < TOP_ROWS.length; r++) {
         shorts.push([topAnchor, makeTermPinId(s, spec.sections, TOP_ROWS[r], c)]);
       }
 
-      const botAnchor = makeTermPinId(s, spec.sections, 'f', c);
+      const botAnchor = makeTermPinId(s, spec.sections, BOT_ROWS[0], c);
       for (let r = 1; r < BOT_ROWS.length; r++) {
         shorts.push([botAnchor, makeTermPinId(s, spec.sections, BOT_ROWS[r], c)]);
       }

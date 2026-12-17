@@ -32,6 +32,7 @@ interface RotaryDialProps {
   unit: string;
   label: string;
   interactive: boolean;
+  activeRing?: boolean;
   pillPlacement?: 'top' | 'bottom' | 'right';
   onActiveChange?: (active: boolean) => void;
   onChange: (value: number, recordHistory: boolean) => void;
@@ -48,6 +49,7 @@ export const RotaryDial: React.FC<RotaryDialProps> = ({
   unit,
   label,
   interactive,
+  activeRing = true,
   pillPlacement = 'top',
   onActiveChange,
   onChange,
@@ -187,7 +189,7 @@ export const RotaryDial: React.FC<RotaryDialProps> = ({
     }
   };
 
-  const showRing = interactive && (hovered || dragging || focused);
+  const showRing = activeRing && interactive && (hovered || dragging || focused);
   const precision = step < 0.1 ? 2 : step < 1 ? 1 : 0;
   const formattedVal = `${clampedVal.toFixed(precision)}${unit ? ' ' + unit : ''}`;
   const pillTransform =

@@ -1,3 +1,4 @@
+import { buildFullPinStateMap } from '../../core/pinStates';
 import {
   AVRClock,
   AVREEPROM,
@@ -9,23 +10,52 @@ import {
   eepromConfig,
   watchdogConfig,
 } from 'avr8js';
-import { microcontrollerRegistry } from '../../core/MicrocontrollerRegistry';
+import { runtimeBackendRegistry } from '../../core/RuntimeBackendRegistry';
 import type {
-  MicrocontrollerBoardDefinition,
-  MicrocontrollerRuntime,
+  BoardDefinition,
+  FirmwareArtifact,
   McuExecutionSliceResult,
   McuPinElectricalState,
   McuRuntimeDiagnostics,
   McuRuntimeSnapshot,
+  MicrocontrollerRuntime,
+  RuntimeBackend,
+  RuntimeCapabilities,
+  SimulationClockDomain,
 } from '../../core/types';
 import { ARDUINO_UNO_BOARD } from '../boards/ArduinoUno';
 import { AVRADCAdapter } from './AVRADCAdapter';
 import { AVRGPIOAdapter } from './AVRGPIOAdapter';
 import { AVRSerialAdapter } from './AVRSerialAdapter';
+import { AVRTWIAdapter } from './AVRTWIAdapter';
 import { AVRTimerAdapter } from './AVRTimerAdapter';
 import { parseIntelHexToProgMem } from './intelHex';
 
 const MAX_CYCLES_PER_SLICE = 2_000_000;
+const SUPPORTED_AVR_MCUS = new Set(['ATmega328P', 'ATmega328PB', 'ATmega2560']);
+
+export const AVR_RUNTIME_CAPABILITIES: RuntimeCapabilities = {
+  executionMode: 'browser-worker',
+  supportedFirmwareFormats: ['intel-hex'],
+  canStepInstruction: true,
+  canStepCycles: true,
+  canPauseResume: true,
+  hasSerialMonitor: true,
+  supportsPullUp: true,
+  supportsPullDown: false,
+  supportedPeripherals: {
+    gpio: 'emulated',
+    adc: 'emulated',
+    pwm: 'emulated',
+    uart: 'emulated',
+    timers: 'emulated',
+    interrupts: 'emulated',
+    eeprom: 'emulated',
+    watchdog: 'emulated',
+    spi: 'partial',
+    i2c: 'emulated',
+  },
+};
 
 interface AvrHardwareStack {
   cpu: CPU;
@@ -36,6 +66,7 @@ interface AvrHardwareStack {
   adc: AVRADCAdapter;
   timers: AVRTimerAdapter;
   serial: AVRSerialAdapter;
+  twi: AVRTWIAdapter;
 }
 
 /**
@@ -44,6 +75,10 @@ interface AvrHardwareStack {
  */
 export class AVRRuntime implements MicrocontrollerRuntime {
   readonly boardId: string;
+  readonly backendId = 'avr8js';
+  readonly capabilities: RuntimeCapabilities = AVR_RUNTIME_CAPABILITIES;
+  readonly clockDomain: SimulationClockDomain;
+
   private progMem: Uint16Array;
   private firmwareLoaded = false;
   private initialized = false;
@@ -56,21 +91,45 @@ export class AVRRuntime implements MicrocontrollerRuntime {
 
   private externalVoltages: Record<string, number> = {};
   private externalConnected: Record<string, boolean> = {};
+  private externalI2cAddresses: number[] = [];
   private currentVcc: number;
   private currentAref?: number;
   private lastPinStates: Record<string, McuPinElectricalState> = {};
   private lastFloatingPins: string[] = [];
 
-  constructor(readonly board: MicrocontrollerBoardDefinition = ARDUINO_UNO_BOARD) {
+  constructor(readonly board: BoardDefinition = ARDUINO_UNO_BOARD) {
     this.boardId = board.id;
     this.currentVcc = board.vcc;
+    this.clockDomain = {
+      boardId: board.id,
+      clockHz: board.clockHz,
+      maxCyclesPerSlice: MAX_CYCLES_PER_SLICE,
+      timeScale: 1.0,
+    };
     this.progMem = new Uint16Array(board.flashBytes / 2);
     this.progMem.fill(0xffff);
     this.eepromBackend = new EEPROMMemoryBackend(board.eepromBytes);
   }
 
-  loadFirmware(intelHex: string): void {
+  loadFirmware(firmware: FirmwareArtifact | string): void {
     this.assertNotDisposed();
+    let intelHex: string;
+    if (typeof firmware === 'string') {
+      intelHex = firmware;
+    } else {
+      if (firmware.format !== 'intel-hex') {
+        throw new Error(
+          `AVRRuntime (${this.boardId}) does not support firmware format "${firmware.format}". Expected "intel-hex".`
+        );
+      }
+      if (firmware.encoding === 'base64') {
+        throw new Error(
+          'AVRRuntime expects UTF-8 Intel HEX text payload rather than raw binary.'
+        );
+      }
+      intelHex = firmware.payload;
+    }
+
     this.progMem = parseIntelHexToProgMem(intelHex, this.board.flashBytes);
     this.firmwareLoaded = true;
     this.lastError = null;
@@ -87,8 +146,10 @@ export class AVRRuntime implements MicrocontrollerRuntime {
     const adc = new AVRADCAdapter(cpu, this.board.pins, this.board.vcc);
     const timers = new AVRTimerAdapter(cpu);
     const serial = new AVRSerialAdapter(cpu, this.board.clockHz);
+    const twi = new AVRTWIAdapter(cpu, this.board.clockHz);
+    twi.setSlaveAddresses(this.externalI2cAddresses);
 
-    this.hw = { cpu, clock, watchdog, eeprom, gpio, adc, timers, serial };
+    this.hw = { cpu, clock, watchdog, eeprom, gpio, adc, timers, serial, twi };
     this.initialized = true;
     this.paused = false;
     this.lastError = null;
@@ -104,23 +165,41 @@ export class AVRRuntime implements MicrocontrollerRuntime {
       this.currentVcc,
       this.currentAref
     );
-    this.lastPinStates = this.buildFullPinStateMap(
+    this.lastPinStates = buildFullPinStateMap(
+      this.board,
+      this.currentVcc,
       gpio.collectSliceStates(this.board.clockHz, this.currentVcc).pinStates
     );
+  }
+
+  start(): void {
+    this.assertNotDisposed();
+    if (!this.hw) {
+      this.initialize();
+    }
+    this.paused = false;
+  }
+
+  stop(): void {
+    if (this.disposed) return;
+    this.paused = true;
   }
 
   setPinInputVoltages(
     voltages: Record<string, number>,
     connectedPins: Record<string, boolean> = {},
     vcc = this.board.vcc,
-    aref?: number
+    aref?: number,
+    i2cSlaveAddresses: readonly number[] = []
   ): void {
     this.externalVoltages = { ...voltages };
     this.externalConnected = { ...connectedPins };
     this.currentVcc = vcc;
     this.currentAref = aref;
+    this.externalI2cAddresses = [...i2cSlaveAddresses];
 
     if (this.hw) {
+      this.hw.twi.setSlaveAddresses(this.externalI2cAddresses);
       this.hw.gpio.applyExternalInputs(
         this.externalVoltages,
         this.externalConnected,
@@ -245,15 +324,19 @@ export class AVRRuntime implements MicrocontrollerRuntime {
     const hw = this.hw;
     return {
       boardId: this.boardId,
+      backendId: this.backendId,
       initialized: this.initialized,
-      running: this.initialized && this.firmwareLoaded && !this.paused && !this.disposed,
+      running:
+        this.initialized && this.firmwareLoaded && !this.paused && !this.disposed,
       paused: this.paused,
       firmwareLoaded: this.firmwareLoaded,
+      firmwareFormat: this.firmwareLoaded ? 'intel-hex' : undefined,
       totalCycles: hw?.cpu.cycles ?? 0,
       simTimeMs: hw ? (hw.cpu.cycles / this.board.clockHz) * 1000 : 0,
       pc: hw?.cpu.pc ?? 0,
       baudRate: hw?.serial.usart.baudRate || 9600,
       pinStates: { ...this.lastPinStates },
+      capabilities: this.capabilities,
     };
   }
 
@@ -261,7 +344,9 @@ export class AVRRuntime implements MicrocontrollerRuntime {
     const hw = this.hw;
     return {
       boardId: this.boardId,
+      backendId: this.backendId,
       mcu: this.board.mcu,
+      architecture: this.board.architecture,
       clockHz: this.board.clockHz,
       totalCycles: hw?.cpu.cycles ?? 0,
       simTimeMs: hw ? (hw.cpu.cycles / this.board.clockHz) * 1000 : 0,
@@ -275,20 +360,23 @@ export class AVRRuntime implements MicrocontrollerRuntime {
     };
   }
 
-  private finalizeSlice(hw: AvrHardwareStack, cyclesExecuted: number): McuExecutionSliceResult {
-    const { pinStates: gpioStates, floatingInputPins } = hw.gpio.collectSliceStates(
-      this.board.clockHz,
-      this.currentVcc
-    );
-    const fullPinStates = this.buildFullPinStateMap(gpioStates);
+  private finalizeSlice(
+    hw: AvrHardwareStack,
+    cyclesExecuted: number
+  ): McuExecutionSliceResult {
+    const { pinStates: gpioStates, floatingInputPins } =
+      hw.gpio.collectSliceStates(this.board.clockHz, this.currentVcc);
+    const fullPinStates = buildFullPinStateMap(this.board, this.currentVcc, gpioStates);
     this.lastPinStates = fullPinStates;
     this.lastFloatingPins = floatingInputPins;
 
     const serialOut = hw.serial.drainSlice();
-    const d13 = fullPinStates.d13;
-    const builtInLedDuty = d13?.mode === 'output_high' || d13?.mode === 'output_low'
-      ? d13.dutyCycle
-      : 0;
+    const ledPinId = this.board.electrical.builtInLedPinId ?? 'd13';
+    const ledPin = fullPinStates[ledPinId];
+    const builtInLedDuty =
+      ledPin?.mode === 'output_high' || ledPin?.mode === 'output_low'
+        ? ledPin.dutyCycle
+        : 0;
 
     return {
       cyclesExecuted,
@@ -302,22 +390,23 @@ export class AVRRuntime implements MicrocontrollerRuntime {
       builtInLedHigh: builtInLedDuty >= 0.5,
       builtInLedDuty,
       pc: hw.cpu.pc,
+      i2cWriteEvents: hw.twi.drainWriteEvents(),
       ...(this.lastError ? { runtimeError: this.lastError } : {}),
     };
   }
 
   private buildIdleSliceResult(hw: AvrHardwareStack): McuExecutionSliceResult {
-    const { pinStates: gpioStates, floatingInputPins } = hw.gpio.collectSliceStates(
-      this.board.clockHz,
-      this.currentVcc
-    );
-    const fullPinStates = this.buildFullPinStateMap(gpioStates);
+    const { pinStates: gpioStates, floatingInputPins } =
+      hw.gpio.collectSliceStates(this.board.clockHz, this.currentVcc);
+    const fullPinStates = buildFullPinStateMap(this.board, this.currentVcc, gpioStates);
     this.lastPinStates = fullPinStates;
     this.lastFloatingPins = floatingInputPins;
-    const d13 = fullPinStates.d13;
-    const builtInLedDuty = d13?.mode === 'output_high' || d13?.mode === 'output_low'
-      ? d13.dutyCycle
-      : 0;
+    const ledPinId = this.board.electrical.builtInLedPinId ?? 'd13';
+    const ledPin = fullPinStates[ledPinId];
+    const builtInLedDuty =
+      ledPin?.mode === 'output_high' || ledPin?.mode === 'output_low'
+        ? ledPin.dutyCycle
+        : 0;
 
     return {
       cyclesExecuted: 0,
@@ -325,6 +414,7 @@ export class AVRRuntime implements MicrocontrollerRuntime {
       simTimeMs: (hw.cpu.cycles / this.board.clockHz) * 1000,
       pinStates: fullPinStates,
       serialTxBytes: [],
+      i2cWriteEvents: hw.twi.drainWriteEvents(),
       txActive: false,
       rxActive: false,
       baudRate: hw.serial.usart.baudRate || 9600,
@@ -335,49 +425,6 @@ export class AVRRuntime implements MicrocontrollerRuntime {
     };
   }
 
-  private buildFullPinStateMap(
-    gpioStates: Record<string, McuPinElectricalState>
-  ): Record<string, McuPinElectricalState> {
-    const out: Record<string, McuPinElectricalState> = { ...gpioStates };
-    for (const pin of this.board.pins) {
-      if (out[pin.pinId]) continue;
-      if (pin.pinId === '5v' || pin.pinId === 'ioref') {
-        out[pin.pinId] = {
-          pinId: pin.pinId,
-          mode: 'power',
-          drivenVoltage: this.currentVcc,
-          dutyCycle: 1,
-          impedanceOhms: 0.1,
-        };
-      } else if (pin.pinId === '3v3') {
-        out[pin.pinId] = {
-          pinId: pin.pinId,
-          mode: 'power',
-          drivenVoltage: 3.3,
-          dutyCycle: 1,
-          impedanceOhms: 0.2,
-        };
-      } else if (pin.capabilities.includes('ground')) {
-        out[pin.pinId] = {
-          pinId: pin.pinId,
-          mode: 'ground',
-          drivenVoltage: 0,
-          dutyCycle: 0,
-          impedanceOhms: 0.01,
-        };
-      } else {
-        out[pin.pinId] = {
-          pinId: pin.pinId,
-          mode: 'input',
-          drivenVoltage: 0,
-          dutyCycle: 0,
-          impedanceOhms: 1e8,
-        };
-      }
-    }
-    return out;
-  }
-
   private assertNotDisposed(): void {
     if (this.disposed) {
       throw new Error(`AVRRuntime for "${this.boardId}" has been disposed.`);
@@ -385,7 +432,16 @@ export class AVRRuntime implements MicrocontrollerRuntime {
   }
 }
 
-microcontrollerRegistry.registerRuntimeFactory(
-  ARDUINO_UNO_BOARD.id,
-  (board) => new AVRRuntime(board)
-);
+export const AVRRuntimeBackend: RuntimeBackend = {
+  id: 'avr8js',
+  displayName: 'avr8js (ATmega AVR)',
+  executionMode: 'browser-worker',
+  supportedArchitectures: ['avr'],
+  supportedMcus: Array.from(SUPPORTED_AVR_MCUS),
+  capabilities: AVR_RUNTIME_CAPABILITIES,
+  supportsBoard: (board) =>
+    board.architecture === 'avr' && SUPPORTED_AVR_MCUS.has(board.mcu),
+  createRuntime: (board) => new AVRRuntime(board),
+};
+
+runtimeBackendRegistry.registerBackend(AVRRuntimeBackend);

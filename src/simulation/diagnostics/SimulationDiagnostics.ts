@@ -5,7 +5,7 @@ export interface RuntimeLogEntry {
   timestamp: string;
   partId?: string;
   level: LogLevel;
-  source: 'compiler' | 'avr' | 'bridge' | 'scheduler';
+  source: 'compiler' | 'avr' | 'mcu' | 'bridge' | 'scheduler';
   message: string;
 }
 

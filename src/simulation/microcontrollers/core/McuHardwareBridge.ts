@@ -5,13 +5,16 @@ import type {
   SimulationResult,
   SimulationWarning,
   Wire,
-} from '../../../../types/circuit';
-import { solveCircuit } from '../../../mnaSolver';
-import { pinKey } from '../../../netlist';
+} from '../../../types/circuit';
+import { solveCircuit } from '../../mnaSolver';
+import { pinKey } from '../../netlist';
 import type {
+  BoardDefinition,
   McuPinElectricalState,
-  MicrocontrollerBoardDefinition,
-} from '../../core/types';
+} from './types';
+
+import { resolveGroundPinIds } from './mcuModel';
+export { createMicrocontrollerMnaModel } from './mcuModel';
 
 export interface McuVisualIndicators {
   txActive?: boolean;
@@ -31,7 +34,7 @@ export interface McuSolveContext {
  */
 export function extractPinConnectivity(
   partId: string,
-  board: MicrocontrollerBoardDefinition,
+  board: BoardDefinition,
   pinNetMap: Record<string, string>
 ): Record<string, boolean> {
   const connected: Record<string, boolean> = {};
@@ -57,7 +60,7 @@ export function extractPinConnectivity(
  */
 export function extractMcuInputVoltages(
   partId: string,
-  board: MicrocontrollerBoardDefinition,
+  board: BoardDefinition,
   simResult: SimulationResult
 ): {
   pinVoltages: Record<string, number>;
@@ -68,7 +71,14 @@ export function extractMcuInputVoltages(
 } {
   const output = simResult.componentOutputs[partId];
   const rawVoltages = output?.pinVoltages ?? {};
-  const vGnd = rawVoltages.gnd1 ?? rawVoltages.gnd2 ?? rawVoltages.gnd3 ?? 0;
+  const groundIds = resolveGroundPinIds(board);
+  let vGnd = 0;
+  for (const gid of groundIds) {
+    if (rawVoltages[gid] !== undefined) {
+      vGnd = rawVoltages[gid];
+      break;
+    }
+  }
 
   const pinVoltages: Record<string, number> = {};
   for (const pin of board.pins) {
@@ -82,17 +92,33 @@ export function extractMcuInputVoltages(
     simResult.pinNetMap
   );
 
+  const primaryVccId = board.electrical.primaryVccPinId;
+  const measuredVcc =
+    primaryVccId !== undefined ? pinVoltages[primaryVccId] : undefined;
   const vcc =
-    pinVoltages['5v'] !== undefined && Number.isFinite(pinVoltages['5v'])
-      ? Math.max(0, pinVoltages['5v'])
+    measuredVcc !== undefined && Number.isFinite(measuredVcc) && measuredVcc > 0.5
+      ? measuredVcc
       : board.vcc;
-  const aref = connectedPins.aref ? pinVoltages.aref : undefined;
-  const resetLow = Boolean(connectedPins.reset && (pinVoltages.reset ?? vcc) < 1.0);
+
+  const arefPin = board.pins.find((p) => p.capabilities.includes('aref'));
+  const aref =
+    arefPin && connectedPins[arefPin.pinId]
+      ? pinVoltages[arefPin.pinId]
+      : undefined;
+
+  const resetPins = board.pins.filter((p) => p.capabilities.includes('reset'));
+  const resetThreshold = Math.min(1.0, board.electrical.logicLowMaxV);
+  const resetLow = Boolean(
+    resetPins.some((pin) =>
+      connectedPins[pin.pinId] &&
+      (pinVoltages[pin.pinId] ?? vcc) < resetThreshold
+    )
+  );
 
   return {
     pinVoltages,
     connectedPins,
-    vcc: vcc > 0.5 ? vcc : board.vcc,
+    vcc,
     aref,
     resetLow,
   };
@@ -125,6 +151,16 @@ function collectActivePwmDuties(
   return Array.from(duties).sort((a, b) => a - b);
 }
 
+function resolveNominalHighVoltage(st: McuPinElectricalState): number {
+  if (st.driverVoltageNominal !== undefined && st.driverVoltageNominal > 0.5) {
+    return st.driverVoltageNominal;
+  }
+  if (st.dutyCycle > 0.05 && st.drivenVoltage > 0.1) {
+    return Math.max(0.5, Math.min(12, st.drivenVoltage / st.dutyCycle));
+  }
+  return 5.0;
+}
+
 function buildIntervalPinStates(
   pinStatesByPart: Record<string, Record<string, McuPinElectricalState>>,
   intervalEnd: number
@@ -139,10 +175,11 @@ function buildIntervalPinStates(
         st.dutyCycle < 0.995
       ) {
         const isHigh = quantizeDuty(st.dutyCycle) >= intervalEnd - 1e-6;
+        const highV = resolveNominalHighVoltage(st);
         mapped[pinId] = {
           ...st,
           mode: isHigh ? 'output_high' : 'output_low',
-          drivenVoltage: isHigh ? 5.0 : 0.0,
+          drivenVoltage: isHigh ? highV : 0.0,
         };
       } else {
         mapped[pinId] = st;
@@ -273,10 +310,10 @@ function mergeWeightedSimulationResults(
 }
 
 /**
- * Solves the CircuitBench MNA network coupled with microcontroller pin states.
- * When active PWM pins exist (0 < duty < 1), decomposes the PWM period into exact
- * piecewise-constant digital intervals so nonlinear loads (LEDs, RGB LEDs, BJTs)
- * and linear loads (motors, multimeters, resistors) respond accurately to PWM duty.
+ * Solves the Cirkit MNA network coupled with one or more microcontroller boards.
+ * When active PWM pins exist (0 < duty < 1), decomposes the PWM period into
+ * piecewise-constant digital intervals so nonlinear and linear loads respond
+ * accurately across multiple boards and voltage domains.
  */
 export function solveCircuitWithMcu(
   projectName: string,
@@ -285,9 +322,39 @@ export function solveCircuitWithMcu(
   deviceMap: Record<string, DeviceDefinition>,
   mcuContext: McuSolveContext
 ): SimulationResult {
+  const solveWithServoOutputs = (result: SimulationResult): SimulationResult => {
+    const componentOutputs = { ...result.componentOutputs };
+    for (const part of parts) {
+      if (part.deviceId !== 'positional-micro-servo') continue;
+      const signalNet = result.pinNetMap[pinKey(part.id, 'signal')];
+      let angle = 90;
+      if (signalNet) {
+        for (const [key, net] of Object.entries(result.pinNetMap)) {
+          if (net !== signalNet) continue;
+          const separator = key.indexOf(':');
+          if (separator < 1) continue;
+          const mcuPartId = key.slice(0, separator);
+          const pinId = key.slice(separator + 1);
+          const state = mcuContext.pinStatesByPart[mcuPartId]?.[pinId];
+          const frequency = state?.pwmFrequencyHz ?? 50;
+          const duty = state?.dutyCycle ?? 0;
+          if (!state || (state.mode !== 'output_high' && state.mode !== 'output_low') || duty <= 0 || duty >= 0.2 || frequency < 40 || frequency > 70) continue;
+          const pulseMicros = duty * (1_000_000 / frequency);
+          angle = Math.max(0, Math.min(180, Math.round(((pulseMicros - 544) / (2400 - 544)) * 180)));
+          break;
+        }
+      }
+      componentOutputs[part.id] = {
+        ...(componentOutputs[part.id] ?? { pinVoltages: {}, currents: {} }),
+        servoAngle: angle,
+      };
+    }
+    return { ...result, componentOutputs };
+  };
+
   const duties = collectActivePwmDuties(mcuContext.pinStatesByPart);
   if (duties.length === 0) {
-    return solveCircuit(projectName, parts, wires, deviceMap, mcuContext);
+    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext));
   }
 
   const boundaries = [0, ...duties, 1];
@@ -317,8 +384,8 @@ export function solveCircuitWithMcu(
   }
 
   if (slices.length === 0) {
-    return solveCircuit(projectName, parts, wires, deviceMap, mcuContext);
+    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext));
   }
 
-  return mergeWeightedSimulationResults(slices, mcuContext);
+  return solveWithServoOutputs(mergeWeightedSimulationResults(slices, mcuContext));
 }

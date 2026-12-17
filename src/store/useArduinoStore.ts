@@ -1,22 +1,34 @@
 import { create } from 'zustand';
-import type { SimulationScheduler, McuTelemetryUpdate } from '../simulation/core/SimulationScheduler';
+import '../simulation/microcontrollers/boards';
+import type { McuTelemetryUpdate, SimulationScheduler } from '../simulation/core/SimulationScheduler';
 import type { RuntimeLogEntry } from '../simulation/diagnostics/SimulationDiagnostics';
 import type {
   CompileSketchResult,
   CompilerDiagnostic,
 } from '../simulation/microcontrollers/arduino/compiler/CompilerDiagnostics';
 import {
-  ARDUINO_SKETCH_EXAMPLES,
+  COMPILED_ARTIFACT_PROP,
   COMPILED_HASH_PROP,
-  COMPILED_HEX_PROP,
+  hashFirmwareInputs,
   SKETCH_ACTIVE_FILE_PROP,
   SKETCH_FILES_PROP,
+  TOOLCHAIN_ID_PROP,
+  getExamplesForBoard,
   hashSketchFiles,
   isValidSketchFileName,
+  parseCompiledArtifactFromPart,
   parseSketchFilesFromPart,
+  serializeFirmwareArtifact,
   serializeSketchFiles,
   type SketchFile,
 } from '../simulation/microcontrollers/arduino/sketch';
+import { microcontrollerRegistry } from '../simulation/microcontrollers/core/MicrocontrollerRegistry';
+import type {
+  BoardDefinition,
+  FirmwareArtifact,
+  ToolchainId,
+  ToolchainTargetDefinition,
+} from '../simulation/microcontrollers/core/types';
 import type { PlacedPart } from '../types/circuit';
 import { useCircuitStore } from './useCircuitStore';
 
@@ -25,6 +37,7 @@ export type ArduinoPanelTab = 'serial' | 'diagnostics';
 export interface PartCompileState {
   compiling: boolean;
   compiledHash: string | null;
+  artifact: FirmwareArtifact | null;
   hex: string | null;
   lastResult: CompileSketchResult | null;
   diagnostics: CompilerDiagnostic[];
@@ -38,9 +51,11 @@ export interface PartSerialState {
 }
 
 const MAX_SERIAL_CHARS = 32_000;
+const SKETCH_LIBRARIES_PROP = 'sketchLibraries';
 const EMPTY_COMPILE_STATE: PartCompileState = {
   compiling: false,
   compiledHash: null,
+  artifact: null,
   hex: null,
   lastResult: null,
   diagnostics: [],
@@ -55,8 +70,25 @@ export function registerActiveSimulationScheduler(
   activeScheduler = scheduler;
 }
 
-export function getActiveSimulationScheduler(): SimulationScheduler | null {
-  return activeScheduler;
+function resolvePartBoardAndToolchain(part: PlacedPart | undefined): {
+  board?: BoardDefinition;
+  toolchain?: ToolchainTargetDefinition;
+} {
+  if (!part) return {};
+  const board = microcontrollerRegistry.getBoardByDeviceId(part.deviceId);
+  if (!board) return {};
+  const savedToolchain = part.properties?.[TOOLCHAIN_ID_PROP];
+  const toolchain =
+    (typeof savedToolchain === 'string'
+      ? board.toolchains.find((t) => t.id === savedToolchain)
+      : undefined) ?? board.toolchains[0];
+  return { board, toolchain };
+}
+
+const compiling = new Map<string, { hash: string; promise: Promise<boolean> }>();
+
+function firmwareKey(partId: string) {
+  return 'cirkit:firmware:' + partId;
 }
 
 export interface ArduinoStoreState {
@@ -79,8 +111,13 @@ export interface ArduinoStoreState {
   setIsSimPaused: (paused: boolean) => void;
 
   getSketchFiles: (partId: string) => SketchFile[];
+  getSketchLibraries: (partId: string) => string[];
+  addSketchLibrary: (partId: string, library: string) => boolean;
+  removeSketchLibrary: (partId: string, library: string) => void;
   getActiveFileName: (partId: string) => string;
   setActiveFileName: (partId: string, fileName: string) => void;
+  getSelectedToolchainId: (partId: string) => ToolchainId | undefined;
+  setSelectedToolchainId: (partId: string, toolchainId: ToolchainId) => void;
   updateFileContent: (partId: string, fileName: string, content: string) => void;
   addSketchFile: (partId: string, fileName: string, initialContent?: string) => boolean;
   removeSketchFile: (partId: string, fileName: string) => void;
@@ -88,6 +125,10 @@ export interface ArduinoStoreState {
 
   compileSketch: (partId: string) => Promise<boolean>;
   ensureCompiledForParts: (parts: readonly PlacedPart[]) => Promise<boolean>;
+  getCachedArtifactForPart: (part: PlacedPart) => {
+    artifact: FirmwareArtifact | null;
+    hash: string | null;
+  };
   getCachedFirmwareForPart: (part: PlacedPart) => { hex: string | null; hash: string | null };
 
   pauseMcuSimulation: () => Promise<void>;
@@ -143,12 +184,54 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
 
   getSketchFiles: (partId) => {
     const part = findPart(partId);
-    return parseSketchFilesFromPart(part);
+    const { board } = resolvePartBoardAndToolchain(part);
+    return parseSketchFilesFromPart(part, board?.id);
+  },
+
+  getSketchLibraries: (partId) => {
+    const value = findPart(partId)?.properties?.[SKETCH_LIBRARIES_PROP];
+    if (typeof value !== 'string') return [];
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return Array.isArray(parsed)
+        ? parsed.filter((name): name is string => typeof name === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  },
+
+  addSketchLibrary: (partId, rawLibrary) => {
+    const library = rawLibrary.trim();
+    if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}$/.test(library)) return false;
+    const libraries = get().getSketchLibraries(partId);
+    if (libraries.length >= 10 || libraries.some((name) => name.toLowerCase() === library.toLowerCase())) return false;
+    useCircuitStore.getState().updatePartProperty(
+      partId,
+      SKETCH_LIBRARIES_PROP,
+      JSON.stringify([...libraries, library]),
+      false
+    );
+    return true;
+  },
+
+  removeSketchLibrary: (partId, library) => {
+    const libraries = get().getSketchLibraries(partId);
+    const next = libraries.filter((name) => name !== library);
+    if (next.length !== libraries.length) {
+      useCircuitStore.getState().updatePartProperty(
+        partId,
+        SKETCH_LIBRARIES_PROP,
+        JSON.stringify(next),
+        false
+      );
+    }
   },
 
   getActiveFileName: (partId) => {
     const part = findPart(partId);
-    const files = parseSketchFilesFromPart(part);
+    const { board } = resolvePartBoardAndToolchain(part);
+    const files = parseSketchFilesFromPart(part, board?.id);
     const saved = part?.properties?.[SKETCH_ACTIVE_FILE_PROP];
     if (typeof saved === 'string' && files.some((f) => f.name === saved)) {
       return saved;
@@ -160,6 +243,17 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
     useCircuitStore
       .getState()
       .updatePartProperty(partId, SKETCH_ACTIVE_FILE_PROP, fileName, false);
+  },
+
+  getSelectedToolchainId: (partId) => {
+    const { toolchain } = resolvePartBoardAndToolchain(findPart(partId));
+    return toolchain?.id;
+  },
+
+  setSelectedToolchainId: (partId, toolchainId) => {
+    useCircuitStore
+      .getState()
+      .updatePartProperty(partId, TOOLCHAIN_ID_PROP, toolchainId, false);
   },
 
   updateFileContent: (partId, fileName, content) => {
@@ -218,7 +312,10 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
   },
 
   applySketchExample: (partId, exampleId) => {
-    const example = ARDUINO_SKETCH_EXAMPLES.find((e) => e.id === exampleId);
+    const { board } = resolvePartBoardAndToolchain(findPart(partId));
+    const example = getExamplesForBoard(board?.id).find(
+      (e) => e.id === exampleId
+    );
     if (!example) return;
     const store = useCircuitStore.getState();
     store.updatePartProperty(
@@ -238,36 +335,150 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
   compileSketch: async (partId) => {
     const part = findPart(partId);
     if (!part) return false;
-    const files = parseSketchFilesFromPart(part);
-    const fqbn = 'arduino:avr:uno';
-    const sketchHash = hashSketchFiles(files, fqbn);
+    const { board, toolchain } = resolvePartBoardAndToolchain(part);
+    if (!board || !toolchain) return false;
 
-    set((s) => ({
-      compileByPart: {
-        ...s.compileByPart,
-        [partId]: {
-          ...(s.compileByPart[partId] ?? EMPTY_COMPILE_STATE),
-          compiling: true,
-          errorMessage: null,
+    const files = parseSketchFilesFromPart(part, board.id);
+    const libraries = get().getSketchLibraries(partId);
+    const sketchHash = hashFirmwareInputs(files, board.id, toolchain.id, toolchain.targetId, toolchain.outputFormat, libraries);
+    const pending = compiling.get(partId);
+    if (pending?.hash === sketchHash) return pending.promise;
+
+    const isCurrent = () => {
+      const latest = findPart(partId);
+      const target = resolvePartBoardAndToolchain(latest);
+      return compiling.get(partId)?.promise === promise && latest?.deviceId === part.deviceId &&
+        target.toolchain?.id === toolchain.id &&
+        hashFirmwareInputs(parseSketchFilesFromPart(latest, board.id), board.id, toolchain.id,
+          toolchain.targetId, toolchain.outputFormat, get().getSketchLibraries(partId)) === sketchHash;
+    };
+    const promise: Promise<boolean> = Promise.resolve().then(async () => {
+
+      set((s) => ({
+        compileByPart: {
+          ...s.compileByPart,
+          [partId]: {
+            ...(s.compileByPart[partId] ?? EMPTY_COMPILE_STATE),
+            compiling: true,
+            errorMessage: null,
+          },
         },
-      },
-    }));
+      }));
 
-    try {
-      const res = await fetch('/api/arduino/compile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fqbn, files }),
-      });
+      try {
+        const res = await fetch('/api/mcu/compile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            boardId: board.id,
+            toolchainId: toolchain.id,
+            fqbn: toolchain.targetId,
+            files,
+            libraries,
+          }),
+        });
 
-      const body = (await res.json().catch(() => null)) as
-        | (CompileSketchResult & { error?: string })
-        | null;
+        const body = (await res.json().catch(() => null)) as
+          | (CompileSketchResult & { error?: string })
+          | null;
 
-      if (!res.ok || !body) {
-        const message =
-          body?.error ??
-          `Compilation request failed (${res.status} ${res.statusText}).`;
+        if (!isCurrent()) return false;
+        if (!res.ok || !body) {
+          const message =
+            body?.error ??
+            `Compilation request failed (${res.status} ${res.statusText}).`;
+          set((s) => ({
+            compileByPart: {
+              ...s.compileByPart,
+              [partId]: {
+                ...(s.compileByPart[partId] ?? EMPTY_COMPILE_STATE),
+                compiling: false,
+                errorMessage: message,
+                diagnostics: [
+                  {
+                    file: files[0]?.name ?? 'sketch.ino',
+                    line: 1,
+                    column: 1,
+                    severity: 'error',
+                    message,
+                  },
+                ],
+              },
+            },
+            activeRightTab: 'diagnostics',
+          }));
+          return false;
+        }
+
+        const artifact: FirmwareArtifact | null =
+          body.artifact ??
+          (body.hex
+            ? {
+                format: 'intel-hex',
+                boardId: board.id,
+                toolchainId: toolchain.id,
+                target: toolchain.targetId,
+                payload: body.hex,
+                encoding: 'utf-8',
+                metadata: {
+                  hash: sketchHash,
+                  flashBytesUsed: body.flashBytesUsed,
+                  flashBytesMax: body.flashBytesMax,
+                  sramBytesUsed: body.sramBytesUsed,
+                  sramBytesMax: body.sramBytesMax,
+                },
+              }
+            : null);
+
+        if (!body.ok || !artifact) {
+          set((s) => ({
+            compileByPart: {
+              ...s.compileByPart,
+              [partId]: {
+                compiling: false,
+                compiledHash: null,
+                artifact: null,
+                hex: null,
+                lastResult: body,
+                diagnostics: body.diagnostics,
+                errorMessage:
+                  body.diagnostics[0]?.message ?? 'Firmware compilation failed.',
+              },
+            },
+            activeRightTab: 'diagnostics',
+          }));
+          return false;
+        }
+
+        try {
+          sessionStorage.setItem(firmwareKey(partId), serializeFirmwareArtifact(artifact));
+        } catch {
+          // Storage may be disabled or full. The in-memory result still works.
+        }
+
+        set((s) => ({
+          compileByPart: {
+            ...s.compileByPart,
+            [partId]: {
+              compiling: false,
+              compiledHash: sketchHash,
+              artifact,
+              hex: artifact.format === 'intel-hex' ? artifact.payload : body.hex,
+              lastResult: body,
+              diagnostics: body.diagnostics,
+              errorMessage: null,
+            },
+          },
+        }));
+
+        if (activeScheduler?.isRunning()) {
+          await activeScheduler.reloadFirmware(partId, artifact, sketchHash);
+        }
+
+        return true;
+      } catch (err) {
+        if (!isCurrent()) return false;
+        const message = err instanceof Error ? err.message : String(err);
         set((s) => ({
           compileByPart: {
             ...s.compileByPart,
@@ -275,114 +486,93 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
               ...(s.compileByPart[partId] ?? EMPTY_COMPILE_STATE),
               compiling: false,
               errorMessage: message,
-              diagnostics: [
-                {
-                  file: files[0]?.name ?? 'sketch.ino',
-                  line: 1,
-                  column: 1,
-                  severity: 'error',
-                  message,
-                },
-              ],
             },
           },
           activeRightTab: 'diagnostics',
         }));
         return false;
       }
-
-      if (!body.ok || !body.hex) {
-        set((s) => ({
-          compileByPart: {
-            ...s.compileByPart,
-            [partId]: {
-              compiling: false,
-              compiledHash: null,
-              hex: null,
-              lastResult: body,
-              diagnostics: body.diagnostics,
-              errorMessage:
-                body.diagnostics[0]?.message ?? 'Sketch compilation failed.',
-            },
-          },
-          activeRightTab: 'diagnostics',
-        }));
-        return false;
+    }).finally(() => {
+      if (compiling.get(partId)?.promise !== promise) return;
+      compiling.delete(partId);
+      const entry = get().compileByPart[partId];
+      if (entry?.compiling) {
+        set(s => ({ compileByPart: { ...s.compileByPart, [partId]: { ...entry, compiling: false } } }));
       }
-
-      const circuitStore = useCircuitStore.getState();
-      circuitStore.updatePartProperty(partId, COMPILED_HEX_PROP, body.hex, false);
-      circuitStore.updatePartProperty(
-        partId,
-        COMPILED_HASH_PROP,
-        sketchHash,
-        false
-      );
-
-      set((s) => ({
-        compileByPart: {
-          ...s.compileByPart,
-          [partId]: {
-            compiling: false,
-            compiledHash: sketchHash,
-            hex: body.hex,
-            lastResult: body,
-            diagnostics: body.diagnostics,
-            errorMessage: null,
-          },
-        },
-      }));
-
-      if (activeScheduler?.isRunning()) {
-        await activeScheduler.reloadFirmware(partId, body.hex, sketchHash);
-      }
-
-      return true;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      set((s) => ({
-        compileByPart: {
-          ...s.compileByPart,
-          [partId]: {
-            ...(s.compileByPart[partId] ?? EMPTY_COMPILE_STATE),
-            compiling: false,
-            errorMessage: message,
-          },
-        },
-        activeRightTab: 'diagnostics',
-      }));
-      return false;
-    }
+    });
+    compiling.set(partId, { hash: sketchHash, promise });
+    return promise;
   },
 
   ensureCompiledForParts: async (parts) => {
     for (const part of parts) {
-      if (part.deviceId !== 'arduino-uno') continue;
-      const files = parseSketchFilesFromPart(part);
-      const currentHash = hashSketchFiles(files, 'arduino:avr:uno');
-      const cached = get().getCachedFirmwareForPart(part);
-      if (cached.hex && cached.hash === currentHash) continue;
+      const { board, toolchain } = resolvePartBoardAndToolchain(part);
+      if (!board || !toolchain) continue;
 
+      const files = parseSketchFilesFromPart(part, board.id);
+      const libraries = get().getSketchLibraries(part.id);
+      const currentHash = hashFirmwareInputs(
+        files, board.id, toolchain.id, toolchain.targetId, toolchain.outputFormat, libraries
+      );
+      const legacyHash = hashSketchFiles(files, board.fqbn);
+      const cached = get().getCachedArtifactForPart(part);
+      if (
+        cached.artifact &&
+        (cached.hash === currentHash || (libraries.length === 0 && cached.hash === legacyHash))
+      ) {
+        continue;
+      }
+
+      try {
+        const saved = sessionStorage.getItem(firmwareKey(part.id));
+        const artifact = saved && parseCompiledArtifactFromPart({
+          ...part, properties: { [COMPILED_ARTIFACT_PROP]: saved },
+        }, board);
+        if (artifact && artifact.metadata?.hash === currentHash && artifact.boardId === board.id) {
+          set(s => ({ compileByPart: {
+            ...s.compileByPart,
+            [part.id]: { ...EMPTY_COMPILE_STATE, artifact, compiledHash: currentHash,
+              hex: artifact.format === 'intel-hex' ? artifact.payload : null },
+          } }));
+          continue;
+        }
+      } catch {
+        // A cache miss simply requires compilation.
+      }
       const ok = await get().compileSketch(part.id);
       if (!ok) {
-        set({ panelOpen: true, activePartId: part.id, activeRightTab: 'diagnostics' });
+        set({
+          panelOpen: true,
+          activePartId: part.id,
+          activeRightTab: 'diagnostics',
+        });
         return false;
       }
     }
     return true;
   },
 
-  getCachedFirmwareForPart: (part) => {
+  getCachedArtifactForPart: (part) => {
     const mem = get().compileByPart[part.id];
-    if (mem?.hex) {
-      return { hex: mem.hex, hash: mem.compiledHash };
+    if (mem?.artifact) {
+      return { artifact: mem.artifact, hash: mem.compiledHash };
     }
-    const propHex = part.properties[COMPILED_HEX_PROP];
+    const { board } = resolvePartBoardAndToolchain(part);
+    const propArtifact = parseCompiledArtifactFromPart(part, board);
     const propHash = part.properties[COMPILED_HASH_PROP];
     return {
-      hex: typeof propHex === 'string' ? propHex : null,
-      hash: typeof propHash === 'string' ? propHash : null,
+      artifact: propArtifact,
+      hash:
+        propArtifact?.metadata?.hash ??
+        (typeof propHash === 'string' ? propHash : null),
     };
+  },
+
+  getCachedFirmwareForPart: (part) => {
+    const cached = get().getCachedArtifactForPart(part);
+    const hex =
+      cached.artifact?.format === 'intel-hex' ? cached.artifact.payload : null;
+    return { hex, hash: cached.hash };
   },
 
   pauseMcuSimulation: async () => {
@@ -407,9 +597,11 @@ export const useArduinoStore = create<ArduinoStoreState>((set, get) => ({
 
   appendSerialOutput: (partId, chunk) =>
     set((s) => {
+      const { board } = resolvePartBoardAndToolchain(findPart(partId));
+      const defaultBaud = board?.defaultSerialBaud ?? 9600;
       const prev = s.serialByPart[partId] ?? {
         output: '',
-        baudRate: 9600,
+        baudRate: defaultBaud,
         lineEnding: '\n' as const,
       };
       const combined = prev.output + chunk;

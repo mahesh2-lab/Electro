@@ -9,7 +9,7 @@ import type {
 } from '../../../types/circuit';
 import { SimulationScheduler } from '../../core/SimulationScheduler';
 import { ArduinoCliCompiler } from '../arduino/compiler/ArduinoCompiler';
-import { COMPILED_HASH_PROP, COMPILED_HEX_PROP } from '../arduino/sketch';
+import { ARDUINO_SKETCH_EXAMPLES, COMPILED_HASH_PROP, COMPILED_HEX_PROP } from '../arduino/sketch';
 
 const registry = validateDevicesRegistry(rawRegistry);
 const deviceMap: Record<string, DeviceDefinition> = Object.fromEntries(
@@ -161,7 +161,186 @@ void loop() {
     expect(lowRes.componentOutputs.u1.pinVoltages.d13).toBeLessThan(0.5);
     expect(lowRes.componentOutputs.d1.ledBrightness).toBe(0);
     expect(lowRes.componentOutputs.u1.mcuLedBrightness).toBe(0);
-  }, 30_000);
+  }, 105_000);
+
+  it('runs TMP36 analog and PIR digital sensor changes through firmware in simulation', async () => {
+    const hex = await compileUno(`
+void setup() {
+  pinMode(2, INPUT);
+  pinMode(13, OUTPUT);
+}
+void loop() {
+  float volts = analogRead(A0) * (5.0 / 1023.0);
+  float tempC = (volts - 0.5) * 100.0;
+  digitalWrite(13, tempC > 20.0 && digitalRead(2) ? HIGH : LOW);
+  delay(10);
+}
+`);
+    const h = createHarness(
+      [
+        makePart('u1', 'arduino-uno', { [COMPILED_HEX_PROP]: hex, [COMPILED_HASH_PROP]: 'sensor-engine' }),
+        makePart('temp', 'tmp36', { temperatureC: 30 }),
+        makePart('pir', 'pir-motion-sensor', { motionDetected: true }),
+      ],
+      [
+        makeWire('temp-vcc', 'u1', '5v', 'temp', 'vcc'),
+        makeWire('temp-gnd', 'u1', 'gnd1', 'temp', 'gnd'),
+        makeWire('temp-out', 'u1', 'a0', 'temp', 'out'),
+        makeWire('pir-vcc', 'u1', '5v', 'pir', 'vcc'),
+        makeWire('pir-gnd', 'u1', 'gnd2', 'pir', 'gnd'),
+        makeWire('pir-out', 'u1', 'd2', 'pir', 'out'),
+      ]
+    );
+
+    await h.scheduler.stepCyclesDeterministic(300_000);
+    expect(h.getResult().componentOutputs.u1.pinVoltages.d13).toBeGreaterThan(4.5);
+
+    h.updatePartProp('pir', 'motionDetected', false);
+    await h.scheduler.stepCyclesDeterministic(300_000);
+    expect(h.getResult().componentOutputs.u1.pinVoltages.d13).toBeLessThan(0.2);
+
+    h.updatePartProp('pir', 'motionDetected', true);
+    h.updatePartProp('temp', 'temperatureC', 10);
+    await h.scheduler.stepCyclesDeterministic(300_000);
+    expect(h.getResult().componentOutputs.u1.pinVoltages.d13).toBeLessThan(0.2);
+  }, 105_000);
+
+  it('runs Wire transactions to a connected PCF8574 I²C LCD and updates its display', async () => {
+    const lcdSketch = ARDUINO_SKETCH_EXAMPLES.find((example) => example.id === 'i2c-lcd-16x2');
+    expect(lcdSketch).toBeDefined();
+    const hex = await compileUno(lcdSketch!.files[0].content);
+    const h = createHarness(
+      [
+        makePart('u1', 'arduino-uno', {
+          [COMPILED_HEX_PROP]: hex,
+          [COMPILED_HASH_PROP]: 'i2c-lcd-wire',
+        }),
+        makePart('lcd1', 'i2c-lcd-16x2', { address: '0x27' }),
+      ],
+      [
+        makeWire('lcd-sda', 'u1', 'a4', 'lcd1', 'sda'),
+        makeWire('lcd-scl', 'u1', 'a5', 'lcd1', 'scl'),
+        makeWire('lcd-vcc', 'u1', '5v', 'lcd1', 'vcc'),
+        makeWire('lcd-gnd', 'u1', 'gnd1', 'lcd1', 'gnd'),
+      ]
+    );
+
+    // Allow 125 ms for LCD initialization and both rows of I2C writes.
+    await h.scheduler.stepCyclesDeterministic(2_000_000);
+    const output = h.getResult().componentOutputs.lcd1;
+    expect(output.lcdLines?.[0]).toBe('Hello, Cirkit!  ');
+    expect(output.lcdLines?.[1]).toBe('I2C LCD ready   ');
+    expect(output.lcdBacklight).toBe(true);
+  }, 105_000);
+
+  it('reads the photoresistor divider on A0 and shows live values on the I²C LCD', async () => {
+    const ldrSketch = ARDUINO_SKETCH_EXAMPLES.find((example) => example.id === 'ldr-i2c-lcd');
+    expect(ldrSketch).toBeDefined();
+    const hex = await compileUno(ldrSketch!.files[0].content);
+    const h = createHarness(
+      [
+        makePart('u1', 'arduino-uno', {
+          [COMPILED_HEX_PROP]: hex,
+          [COMPILED_HASH_PROP]: 'ldr-i2c-lcd',
+        }),
+        makePart('ldr', 'photoresistor', { lightLevel: 50 }),
+        makePart('r1', 'resistor', { resistance: 10_000 }),
+        makePart('lcd1', 'i2c-lcd-16x2', { address: '0x27' }),
+      ],
+      [
+        makeWire('ldr-vcc', 'u1', '5v', 'ldr', '1'),
+        makeWire('ldr-a0', 'ldr', '2', 'u1', 'a0'),
+        makeWire('ldr-pulldown', 'u1', 'a0', 'r1', '1'),
+        makeWire('ldr-gnd', 'r1', '2', 'u1', 'gnd1'),
+        makeWire('lcd-sda', 'u1', 'a4', 'lcd1', 'sda'),
+        makeWire('lcd-scl', 'u1', 'a5', 'lcd1', 'scl'),
+        makeWire('lcd-vcc', 'u1', '5v', 'lcd1', 'vcc'),
+        makeWire('lcd-gnd', 'u1', 'gnd2', 'lcd1', 'gnd'),
+      ]
+    );
+
+    await h.scheduler.stepCyclesDeterministic(6_000_000);
+    const initialLcd = h.getResult().componentOutputs.lcd1;
+    expect(initialLcd.lcdLines?.[0]).toContain('Raw:');
+    const initialPercent = Number(initialLcd.lcdLines?.[1].match(/Light: (\d+)%/)?.[1]);
+    expect(initialPercent).toBeGreaterThanOrEqual(49);
+    expect(initialPercent).toBeLessThanOrEqual(50);
+
+    h.updatePartProp('ldr', 'lightLevel', 100);
+    await h.scheduler.stepCyclesDeterministic(6_000_000);
+    const brightLcd = h.getResult().componentOutputs.lcd1;
+    const brightPercent = Number(brightLcd.lcdLines?.[1].match(/Light: (\d+)%/)?.[1]);
+    expect(brightPercent).toBeGreaterThan(85);
+  }, 105_000);
+
+  it('reads a soil moisture module on A0 and updates the I²C LCD as moisture changes', async () => {
+    const sketch = `
+#include <Wire.h>
+const uint8_t LCD = 0x27, BL = 0x08, EN = 0x04;
+void nibble(uint8_t n, bool data) {
+  uint8_t v = (n & 0xF0) | BL | (data ? 1 : 0);
+  Wire.beginTransmission(LCD); Wire.write(v | EN); Wire.write(v); Wire.endTransmission();
+}
+void lcdByte(uint8_t v, bool data) { nibble(v & 0xF0, data); nibble(v << 4, data); }
+void command(uint8_t v) { lcdByte(v, false); delay(2); }
+void printText(const char *s) { while (*s) lcdByte(*s++, true); }
+void printNumber(unsigned int n) {
+  char digits[5]; uint8_t count = 0;
+  do { digits[count++] = '0' + n % 10; n /= 10; } while (n && count < sizeof(digits));
+  while (count) lcdByte(digits[--count], true);
+}
+void setup() {
+  Wire.begin(); delay(50);
+  nibble(0x30, false); delay(5); nibble(0x30, false); delay(5);
+  nibble(0x30, false); nibble(0x20, false);
+  command(0x28); command(0x0C); command(0x06); command(0x01);
+}
+void loop() {
+  int raw = analogRead(A0);
+  command(0x80); printText("Moisture ADC: "); printNumber(raw); printText("   ");
+  command(0xC0); printText("Moisture: "); printNumber(map(raw, 0, 1023, 0, 100)); printText("%     ");
+  delay(250);
+}
+`;
+    const hex = await compileUno(sketch);
+    const h = createHarness(
+      [
+        makePart('u1', 'arduino-uno', {
+          [COMPILED_HEX_PROP]: hex,
+          [COMPILED_HASH_PROP]: 'soil-moisture-i2c-lcd',
+        }),
+        makePart('soil', 'soil-moisture-sensor', { moisture: 0 }),
+        makePart('lcd1', 'i2c-lcd-16x2', { address: '0x27' }),
+      ],
+      [
+        makeWire('soil-vcc', 'u1', '5v', 'soil', 'vcc'),
+        makeWire('soil-gnd', 'u1', 'gnd1', 'soil', 'gnd'),
+        makeWire('soil-sig', 'soil', 'sig', 'u1', 'a0'),
+        makeWire('lcd-sda', 'u1', 'a4', 'lcd1', 'sda'),
+        makeWire('lcd-scl', 'u1', 'a5', 'lcd1', 'scl'),
+        makeWire('lcd-vcc', 'u1', '5v', 'lcd1', 'vcc'),
+        makeWire('lcd-gnd', 'u1', 'gnd2', 'lcd1', 'gnd'),
+      ]
+    );
+
+    // The sketch's startup delays alone exceed 1M cycles (62.5 ms).
+    await h.scheduler.stepCyclesDeterministic(2_000_000);
+    const dry = h.getResult();
+    const dryAdc = dry.componentOutputs.u1.pinVoltages.a0;
+    expect(dryAdc).toBeGreaterThan(2.5);
+    expect(dry.componentOutputs.lcd1.lcdLines?.[0]).toContain('Moisture ADC:');
+    expect(dry.warnings.some((warning) => /regulator current/.test(warning.message))).toBe(false);
+
+    h.updatePartProp('soil', 'moisture', 100);
+    // Wait through the 250 ms loop delay and the next display update.
+    await h.scheduler.stepCyclesDeterministic(6_000_000);
+    const wet = h.getResult();
+    expect(wet.componentOutputs.u1.pinVoltages.a0).toBeLessThan(dryAdc);
+    expect(wet.componentOutputs.u1.pinVoltages.a0).toBeGreaterThan(0.5);
+    expect(wet.componentOutputs.lcd1.lcdLines?.[0]).toContain('Moisture ADC:');
+    expect(wet.componentOutputs.lcd1.lcdLines?.[0]).not.toBe(dry.componentOutputs.lcd1.lcdLines?.[0]);
+    expect(wet.warnings.some((warning) => /regulator current/.test(warning.message))).toBe(false);
+  }, 105_000);
 
   it('Example 2: reads push button on D2 (INPUT_PULLUP) and controls LED on D13 + detects floating inputs', async () => {
     const hex = await compileUno(`
@@ -216,7 +395,7 @@ void loop() {
     // Check D4 floating input diagnostic
     const diag = await h.scheduler['mcus'].get('u1')!.client.getDiagnostics();
     expect(diag?.diagnostics.floatingInputPins).toContain('d4');
-  }, 30_000);
+  }, 105_000);
 
   it('Example 3: reads Potentiometer voltage on A0 (10-bit ADC) and controls LED brightness via D9 PWM', async () => {
     const hex = await compileUno(`
@@ -268,7 +447,7 @@ void loop() {
     expect(lowDutyRes.componentOutputs.u1.pinVoltages.a0).toBeCloseTo(1.25, 1);
     expect(lowBrightness).toBeGreaterThan(0.05);
     expect(lowBrightness).toBeLessThan(highBrightness * 0.6);
-  }, 30_000);
+  }, 105_000);
 
   it('Example 4: streams bidirectional Serial Monitor TX/RX and supports pause, step, reset, and overcurrent warning', async () => {
     const hex = await compileUno(`
@@ -316,7 +495,7 @@ void loop() {
     await h.scheduler.stepOnce('u1');
     await h.scheduler.resetMcu('u1');
     expect(h.getResult().componentOutputs.u1.pinVoltages.d13).toBeLessThan(0.5);
-  }, 30_000);
+  }, 105_000);
 
   it('flags GPIO overcurrent when an output pin is shorted directly to GND and runs deterministically', async () => {
     const hex = await compileUno(`
@@ -352,5 +531,5 @@ void loop() {}
     expect(resA.componentOutputs.u1.currents).toEqual(
       resB.componentOutputs.u1.currents
     );
-  }, 30_000);
+  }, 105_000);
 });

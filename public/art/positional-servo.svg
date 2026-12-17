@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="590" viewBox="110 72 184 590" role="img" aria-labelledby="title desc">
+<title id="title">Micro servo motor</title>
+<desc id="desc">Blue micro servo with three-wire plug, gear details, and a movable cross horn.</desc>
+<defs>
+  <linearGradient id="servo-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2788c7"/><stop offset="1" stop-color="#17577e"/></linearGradient>
+  <linearGradient id="servo-plug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#303030"/><stop offset="1" stop-color="#171717"/></linearGradient>
+</defs>
+<g id="wires" fill="none" stroke-width="16">
+  <path d="M170 174 Q174 205 192 250" stroke="#328bc9"/>
+  <path d="M202 174 V250" stroke="#72b8e9"/>
+  <path d="M234 174 Q230 205 212 250" stroke="#328bc9"/>
+</g>
+<g id="connector">
+  <rect x="149" y="75" width="106" height="104" rx="8" fill="url(#servo-plug)" stroke="#328ac5" stroke-width="4"/>
+  <path d="M154 145 H250" stroke="#303030" stroke-width="3"/>
+  <g transform="translate(158 86)"><rect width="23" height="23" rx="1" fill="#393939"/><path d="M2 2H20L14 8V15L2 21Z" fill="#181818"/><path d="M2 21L14 15V8L20 2V21Z" fill="#555"/></g>
+  <g transform="translate(191 86)"><rect width="23" height="23" rx="1" fill="#393939"/><path d="M2 2H20L14 8V15L2 21Z" fill="#181818"/><path d="M2 21L14 15V8L20 2V21Z" fill="#555"/></g>
+  <g transform="translate(224 86)"><rect width="23" height="23" rx="1" fill="#393939"/><path d="M2 2H20L14 8V15L2 21Z" fill="#181818"/><path d="M2 21L14 15V8L20 2V21Z" fill="#555"/></g>
+</g>
+<g id="motor-body">
+  <path d="M134 243H270Q281 243 281 255V648Q281 658 270 658H211Q204 658 208 650Q221 638 219 627A18 18 0 0 0 184 627Q181 638 195 650Q199 658 191 658H134Q122 658 122 646V255Q122 243 134 243Z" fill="url(#servo-board)" stroke="#328fc9" stroke-width="5"/>
+  <path d="M135 309H269V592H135Z" fill="#2788c7"/>
+  <path d="M135 309H269V320H260V580Q256 580 256 592H146Q146 580 135 580Z" fill="#2686c3"/>
+  <g fill="#2788c7">
+    <rect x="135" y="255" width="36" height="45"/><rect x="135" y="600" width="36" height="45"/>
+    <rect x="233" y="255" width="36" height="45"/><rect x="233" y="600" width="36" height="45"/>
+  </g>
+  <g fill="#3496d3">
+    <circle cx="153" cy="277" r="11"/><circle cx="153" cy="622" r="11"/>
+    <circle cx="251" cy="277" r="11"/><circle cx="251" cy="622" r="11"/>
+  </g>
+  <g id="gears">
+    <circle cx="202" cy="465" r="57" fill="#70b5e9" stroke="#328ac5" stroke-width="5" stroke-dasharray="3 3"/>
+    <circle cx="202" cy="379" r="72" fill="#175b85"/>
+    <circle cx="202" cy="379" r="62" fill="#70b5e9" stroke="#328ac5" stroke-width="5" stroke-dasharray="3 3"/>
+  </g>
+  <text x="202" y="626" text-anchor="middle" fill="#d9efff" font-size="12" font-family="Arial,sans-serif" font-weight="700">SG90</text>
+</g>
+</svg>

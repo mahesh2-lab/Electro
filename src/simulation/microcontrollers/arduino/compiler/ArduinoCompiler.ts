@@ -1,13 +1,28 @@
+import 'server-only';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import '../../boards';
 import {
-  hashSketchFiles,
-  isValidSketchFileName,
-  type SketchFile,
-} from '../sketch';
+  firmwareToolchainRegistry,
+  ToolchainValidationError,
+  validateFirmwareCompilationRequest,
+  type FirmwareCompilationRequest,
+  type FirmwareCompilationResult,
+  type FirmwareToolchain,
+} from '../../core/FirmwareToolchainRegistry';
+import { microcontrollerRegistry } from '../../core/MicrocontrollerRegistry';
+import type {
+  BoardDefinition,
+  FirmwareArtifact,
+  FirmwareFormat,
+  ToolchainId,
+  ToolchainTargetDefinition,
+} from '../../core/types';
+import { hashFirmwareInputs, type SketchFile } from '../sketch';
+import { BUNDLED_ARDUINO_LIBRARY_NAMES } from '../libraries';
 import {
   parseCompilerDiagnostics,
   type CompileSketchResult,
@@ -16,94 +31,54 @@ import {
 
 export interface CompilationRequest {
   fqbn: string;
+  boardId?: string;
+  toolchainId?: ToolchainId;
   files: SketchFile[];
+  libraries?: string[];
 }
 
-export interface CompilerBackend {
-  readonly id: string;
-  compile(req: CompilationRequest): Promise<CompileSketchResult>;
-}
+const ALLOWED_TARGETS_BY_TOOLCHAIN: Readonly<Record<string, ReadonlySet<string>>> = {
+  'arduino-cli-avr': new Set([
+    'arduino:avr:uno',
+    'arduino:avr:nano',
+    'arduino:avr:pro:cpu=16MHzatmega328',
+    'arduino:avr:pro:cpu=8MHzatmega328',
+  ]),
+  'arduino-cli-rp2040': new Set(['rp2040:rp2040:rpipico']),
+  'arduino-cli-esp32': new Set(['esp32:esp32:esp32']),
+};
 
-const ALLOWED_FQBNS = new Set(['arduino:avr:uno']);
-const MAX_FILES = 12;
-const MAX_TOTAL_BYTES = 64 * 1024;
-const COMPILE_TIMEOUT_MS = 30_000;
+const MAX_ARTIFACT_BYTES = 4 * 1024 * 1024;
+const COMPILE_TIMEOUT_MS: Partial<Record<ToolchainId, number>> = {
+  'arduino-cli-rp2040': 300_000,
+  'arduino-cli-esp32': 300_000,
+};
 const MAX_CONCURRENT_COMPILES = 2;
 const MAX_QUEUED_COMPILES = 10;
 const CACHE_MAX_ENTRIES = 64;
 
-const UNSAFE_INCLUDE_RE = /^\s*#\s*include\s*["<]\s*(?:\/|\\|[A-Za-z]:|\.\.)/m;
-
-export class CompilationValidationError extends Error {
-  readonly statusCode: number;
+export class CompilationValidationError extends ToolchainValidationError {
   constructor(message: string, statusCode = 400) {
-    super(message);
+    super(message, statusCode);
     this.name = 'CompilationValidationError';
-    this.statusCode = statusCode;
   }
 }
 
 export function validateCompilationRequest(raw: unknown): CompilationRequest {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw new CompilationValidationError('Compilation payload must be a JSON object.');
-  }
-
-  const obj = raw as Record<string, unknown>;
-  const fqbn = typeof obj.fqbn === 'string' ? obj.fqbn.trim() : 'arduino:avr:uno';
-  if (!ALLOWED_FQBNS.has(fqbn)) {
+  const { board, target, files, libraries } = validateFirmwareCompilationRequest(raw);
+  const allowed = ALLOWED_TARGETS_BY_TOOLCHAIN[target.id];
+  if (!allowed || !allowed.has(target.targetId)) {
     throw new CompilationValidationError(
-      `Unsupported board FQBN "${fqbn}". Supported targets: ${Array.from(ALLOWED_FQBNS).join(', ')}.`
+      `Unsupported target "${target.targetId}" for toolchain "${target.id}".`
     );
   }
-
-  if (!Array.isArray(obj.files) || obj.files.length === 0) {
-    throw new CompilationValidationError('Sketch must contain at least one source file.');
-  }
-  if (obj.files.length > MAX_FILES) {
-    throw new CompilationValidationError(`Too many sketch files (max ${MAX_FILES}).`);
-  }
-
-  const files: SketchFile[] = [];
-  const seenNames = new Set<string>();
-  let totalBytes = 0;
-
-  for (const item of obj.files) {
-    if (typeof item !== 'object' || item === null) {
-      throw new CompilationValidationError('Each sketch file must be an object.');
-    }
-    const f = item as Record<string, unknown>;
-    if (typeof f.name !== 'string' || typeof f.content !== 'string') {
-      throw new CompilationValidationError('Each sketch file requires string "name" and "content".');
-    }
-    const name = f.name.trim();
-    if (!isValidSketchFileName(name)) {
-      throw new CompilationValidationError(
-        `Invalid sketch filename "${name}". Use alphanumeric names ending in .ino, .h, .hpp, .c, or .cpp.`
-      );
-    }
-    if (seenNames.has(name)) {
-      throw new CompilationValidationError(`Duplicate filename "${name}" in sketch.`);
-    }
-    if (UNSAFE_INCLUDE_RE.test(f.content)) {
-      throw new CompilationValidationError(
-        `Disallowed #include path in "${name}". Absolute and parent-directory includes are blocked.`
-      );
-    }
-    totalBytes += Buffer.byteLength(f.content, 'utf-8');
-    if (totalBytes > MAX_TOTAL_BYTES) {
-      throw new CompilationValidationError(
-        `Sketch exceeds maximum total size of ${MAX_TOTAL_BYTES / 1024} KB.`
-      );
-    }
-    seenNames.add(name);
-    files.push({ name, content: f.content });
-  }
-
-  if (!files.some((f) => f.name.endsWith('.ino'))) {
-    throw new CompilationValidationError('Sketch must contain a primary .ino file.');
-  }
-
-  return { fqbn, files };
+  return {
+    fqbn: target.targetId,
+    boardId: board.id,
+    toolchainId: target.id,
+    files,
+    libraries,
+  };
 }
 
 async function fileExists(p: string): Promise<boolean> {
@@ -113,6 +88,32 @@ async function fileExists(p: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function findEsp32MergedBinary(...roots: string[]): Promise<string | null> {
+  const matches: string[] = [];
+  const visit = async (directory: string): Promise<void> => {
+    let entries;
+    try {
+      entries = await fs.readdir(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    await Promise.all(entries.map(async (entry) => {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await visit(entryPath);
+      } else if (/\.merged\.bin$/i.test(entry.name)) {
+        matches.push(entryPath);
+      }
+    }));
+  };
+  await Promise.all(roots.map(visit));
+  return matches.sort((a, b) => {
+    const aPreferred = /sketch\.ino\.merged\.bin$/i.test(a) ? 0 : 1;
+    const bPreferred = /sketch\.ino\.merged\.bin$/i.test(b) ? 0 : 1;
+    return aPreferred - bPreferred;
+  })[0] ?? null;
 }
 
 export async function resolveArduinoCliBinary(): Promise<string> {
@@ -125,7 +126,12 @@ export async function resolveArduinoCliBinary(): Promise<string> {
     candidates.push(
       path.join(home, '.local', 'bin', 'arduino-cli.exe'),
       'C:\\Program Files\\Arduino CLI\\arduino-cli.exe',
-      path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Arduino CLI', 'arduino-cli.exe'),
+      path.join(
+        process.env.LOCALAPPDATA ?? '',
+        'Programs',
+        'Arduino CLI',
+        'arduino-cli.exe'
+      ),
       'arduino-cli.exe',
       'arduino-cli'
     );
@@ -167,13 +173,22 @@ function buildSanitizedEnv(): NodeJS.ProcessEnv {
     if (process.env.HOME) env.HOME = process.env.HOME;
     if (process.env.TMPDIR) env.TMPDIR = process.env.TMPDIR;
   }
-  if (process.env.ARDUINO_DIRECTORIES_DATA) {
-    env.ARDUINO_DIRECTORIES_DATA = process.env.ARDUINO_DIRECTORIES_DATA;
-  }
-  if (process.env.ARDUINO_DIRECTORIES_USER) {
-    env.ARDUINO_DIRECTORIES_USER = process.env.ARDUINO_DIRECTORIES_USER;
-  }
+  // Keep the CLI on the same project-local package cache used by integration
+  // tests and local core installs. Without these paths, a child process starts
+  // with an empty sandboxed home, attempts network setup, and eventually
+  // reports a misleading sketch compilation timeout.
+  // The toolchain is installed on the host, outside the Next.js bundle.
+  const cacheDir = path.resolve(/* turbopackIgnore: true */ '.mcu-toolchain-cache');
+  env.ARDUINO_DIRECTORIES_DATA = process.env.ARDUINO_DIRECTORIES_DATA ?? cacheDir;
+  env.ARDUINO_DIRECTORIES_USER = process.env.ARDUINO_DIRECTORIES_USER
+    ?? path.join(cacheDir, 'user');
   return env;
+}
+
+function scrubServerPaths(text: string, jobDir: string): string {
+  if (!text) return text;
+  const escaped = jobDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(escaped, 'gi'), '<workspace>');
 }
 
 interface ArduinoCliJsonOutput {
@@ -194,7 +209,13 @@ function runProcessWithTimeout(
   args: string[],
   cwd: string,
   timeoutMs: number
-): Promise<{ code: number | null; stdout: string; stderr: string; timedOut: boolean; spawnError?: string }> {
+): Promise<{
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  spawnError?: string;
+}> {
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
@@ -247,18 +268,84 @@ function runProcessWithTimeout(
   });
 }
 
+function expectedOutputFile(format: FirmwareFormat): string {
+  switch (format) {
+    case 'intel-hex':
+      return 'sketch.ino.hex';
+    case 'uf2':
+      return 'sketch.ino.uf2';
+    case 'elf':
+      return 'sketch.ino.elf';
+    case 'bin':
+      return 'sketch.ino.bin';
+  }
+}
+
+function validateCompiledBinaryFormat(
+  format: FirmwareFormat,
+  bytes: Buffer
+): void {
+  if (bytes.byteLength > MAX_ARTIFACT_BYTES) {
+    throw new CompilationValidationError(
+      `Compiled firmware (${bytes.byteLength} bytes) exceeds ${MAX_ARTIFACT_BYTES} byte limit.`,
+      413
+    );
+  }
+  if (format === 'uf2') {
+    if (
+      bytes.byteLength < 512 ||
+      bytes.readUInt32LE(0) !== 0x0a324655 ||
+      bytes.readUInt32LE(4) !== 0x9e5d5157
+    ) {
+      throw new Error('Produced .uf2 file failed UF2 magic header validation.');
+    }
+  } else if (format === 'elf') {
+    if (
+      bytes.byteLength < 52 ||
+      bytes[0] !== 0x7f ||
+      bytes[1] !== 0x45 ||
+      bytes[2] !== 0x4c ||
+      bytes[3] !== 0x46
+    ) {
+      throw new Error('Produced .elf file failed ELF header validation.');
+    }
+  }
+}
+
 /**
- * Sandboxed Arduino CLI compiler backend.
- * - Executes with shell: false and explicit argument arrays
- * - Isolates each build in a dedicated temp workspace with empty user library directory
- * - Enforces concurrency, timeout, and payload limits
- * - Caches compiled HEX artifacts by sketch content + FQBN hash
+ * Shared sandboxed execution queue + cache for Arduino CLI compiler instances
+ * (AVR ATmega328P, RP2040 Pico, and future Arduino CLI targets).
  */
-export class ArduinoCliCompiler implements CompilerBackend {
-  readonly id = 'arduino-cli';
+export class ArduinoCliCompiler implements FirmwareToolchain {
+  readonly id: ToolchainId;
+  readonly displayName: string;
+  private readonly defaultOutputFormat: FirmwareFormat;
+
   private activeCount = 0;
   private readonly waitQueue: Array<() => void> = [];
-  private readonly cache = new Map<string, CompileSketchResult>();
+  private readonly cache = new Map<string, FirmwareCompilationResult>();
+
+  constructor(
+    options: {
+      id?: ToolchainId;
+      displayName?: string;
+      defaultOutputFormat?: FirmwareFormat;
+    } = {}
+  ) {
+    this.id = options.id ?? 'arduino-cli-avr';
+    this.displayName = options.displayName ?? 'Arduino CLI';
+    this.defaultOutputFormat = options.defaultOutputFormat ?? 'intel-hex';
+  }
+
+  supportsTarget(
+    board: BoardDefinition,
+    toolchain: ToolchainTargetDefinition
+  ): boolean {
+    if (toolchain.id !== this.id) return false;
+    const allowed = ALLOWED_TARGETS_BY_TOOLCHAIN[this.id];
+    if (!allowed || !allowed.has(toolchain.targetId)) return false;
+    return board.supportedFirmwareFormats.includes(toolchain.outputFormat);
+  }
 
   private async acquireSlot(): Promise<void> {
     if (this.activeCount < MAX_CONCURRENT_COMPILES) {
@@ -283,7 +370,7 @@ export class ArduinoCliCompiler implements CompilerBackend {
     if (next) next();
   }
 
-  private setCache(key: string, value: CompileSketchResult): void {
+  private setCache(key: string, value: FirmwareCompilationResult): void {
     if (this.cache.has(key)) {
       this.cache.delete(key);
     } else if (this.cache.size >= CACHE_MAX_ENTRIES) {
@@ -293,8 +380,35 @@ export class ArduinoCliCompiler implements CompilerBackend {
     this.cache.set(key, value);
   }
 
-  async compile(req: CompilationRequest): Promise<CompileSketchResult> {
-    const cacheKey = hashSketchFiles(req.files, req.fqbn);
+  async compile(req: CompilationRequest): Promise<CompileSketchResult>;
+  async compile(req: FirmwareCompilationRequest): Promise<FirmwareCompilationResult>;
+  async compile(
+    req: CompilationRequest | FirmwareCompilationRequest
+  ): Promise<CompileSketchResult & FirmwareCompilationResult> {
+    const fqbn = 'targetId' in req ? req.targetId : req.fqbn;
+    const board =
+      (req.boardId
+        ? microcontrollerRegistry.getBoard(req.boardId)
+        : undefined) ?? microcontrollerRegistry.getBoardByFqbn(fqbn);
+    const boardId = board?.id ?? req.boardId ?? 'arduino-uno';
+    const toolchainDef =
+      board?.toolchains.find(
+        (t) => t.id === (req.toolchainId ?? this.id) || t.targetId === fqbn
+      ) ?? board?.toolchains[0];
+    const toolchainId: ToolchainId = toolchainDef?.id ?? this.id;
+    const outputFormat: FirmwareFormat =
+      toolchainDef?.outputFormat ?? this.defaultOutputFormat;
+    const compileTimeoutMs = COMPILE_TIMEOUT_MS[toolchainId] ?? 90_000;
+
+    const allowed = ALLOWED_TARGETS_BY_TOOLCHAIN[toolchainId];
+    if (!allowed || !allowed.has(fqbn)) {
+      throw new CompilationValidationError(
+        `Unsupported target "${fqbn}" for toolchain "${toolchainId}".`
+      );
+    }
+
+    const libraries = req.libraries ?? [];
+    const cacheKey = hashFirmwareInputs(req.files, boardId, toolchainId, fqbn, outputFormat, libraries);
     const cached = this.cache.get(cacheKey);
     if (cached) {
       return { ...cached, cached: true, durationMs: 0 };
@@ -302,11 +416,12 @@ export class ArduinoCliCompiler implements CompilerBackend {
 
     await this.acquireSlot();
     const start = Date.now();
-    const jobDir = path.join(os.tmpdir(), `circuitbench-arduino-${randomUUID()}`);
+    const jobDir = path.join(os.tmpdir(), `cirkit-mcu-${randomUUID()}`);
     const sketchDir = path.join(jobDir, 'sketch');
     const buildDir = path.join(jobDir, 'build');
     const outDir = path.join(jobDir, 'out');
     const sandboxLibsDir = path.join(jobDir, 'libs');
+    const cliConfigPath = path.join(jobDir, 'arduino-cli.yaml');
 
     try {
       await Promise.all([
@@ -314,12 +429,18 @@ export class ArduinoCliCompiler implements CompilerBackend {
         fs.mkdir(buildDir, { recursive: true }),
         fs.mkdir(outDir, { recursive: true }),
         fs.mkdir(sandboxLibsDir, { recursive: true }),
+        fs.mkdir(path.join(jobDir, 'downloads'), { recursive: true }),
       ]);
 
-      // Normalize primary .ino to match directory name ('sketch.ino') required by Arduino CLI
-      const primaryIno = req.files.find((f) => f.name.endsWith('.ino'))!;
+      await fs.writeFile(
+        cliConfigPath,
+        `directories:\n  user: ${JSON.stringify(jobDir)}\n  downloads: ${JSON.stringify(path.join(jobDir, 'downloads'))}\n`,
+        'utf-8'
+      );
+
+      const primaryIno = req.files.find((f) => f.name.endsWith('.ino')) ?? req.files[0];
       const writtenFiles: SketchFile[] = req.files.map((f) =>
-        f === primaryIno && f.name !== 'sketch.ino'
+        f === primaryIno && primaryIno.name.endsWith('.ino') && f.name !== 'sketch.ino'
           ? { name: 'sketch.ino', content: f.content }
           : f
       );
@@ -331,10 +452,41 @@ export class ArduinoCliCompiler implements CompilerBackend {
       );
 
       const cliBin = await resolveArduinoCliBinary();
+      for (const library of libraries) {
+        if (BUNDLED_ARDUINO_LIBRARY_NAMES.has(library.toLowerCase())) continue;
+        const install = await runProcessWithTimeout(
+          cliBin,
+          ['--config-file', cliConfigPath, 'lib', 'install', library],
+          jobDir,
+          compileTimeoutMs
+        );
+        if (install.code !== 0 || install.timedOut || install.spawnError) {
+          return {
+            ok: false,
+            boardId,
+            toolchainId,
+            fqbn,
+            artifact: null,
+            hex: null,
+            diagnostics: [{
+              file: primaryIno.name,
+              line: 1,
+              column: 1,
+              severity: 'error',
+              message: `Could not install Arduino library "${library}". ${scrubServerPaths(install.stderr || install.stdout || install.spawnError || 'Library installation failed.', jobDir).trim()}`,
+            }],
+            stdout: scrubServerPaths(install.stdout, jobDir),
+            stderr: scrubServerPaths(install.stderr, jobDir),
+            durationMs: Date.now() - start,
+          };
+        }
+      }
       const args = [
+        '--config-file',
+        cliConfigPath,
         'compile',
         '--fqbn',
-        req.fqbn,
+        fqbn,
         '--format',
         'json',
         '--no-color',
@@ -353,14 +505,17 @@ export class ArduinoCliCompiler implements CompilerBackend {
         cliBin,
         args,
         jobDir,
-        COMPILE_TIMEOUT_MS
+        compileTimeoutMs
       );
       const durationMs = Date.now() - start;
 
       if (proc.spawnError) {
         return {
           ok: false,
-          fqbn: req.fqbn,
+          boardId,
+          toolchainId,
+          fqbn,
+          artifact: null,
           hex: null,
           diagnostics: [
             {
@@ -368,11 +523,11 @@ export class ArduinoCliCompiler implements CompilerBackend {
               line: 1,
               column: 1,
               severity: 'error',
-              message: `Failed to launch arduino-cli (${proc.spawnError}). Ensure arduino-cli and arduino:avr core are installed on the server.`,
+              message: `Failed to launch arduino-cli (${proc.spawnError}). Ensure arduino-cli and required board core are installed on the server.`,
             },
           ],
-          stdout: proc.stdout,
-          stderr: proc.stderr || proc.spawnError,
+          stdout: scrubServerPaths(proc.stdout, jobDir),
+          stderr: scrubServerPaths(proc.stderr || proc.spawnError, jobDir),
           durationMs,
           missingCore: true,
         };
@@ -381,7 +536,10 @@ export class ArduinoCliCompiler implements CompilerBackend {
       if (proc.timedOut) {
         return {
           ok: false,
-          fqbn: req.fqbn,
+          boardId,
+          toolchainId,
+          fqbn,
+          artifact: null,
           hex: null,
           diagnostics: [
             {
@@ -389,11 +547,11 @@ export class ArduinoCliCompiler implements CompilerBackend {
               line: 1,
               column: 1,
               severity: 'error',
-              message: `Compilation timed out after ${COMPILE_TIMEOUT_MS / 1000}s.`,
+              message: `Compilation timed out after ${compileTimeoutMs / 1000}s.`,
             },
           ],
-          stdout: proc.stdout,
-          stderr: proc.stderr,
+          stdout: scrubServerPaths(proc.stdout, jobDir),
+          stderr: scrubServerPaths(proc.stderr, jobDir),
           durationMs,
         };
       }
@@ -405,11 +563,23 @@ export class ArduinoCliCompiler implements CompilerBackend {
         parsedJson = null;
       }
 
-      const compilerOut = parsedJson?.compiler_out ?? proc.stdout;
-      const compilerErr = parsedJson?.compiler_err ?? proc.stderr;
-      const combinedErr = [compilerErr, parsedJson?.error].filter(Boolean).join('\n');
+      const compilerOut = scrubServerPaths(
+        parsedJson?.compiler_out ?? proc.stdout,
+        jobDir
+      );
+      const compilerErr = scrubServerPaths(
+        parsedJson?.compiler_err ?? proc.stderr,
+        jobDir
+      );
+      const combinedErr = [
+        compilerErr,
+        parsedJson?.error ? scrubServerPaths(parsedJson.error, jobDir) : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
       const missingCore =
-        /platform\s+['"]?arduino:avr['"]?\s+not found|unknown fqbn|core not installed/i.test(
+        /platform\s+['"]?[^'"]+['"]?\s+not found|unknown fqbn|core not installed/i.test(
           combinedErr
         );
 
@@ -425,13 +595,17 @@ export class ArduinoCliCompiler implements CompilerBackend {
             line: 1,
             column: 1,
             severity: 'error',
-            message: combinedErr.trim().split(/\r?\n/)[0] || 'Compilation failed.',
+            message:
+              combinedErr.trim().split(/\r?\n/)[0] || 'Compilation failed.',
             raw: combinedErr.trim(),
           });
         }
         return {
           ok: false,
-          fqbn: req.fqbn,
+          boardId,
+          toolchainId,
+          fqbn,
+          artifact: null,
           hex: null,
           diagnostics,
           stdout: compilerOut,
@@ -441,11 +615,18 @@ export class ArduinoCliCompiler implements CompilerBackend {
         };
       }
 
-      const hexPath = path.join(outDir, 'sketch.ino.hex');
-      if (!(await fileExists(hexPath))) {
+      const outFileName = expectedOutputFile(outputFormat);
+      const mergedEsp32Image = boardId === 'esp32-devkit-v1'
+        ? await findEsp32MergedBinary(outDir, buildDir)
+        : null;
+      const artifactPath = mergedEsp32Image ?? path.join(outDir, outFileName);
+      if (!(await fileExists(artifactPath))) {
         return {
           ok: false,
-          fqbn: req.fqbn,
+          boardId,
+          toolchainId,
+          fqbn,
+          artifact: null,
           hex: null,
           diagnostics: [
             {
@@ -453,7 +634,9 @@ export class ArduinoCliCompiler implements CompilerBackend {
               line: 1,
               column: 1,
               severity: 'error',
-              message: 'Compilation finished without producing a .hex firmware artifact.',
+              message: boardId === 'esp32-devkit-v1'
+                ? 'Compilation finished without an ESP32 merged flash image (.merged.bin). Update/install the Espressif Arduino ESP32 core so it can package the bootloader, partition table, and sketch for the simulator.'
+                : `Compilation finished without producing "${outFileName}".`,
             },
           ],
           stdout: compilerOut,
@@ -462,14 +645,60 @@ export class ArduinoCliCompiler implements CompilerBackend {
         };
       }
 
-      const hex = await fs.readFile(hexPath, 'utf-8');
-      const sections = parsedJson?.builder_result?.executable_sections_size ?? [];
-      const textSection = sections.find((s) => s.name === 'text');
-      const dataSection = sections.find((s) => s.name === 'data');
+      let payload: string;
+      let encoding: 'utf-8' | 'base64';
+      let hex: string | null = null;
 
-      const result: CompileSketchResult = {
+      if (outputFormat === 'intel-hex') {
+        const text = await fs.readFile(/* turbopackIgnore: true */ artifactPath, 'utf-8');
+        if (Buffer.byteLength(text, 'utf-8') > MAX_ARTIFACT_BYTES) {
+          throw new CompilationValidationError(
+            `Compiled firmware exceeds ${MAX_ARTIFACT_BYTES} byte limit.`,
+            413
+          );
+        }
+        payload = text;
+        encoding = 'utf-8';
+        hex = text;
+      } else {
+        const bin = await fs.readFile(/* turbopackIgnore: true */ artifactPath);
+        validateCompiledBinaryFormat(outputFormat, bin);
+        payload = bin.toString('base64');
+        encoding = 'base64';
+      }
+
+      const sections =
+        parsedJson?.builder_result?.executable_sections_size ?? [];
+      const textSection = sections.find(
+        (s) => s.name === 'text' || s.name === 'flash'
+      );
+      const dataSection = sections.find(
+        (s) => s.name === 'data' || s.name === 'ram'
+      );
+
+      const artifact: FirmwareArtifact = {
+        format: outputFormat,
+        boardId,
+        toolchainId,
+        target: fqbn,
+        payload,
+        encoding,
+        metadata: {
+          hash: cacheKey,
+          flashBytesUsed: textSection?.size,
+          flashBytesMax: textSection?.max_size,
+          sramBytesUsed: dataSection?.size,
+          sramBytesMax: dataSection?.max_size,
+          compiledAt: new Date().toISOString(),
+        },
+      };
+
+      const result: CompileSketchResult & FirmwareCompilationResult = {
         ok: true,
-        fqbn: req.fqbn,
+        boardId,
+        toolchainId,
+        fqbn,
+        artifact,
         hex,
         diagnostics,
         stdout: compilerOut,
@@ -485,9 +714,31 @@ export class ArduinoCliCompiler implements CompilerBackend {
       return result;
     } finally {
       this.releaseSlot();
-      await fs.rm(jobDir, { recursive: true, force: true }).catch(() => undefined);
+      await fs
+        .rm(jobDir, { recursive: true, force: true })
+        .catch(() => undefined);
     }
   }
 }
 
-export const defaultArduinoCompiler = new ArduinoCliCompiler();
+export const defaultArduinoCompiler = new ArduinoCliCompiler({
+  id: 'arduino-cli-avr',
+  displayName: 'Arduino CLI (AVR)',
+  defaultOutputFormat: 'intel-hex',
+});
+
+export const defaultRp2040ArduinoCompiler = new ArduinoCliCompiler({
+  id: 'arduino-cli-rp2040',
+  displayName: 'Arduino CLI (RP2040)',
+  defaultOutputFormat: 'uf2',
+});
+
+export const defaultEsp32ArduinoCompiler = new ArduinoCliCompiler({
+  id: 'arduino-cli-esp32',
+  displayName: 'Arduino CLI (ESP32)',
+  defaultOutputFormat: 'bin',
+});
+
+firmwareToolchainRegistry.registerToolchain(defaultArduinoCompiler);
+firmwareToolchainRegistry.registerToolchain(defaultRp2040ArduinoCompiler);
+firmwareToolchainRegistry.registerToolchain(defaultEsp32ArduinoCompiler);

@@ -1,3 +1,5 @@
+import type { FirmwareArtifact, ToolchainId } from '../../core/types';
+
 export type DiagnosticSeverity = 'error' | 'warning' | 'note';
 
 export interface CompilerDiagnostic {
@@ -12,6 +14,9 @@ export interface CompilerDiagnostic {
 export interface CompileSketchResult {
   ok: boolean;
   fqbn: string;
+  boardId?: string;
+  toolchainId?: ToolchainId;
+  artifact?: FirmwareArtifact | null;
   hex: string | null;
   diagnostics: CompilerDiagnostic[];
   stdout: string;

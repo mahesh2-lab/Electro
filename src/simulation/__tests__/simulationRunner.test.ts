@@ -26,6 +26,7 @@ describe("adaptive Web Worker simulationRunner", () => {
   });
 
   it("runs synchronously for fast circuits without spawning a Worker", () => {
+    vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValue(STUTTER_THRESHOLD_MS / 2);
     const workerCtor = vi.fn();
     vi.stubGlobal("Worker", workerCtor);
 

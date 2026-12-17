@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -37.5 50 75" width="50" height="75">
+  <rect x="-25" y="-37.5" width="50" height="75" rx="1.5" fill="#171819"/>
+  <rect x="-23.5" y="-36" width="47" height="72" rx="1" fill="#303233" stroke="#494b4c" stroke-width=".5"/>
+  <g fill="#505253">
+    <circle cx="-20" cy="-30" r="1.4"/><circle cx="-10" cy="-30" r="1.4"/><circle cx="0" cy="-30" r="1.4"/><circle cx="10" cy="-30" r="1.4"/><circle cx="20" cy="-30" r="1.4"/>
+    <circle cx="-20" cy="30" r="1.4"/><circle cx="-10" cy="30" r="1.4"/><circle cx="0" cy="30" r="1.4"/><circle cx="10" cy="30" r="1.4"/><circle cx="20" cy="30" r="1.4"/>
+  </g>
+  <g fill="#b5b6b3" transform="translate(-2,0) skewX(-9)">
+    <path id="segment-A" d="M-11 -25H11L13.5 -22.5L11 -20H-11L-13.5 -22.5Z"/>
+    <path id="segment-B" d="M12 -19L15 -22V-4L12 -1L9 -4V-16Z"/>
+    <path id="segment-C" d="M12 1L15 4V22L12 25L9 22V4Z"/>
+    <path id="segment-D" d="M-11 20H8L11 23L8 26H-11L-14 23Z"/>
+    <path id="segment-E" d="M-15 4L-12 1L-9 4V19L-12 22L-15 19Z"/>
+    <path id="segment-F" d="M-15 -19L-12 -22L-9 -19V-4L-12 -1L-15 -4Z"/>
+    <path id="segment-G" d="M-9 -2.5H9L12 0L9 2.5H-9L-12 0Z"/>
+  </g>
+  <circle id="segment-DP" cx="16.5" cy="23" r="2.6" fill="#b5b6b3"/>
+</svg>

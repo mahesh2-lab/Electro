@@ -1,0 +1,70 @@
+import { microcontrollerRegistry } from '../core/MicrocontrollerRegistry';
+import type { BoardDefinition } from '../core/types';
+import { PICO_BUILTIN_LED_PIN_ID, PICO_RP2040_PINS } from './PicoPinMap';
+
+export const RASPBERRY_PI_PICO_BOARD: BoardDefinition = {
+  id: 'rpi-pico',
+  deviceId: 'rpi-pico',
+  name: 'Raspberry Pi Pico',
+  mcu: 'RP2040',
+  architecture: 'arm-cortex-m0plus',
+  runtimeBackendId: 'rp2040js',
+  supportStatus: 'supported',
+  fqbn: 'rp2040:rp2040:rpipico',
+  clockHz: 125_000_000,
+  vcc: 3.3,
+  flashBytes: 2_097_152,
+  sramBytes: 264_000,
+  eepromBytes: 0,
+  adcResolutionBits: 12,
+  adcReferenceV: 3.3,
+  defaultSerialBaud: 115200,
+  supportedFirmwareFormats: ['uf2'],
+  toolchains: [
+    {
+      id: 'arduino-cli-rp2040',
+      label: 'Arduino C++ (Earle Philhower RP2040)',
+      framework: 'arduino',
+      targetId: 'rp2040:rp2040:rpipico',
+      outputFormat: 'uf2',
+      sourceExtensions: ['.ino', '.h', '.hpp', '.c', '.cpp'],
+    },
+  ],
+  availablePeripherals: {
+    gpio: 'emulated',
+    adc: 'emulated',
+    pwm: 'emulated',
+    uart: 'emulated',
+    timers: 'emulated',
+    interrupts: 'emulated',
+    watchdog: 'emulated',
+    spi: 'partial',
+    i2c: 'partial',
+    eeprom: 'unsupported',
+  },
+  electrical: {
+    logicHighV: 3.3,
+    logicLowMaxV: 0.8,
+    logicHighMinV: 2.0,
+    outputImpedanceOhms: 40,
+    pullUpImpedanceOhms: 50_000,
+    pullDownImpedanceOhms: 50_000,
+    inputHiZImpedanceOhms: 1e8,
+    maxPinCurrentA: 0.012,
+    maxRailCurrentA: 0.3,
+    builtInLedPinId: PICO_BUILTIN_LED_PIN_ID,
+    primaryVccPinId: '3v3',
+    groundPinIds: ['gnd1', 'gnd2', 'gnd3', 'gnd4', 'gnd5', 'gnd6', 'gnd7', 'agnd'],
+    powerRails: [
+      { pinId: '3v3', nominalVoltage: 3.3, impedanceOhms: 0.1, maxCurrentA: 0.3, kind: 'power' },
+      { pinId: 'vbus', nominalVoltage: 5.0, impedanceOhms: 0.15, maxCurrentA: 0.5, kind: 'power' },
+      { pinId: 'vsys', nominalVoltage: 4.7, impedanceOhms: 0.25, maxCurrentA: 0.5, kind: 'power' },
+      { pinId: 'adc_vref', nominalVoltage: 3.3, impedanceOhms: 200, kind: 'power' },
+      { pinId: '3v3_en', nominalVoltage: 3.3, impedanceOhms: 100_000, pullUpImpedanceOhms: 100_000, kind: 'reset' },
+      { pinId: 'run', nominalVoltage: 3.3, impedanceOhms: 10_000, pullUpImpedanceOhms: 10_000, kind: 'reset' },
+    ],
+  },
+  pins: PICO_RP2040_PINS,
+};
+
+microcontrollerRegistry.registerBoard(RASPBERRY_PI_PICO_BOARD);

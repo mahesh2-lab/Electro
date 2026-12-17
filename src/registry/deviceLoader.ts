@@ -18,6 +18,26 @@ const VALID_PROPERTY_TYPES = new Set<DeviceProperty['type']>([
   'string',
 ]);
 
+// Keep the electrical anchors aligned with the left-edge header drawn by
+// renderI2cLcdArt. Older database rows still have the original bottom pins.
+const I2C_LCD_PHYSICAL_PINS: DevicePin[] = [
+  { id: 'vcc', name: 'VCC', x: -75.3175, y: -16.6857 },
+  { id: 'gnd', name: 'GND', x: -75.3175, y: -21.3206 },
+  { id: 'sda', name: 'SDA', x: -75.3175, y: -12.0508 },
+  { id: 'scl', name: 'SCL', x: -75.3175, y: -7.416 },
+];
+
+const KEYPAD_PHYSICAL_PIN_X: Record<string, number> = {
+  r1: -28,
+  r2: -20,
+  r3: -12,
+  r4: -4,
+  c1: 4,
+  c2: 12,
+  c3: 20,
+  c4: 28,
+};
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -132,7 +152,10 @@ function validateProperty(
         throw new Error(`${propCtx} option at index ${optIdx} must be an object.`);
       }
       const optLabel = assertNonEmptyString(opt, 'label', `${propCtx} option[${optIdx}]`);
-      const optValue = assertNonEmptyString(opt, 'value', `${propCtx} option[${optIdx}]`);
+      const optValue = opt.value;
+      if (typeof optValue !== 'string') {
+        throw new Error(`${propCtx} option[${optIdx}] is missing a string "value".`);
+      }
       return { label: optLabel, value: optValue };
     });
   } else if (rawProp.options !== undefined) {
@@ -181,6 +204,18 @@ function validateProperty(
   if (max !== undefined) result.max = max;
   if (step !== undefined) result.step = step;
   if (options !== undefined) result.options = options;
+  if (rawProp.inputType !== undefined) {
+    if (typedType !== 'string' || (rawProp.inputType !== 'text' && rawProp.inputType !== 'password')) {
+      throw new Error(`${propCtx} has invalid "inputType"; expected text or password on a string property.`);
+    }
+    result.inputType = rawProp.inputType;
+  }
+  if (rawProp.description !== undefined) {
+    if (typeof rawProp.description !== 'string') {
+      throw new Error(`${propCtx} has invalid "description"; expected a string.`);
+    }
+    result.description = rawProp.description;
+  }
   return result;
 }
 
@@ -244,32 +279,46 @@ function validateDevice(
   };
 }
 
+export class InvalidDevicesRegistryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidDevicesRegistryError';
+  }
+}
+
 /**
  * Validates a parsed JSON payload representing the devices.json registry.
- * Throws a descriptive Error if the schema or constraints are violated.
+ * Throws an InvalidDevicesRegistryError if the schema or constraints are violated.
  */
 export function validateDevicesRegistry(raw: unknown): DevicesRegistryFile {
-  if (!isPlainObject(raw)) {
-    throw new Error('Devices registry must be a JSON object.');
-  }
+  try {
+    if (!isPlainObject(raw)) {
+      throw new Error('Devices registry must be a JSON object.');
+    }
 
-  if (raw.version !== 1) {
-    throw new Error(
-      `Unsupported devices registry version "${String(raw.version)}"; expected version 1.`
+    if (raw.version !== 1) {
+      throw new Error(
+        `Unsupported devices registry version "${String(raw.version)}"; expected version 1.`
+      );
+    }
+
+    if (!Array.isArray(raw.devices) || raw.devices.length === 0) {
+      throw new Error('Devices registry must contain a non-empty "devices" array.');
+    }
+
+    const seenDeviceIds = new Set<string>();
+    const devices = raw.devices.map((d, idx) => validateDevice(d, idx, seenDeviceIds));
+
+    return {
+      version: 1,
+      devices,
+    };
+  } catch (error) {
+    if (error instanceof InvalidDevicesRegistryError) throw error;
+    throw new InvalidDevicesRegistryError(
+      error instanceof Error ? error.message : 'Invalid devices registry.'
     );
   }
-
-  if (!Array.isArray(raw.devices) || raw.devices.length === 0) {
-    throw new Error('Devices registry must contain a non-empty "devices" array.');
-  }
-
-  const seenDeviceIds = new Set<string>();
-  const devices = raw.devices.map((d, idx) => validateDevice(d, idx, seenDeviceIds));
-
-  return {
-    version: 1,
-    devices,
-  };
 }
 
 /**
@@ -387,6 +436,15 @@ export function getDevicePins(
         device.properties.find((p) => p.id === 'size')?.default
     );
     return generateBreadboardPins(size, true);
+  }
+  if (device.model === 'i2cLcd16x2') {
+    return I2C_LCD_PHYSICAL_PINS;
+  }
+  if (device.model === 'keypad4x4') {
+    return device.pins.map((pin) => ({
+      ...pin,
+      x: KEYPAD_PHYSICAL_PIN_X[pin.id] ?? pin.x,
+    }));
   }
   return device.pins;
 }

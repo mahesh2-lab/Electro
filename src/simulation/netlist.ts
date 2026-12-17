@@ -1,6 +1,8 @@
 import type { DeviceDefinition, PlacedPart, Wire } from '../types/circuit';
 import { getDevicePins } from '../registry/deviceLoader';
 import { SIMULATION_MODELS } from './models';
+import { getPinWorldPos } from '../utils/geometry';
+import { BRAND_NAME } from '../lib/brand';
 
 export interface CompiledNetlist {
   /** Map from `${partId}:${pinId}` to canonical net name ('0', 'N1', ...) */
@@ -65,6 +67,45 @@ export function buildPartLabels(
   return labels;
 }
 
+interface Terminal {
+  part: PlacedPart;
+  key: string;
+}
+
+function visitContacts(
+  parts: PlacedPart[],
+  deviceMap: Record<string, DeviceDefinition>,
+  join: (a: Terminal, b: Terminal) => void
+) {
+  const positions = new Map<string, Terminal[]>();
+  for (const part of parts) {
+    const def = deviceMap[part.deviceId];
+    if (!def) continue;
+    for (const pin of getDevicePins(def, part)) {
+      const { x, y } = getPinWorldPos(part, pin);
+      const position = `${x},${y}`;
+      const terminal = { part, key: pinKey(part.id, pin.id) };
+      const group = positions.get(position);
+      if (group) group.push(terminal);
+      else positions.set(position, [terminal]);
+    }
+  }
+  for (const group of positions.values()) {
+    if (group.length < 2) continue;
+    const first = group[0];
+    // Stacked bodies alone aren't a joint. A distinct body touching the
+    // terminal connects every lead there, regardless of insertion order.
+    if (!group.some(({ part }) => part.x !== first.part.x || part.y !== first.part.y)) continue;
+    for (let i = 1; i < group.length; i++) join(first, group[i]);
+  }
+}
+
+export function directContactGroups(parts: PlacedPart[], deviceMap: Record<string, DeviceDefinition>) {
+  const groups = new UnionFind();
+  visitContacts(parts, deviceMap, (a, b) => groups.union(a.part.id, b.part.id));
+  return new Map(parts.map(part => [part.id, groups.find(part.id)]));
+}
+
 export function compileNetlist(
   projectName: string,
   parts: PlacedPart[],
@@ -72,13 +113,11 @@ export function compileNetlist(
   deviceMap: Record<string, DeviceDefinition>
 ): CompiledNetlist {
   const uf = new UnionFind();
+  visitContacts(parts, deviceMap, (a, b) => uf.union(a.key, b.key));
 
   for (const part of parts) {
     const def = deviceMap[part.deviceId];
     if (!def) continue;
-    for (const pin of getDevicePins(def, part)) {
-      uf.add(pinKey(part.id, pin.id));
-    }
     const model = SIMULATION_MODELS[def.model];
     const shorts = model?.getInternalShorts?.(part);
     if (shorts) {
@@ -138,7 +177,7 @@ export function compileNetlist(
 
   const labels = buildPartLabels(parts, deviceMap);
   const lines: string[] = [
-    `* CircuitBench Netlist: ${projectName}`,
+    `* ${BRAND_NAME} Netlist: ${projectName}`,
     `* Parts: ${parts.length}, Wires: ${wires.length}, Nodes: ${nonGroundNets.length + (groundRoot ? 1 : 0)}`,
     '',
   ];

@@ -1,37 +1,22 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import type { OnMount } from "@monaco-editor/react";
+import { useSketchEditor } from "./useSketchEditor";
 import {
-  AlertTriangle,
-  ArrowLeftRight,
-  CheckCircle2,
-  Code2,
-  Columns2,
-  Cpu,
-  FilePlus2,
-  GripHorizontal,
-  Hammer,
-  Maximize2,
-  Minimize2,
-  MoreHorizontal,
-  OctagonAlert,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  PanelTop,
-  RotateCcw,
-  Rows2,
-  Send,
-  Terminal,
-  Trash2,
-  X,
+  AlertTriangle, BookPlus, CheckCircle2, Code2, Download, GripVertical,
+  Hammer, OctagonAlert, Terminal, X,
 } from "lucide-react";
+import { parseSketchFilesFromPart, SKETCH_ACTIVE_FILE_PROP } from "../../simulation/microcontrollers/arduino/sketch";
+import { triggerBlobDownload } from "../../utils/dom";
+import { CompilerDiagnostics } from "./CompilerDiagnostics";
+import { LibraryPicker } from "./LibraryPicker";
+import { PanelOptions } from "./PanelOptions";
+import { usePanelDrag } from "./usePanelDrag";
+import { SerialMonitor } from "./SerialMonitor";
 import { buildPartLabels } from "../../simulation/netlist";
-import { ARDUINO_SKETCH_EXAMPLES } from "../../simulation/microcontrollers/arduino/sketch";
 import { microcontrollerRegistry } from "../../simulation/microcontrollers/core/MicrocontrollerRegistry";
-import "../../simulation/microcontrollers/arduino/boards/ArduinoUno";
+import "../../simulation/microcontrollers/boards";
 import { useArduinoStore } from "../../store/useArduinoStore";
 import { useCircuitStore } from "../../store/useCircuitStore";
 import { useWorkbenchLayoutStore } from "../../store/useWorkbenchLayoutStore";
@@ -43,30 +28,25 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ),
 });
 
-export const ArduinoCodePanel: React.FC = () => {
-  const panelOpen = useArduinoStore((s) => s.panelOpen);
+export const ArduinoCodePanel: React.FC<{ disabledBoardIds: string[] }> = ({ disabledBoardIds }) => {
   const activePartId = useArduinoStore((s) => s.activePartId);
   const activeRightTab = useArduinoStore((s) => s.activeRightTab);
-  const compileByPart = useArduinoStore((s) => s.compileByPart);
-  const serialByPart = useArduinoStore((s) => s.serialByPart);
-  const telemetryByPart = useArduinoStore((s) => s.telemetryByPart);
-  const runtimeLogs = useArduinoStore((s) => s.runtimeLogs);
 
   const closePanel = useArduinoStore((s) => s.closePanel);
   const setActivePartId = useArduinoStore((s) => s.setActivePartId);
   const setActiveRightTab = useArduinoStore((s) => s.setActiveRightTab);
-  const getSketchFiles = useArduinoStore((s) => s.getSketchFiles);
-  const getActiveFileName = useArduinoStore((s) => s.getActiveFileName);
+  const getSketchLibraries = useArduinoStore((s) => s.getSketchLibraries);
   const setActiveFileName = useArduinoStore((s) => s.setActiveFileName);
   const updateFileContent = useArduinoStore((s) => s.updateFileContent);
-  const addSketchFile = useArduinoStore((s) => s.addSketchFile);
+  const removeSketchLibrary = useArduinoStore((s) => s.removeSketchLibrary);
   const removeSketchFile = useArduinoStore((s) => s.removeSketchFile);
-  const applySketchExample = useArduinoStore((s) => s.applySketchExample);
   const compileSketch = useArduinoStore((s) => s.compileSketch);
-  const sendSerialInput = useArduinoStore((s) => s.sendSerialInput);
-  const setSerialBaudRate = useArduinoStore((s) => s.setSerialBaudRate);
-  const setSerialLineEnding = useArduinoStore((s) => s.setSerialLineEnding);
-  const clearSerialOutput = useArduinoStore((s) => s.clearSerialOutput);
+  const getSelectedToolchainId = useArduinoStore(
+    (s) => s.getSelectedToolchainId
+  );
+  const setSelectedToolchainId = useArduinoStore(
+    (s) => s.setSelectedToolchainId
+  );
 
   const arduinoDock = useWorkbenchLayoutStore((s) => s.arduinoDock);
   const arduinoBottomHeight = useWorkbenchLayoutStore(
@@ -84,25 +64,8 @@ export const ArduinoCodePanel: React.FC = () => {
   const showEditorPane = useWorkbenchLayoutStore((s) => s.showEditorPane);
   const showTerminalPane = useWorkbenchLayoutStore((s) => s.showTerminalPane);
 
-  const setArduinoDock = useWorkbenchLayoutStore((s) => s.setArduinoDock);
-  const setArduinoBottomHeight = useWorkbenchLayoutStore(
-    (s) => s.setArduinoBottomHeight
-  );
-  const setArduinoSideWidth = useWorkbenchLayoutStore(
-    (s) => s.setArduinoSideWidth
-  );
-  const toggleArduinoMaximized = useWorkbenchLayoutStore(
-    (s) => s.toggleArduinoMaximized
-  );
   const setArduinoSplitRatio = useWorkbenchLayoutStore(
     (s) => s.setArduinoSplitRatio
-  );
-  const cycleArduinoSplitDirection = useWorkbenchLayoutStore(
-    (s) => s.cycleArduinoSplitDirection
-  );
-  const swapArduinoPanes = useWorkbenchLayoutStore((s) => s.swapArduinoPanes);
-  const toggleTerminalPane = useWorkbenchLayoutStore(
-    (s) => s.toggleTerminalPane
   );
   const setEditorPaneVisible = useWorkbenchLayoutStore(
     (s) => s.setEditorPaneVisible
@@ -110,8 +73,6 @@ export const ArduinoCodePanel: React.FC = () => {
   const setTerminalPaneVisible = useWorkbenchLayoutStore(
     (s) => s.setTerminalPaneVisible
   );
-  const resetLayout = useWorkbenchLayoutStore((s) => s.resetLayout);
-  const startPanelDrag = useWorkbenchLayoutStore((s) => s.startPanelDrag);
 
   const parts = useCircuitStore((s) => s.parts);
   const deviceMap = useCircuitStore((s) => s.deviceMap);
@@ -131,248 +92,53 @@ export const ArduinoCodePanel: React.FC = () => {
     [parts, deviceMap]
   );
 
-  const resolvedPartId = useMemo(() => {
-    if (activePartId && mcuParts.some((p) => p.id === activePartId)) {
-      return activePartId;
-    }
-    const selectedMcu = mcuParts.find((p) => selectedPartIds.includes(p.id));
-    if (selectedMcu) return selectedMcu.id;
-    return mcuParts[0]?.id ?? null;
-  }, [activePartId, mcuParts, selectedPartIds]);
+  const resolvedPart = mcuParts.find(part => part.id === activePartId)
+    ?? mcuParts.find(part => selectedPartIds.includes(part.id))
+    ?? mcuParts[0];
+  const resolvedPartId = resolvedPart?.id ?? null;
+  const activeBoard = resolvedPart
+    ? microcontrollerRegistry.getBoardByDeviceId(resolvedPart.deviceId)
+    : undefined;
+  const boardDisabled = activeBoard ? disabledBoardIds.includes(activeBoard.id) : false;
+  const compileState = useArduinoStore(s => resolvedPartId ? s.compileByPart[resolvedPartId] : undefined);
+  const files = useMemo(
+    () => resolvedPart ? parseSketchFilesFromPart(resolvedPart, activeBoard?.id) : [],
+    [resolvedPart, activeBoard?.id]
+  );
+  const activeFileName = resolvedPart?.properties[SKETCH_ACTIVE_FILE_PROP];
+  const activeFile =
+    files.find((f) => f.name === activeFileName) ?? files[0] ?? null;
+  const libraries = resolvedPartId ? getSketchLibraries(resolvedPartId) : [];
+  const selectedToolchainId = resolvedPartId
+    ? getSelectedToolchainId(resolvedPartId)
+    : undefined;
 
+  // The simulation controls in the toolbar share the panel's active board.
   useEffect(() => {
     if (resolvedPartId && resolvedPartId !== activePartId) {
       setActivePartId(resolvedPartId);
     }
   }, [resolvedPartId, activePartId, setActivePartId]);
 
-  const [addingFile, setAddingFile] = useState(false);
-  const [newFileName, setNewFileName] = useState("");
-  const [newFileError, setNewFileError] = useState<string | null>(null);
-  const [serialInput, setSerialInput] = useState("");
-  const [layoutMenuOpen, setLayoutMenuOpen] = useState(false);
-  const serialLogRef = useRef<HTMLPreElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const layoutMenuRef = useRef<HTMLDivElement>(null);
-  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
-  const monacoRef = useRef<Parameters<OnMount>[1] | null>(null);
+  const [addingLibrary, setAddingLibrary] = useState(false);
+  const { bodyRef, startOuterResize, startInnerSplitResize, handleHeaderDragMouseDown } = usePanelDrag();
+  const { handleEditorMount, jumpTo } = useSketchEditor(
+    activeFile?.name, compileState?.diagnostics, isSimulating
+  );
 
-  const files = resolvedPartId ? getSketchFiles(resolvedPartId) : [];
-  const activeFileName = resolvedPartId
-    ? getActiveFileName(resolvedPartId)
-    : "sketch.ino";
-  const activeFile =
-    files.find((f) => f.name === activeFileName) ?? files[0] ?? null;
-
-  const compileState = resolvedPartId
-    ? compileByPart[resolvedPartId]
-    : undefined;
-  const serialState = resolvedPartId ? serialByPart[resolvedPartId] : undefined;
-  const telemetry = resolvedPartId ? telemetryByPart[resolvedPartId] : undefined;
-
-  useEffect(() => {
-    if (serialLogRef.current) {
-      serialLogRef.current.scrollTop = serialLogRef.current.scrollHeight;
-    }
-  }, [serialState?.output]);
-
-  useEffect(() => {
-    if (!layoutMenuOpen) return;
-    const onDocDown = (e: MouseEvent) => {
-      if (
-        layoutMenuRef.current &&
-        !layoutMenuRef.current.contains(e.target as Node)
-      ) {
-        setLayoutMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocDown);
-    return () => document.removeEventListener("mousedown", onDocDown);
-  }, [layoutMenuOpen]);
-
-  useEffect(() => {
-    const monaco = monacoRef.current;
-    const editor = editorRef.current;
-    if (!monaco || !editor || !activeFile) return;
-    const model = editor.getModel();
-    if (!model) return;
-
-    const diags = (compileState?.diagnostics ?? []).filter(
-      (d) => d.file === activeFile.name || d.file === "sketch.ino"
-    );
-
-    const markers = diags.map((d) => ({
-      severity:
-        d.severity === "warning"
-          ? monaco.MarkerSeverity.Warning
-          : d.severity === "note"
-            ? monaco.MarkerSeverity.Info
-            : monaco.MarkerSeverity.Error,
-      message: d.message,
-      startLineNumber: Math.max(1, d.line),
-      startColumn: Math.max(1, d.column),
-      endLineNumber: Math.max(1, d.line),
-      endColumn: Math.max(2, d.column + 12),
-    }));
-
-    monaco.editor.setModelMarkers(model, "arduino-cli", markers);
-  }, [compileState?.diagnostics, activeFile]);
-
-  const handleEditorMount: OnMount = (editor, monaco) => {
-    editorRef.current = editor;
-    monacoRef.current = monaco;
-  };
-
-  const handleJumpToDiagnostic = (
-    file: string,
-    line: number,
-    column: number
-  ) => {
+  function handleJumpToDiagnostic(file: string, line: number, column: number) {
     if (!resolvedPartId) return;
-    const targetFile = files.find((f) => f.name === file) ?? files[0];
-    if (targetFile) {
-      setActiveFileName(resolvedPartId, targetFile.name);
-    }
-    window.setTimeout(() => {
-      const ed = editorRef.current;
-      if (!ed) return;
-      ed.revealLineInCenter(line);
-      ed.setPosition({ lineNumber: line, column });
-      ed.focus();
-    }, 20);
-  };
+    const target = files.find(entry => entry.name === file) ?? files[0];
+    if (!target) return;
+    if (!showEditorPane) setEditorPaneVisible(true);
+    if (target !== activeFile) setActiveFileName(resolvedPartId, target.name);
+    jumpTo({ path: "/" + resolvedPartId + "/" + target.name, line, column });
+  }
 
-  const startOuterResize = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startH = arduinoBottomHeight;
-    const startW = arduinoSideWidth;
-
-    const cleanup = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", cleanup);
-    };
-
-    const onMove = (mv: MouseEvent) => {
-      if (arduinoDock === "bottom") {
-        const nextH = startH + (startY - mv.clientY);
-        if (nextH < 110) {
-          setArduinoBottomHeight(startH);
-          closePanel();
-          cleanup();
-          return;
-        }
-        setArduinoBottomHeight(nextH);
-      } else if (arduinoDock === "top") {
-        const nextH = startH + (mv.clientY - startY);
-        if (nextH < 110) {
-          setArduinoBottomHeight(startH);
-          closePanel();
-          cleanup();
-          return;
-        }
-        setArduinoBottomHeight(nextH);
-      } else if (arduinoDock === "right") {
-        const nextW = startW + (startX - mv.clientX);
-        if (nextW < 180) {
-          setArduinoSideWidth(startW);
-          closePanel();
-          cleanup();
-          return;
-        }
-        setArduinoSideWidth(nextW);
-      } else if (arduinoDock === "left") {
-        const nextW = startW + (mv.clientX - startX);
-        if (nextW < 180) {
-          setArduinoSideWidth(startW);
-          closePanel();
-          cleanup();
-          return;
-        }
-        setArduinoSideWidth(nextW);
-      }
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", cleanup);
-  };
-
-  const startInnerSplitResize = (
-    e: React.MouseEvent,
-    isVerticalSplit: boolean
-  ) => {
-    e.preventDefault();
-    const bodyEl = bodyRef.current;
-    if (!bodyEl) return;
-    const startRatio = arduinoSplitRatio;
-    const editorFirst = arduinoPaneOrder === "editor-first";
-    const collapseThresholdPx = 76;
-
-    const cleanup = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", cleanup);
-    };
-
-    const onMove = (mv: MouseEvent) => {
-      const rect = bodyEl.getBoundingClientRect();
-      const totalPx = Math.max(1, isVerticalSplit ? rect.height : rect.width);
-      const firstPx = isVerticalSplit
-        ? mv.clientY - rect.top
-        : mv.clientX - rect.left;
-      const secondPx = totalPx - firstPx;
-
-      if (totalPx >= collapseThresholdPx * 2.5) {
-        if (firstPx < collapseThresholdPx) {
-          setArduinoSplitRatio(startRatio);
-          if (editorFirst) {
-            setEditorPaneVisible(false);
-          } else {
-            setTerminalPaneVisible(false);
-          }
-          cleanup();
-          return;
-        }
-        if (secondPx < collapseThresholdPx) {
-          setArduinoSplitRatio(startRatio);
-          if (editorFirst) {
-            setTerminalPaneVisible(false);
-          } else {
-            setEditorPaneVisible(false);
-          }
-          cleanup();
-          return;
-        }
-      }
-
-      setArduinoSplitRatio(firstPx / totalPx);
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", cleanup);
-  };
-
-  const handleHeaderDragMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("button, select, input, a")) return;
-    const startX = e.clientX;
-    const startY = e.clientY;
-
-    const onMove = (mv: MouseEvent) => {
-      if (Math.hypot(mv.clientX - startX, mv.clientY - startY) >= 6) {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
-        startPanelDrag("arduino");
-      }
-    };
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  };
-
-  if (!panelOpen) return null;
+  function downloadCurrentSketchFile() {
+    if (!activeFile) return;
+    triggerBlobDownload(new Blob([activeFile.content], { type: "text/plain;charset=utf-8" }), activeFile.name);
+  }
 
   const errorCount = (compileState?.diagnostics ?? []).filter(
     (d) => d.severity === "error"
@@ -380,8 +146,6 @@ export const ArduinoCodePanel: React.FC = () => {
   const warningCount = (compileState?.diagnostics ?? []).filter(
     (d) => d.severity === "warning"
   ).length;
-  const effectiveBaud = telemetry?.baudRate ?? serialState?.baudRate ?? 9600;
-
   const isSideDock = arduinoDock === "left" || arduinoDock === "right";
   const isVerticalSplit =
     arduinoSplitDirection === "vertical" ||
@@ -409,7 +173,7 @@ export const ArduinoCodePanel: React.FC = () => {
       }
     >
       <div className="cb-arduino-file-tabs">
-        {files.map((file) => {
+        {files.filter((file) => !(files.length === 1 && file.name.endsWith(".ino"))).map((file) => {
           const isActive = file.name === activeFile?.name;
           const isPrimary = file.name.endsWith(".ino");
           return (
@@ -430,6 +194,7 @@ export const ArduinoCodePanel: React.FC = () => {
                 <button
                   type="button"
                   className="cb-arduino-file-close"
+                  disabled={isSimulating}
                   aria-label={`Remove ${file.name}`}
                   onClick={() => removeSketchFile(resolvedPartId, file.name)}
                 >
@@ -440,58 +205,15 @@ export const ArduinoCodePanel: React.FC = () => {
           );
         })}
 
-        {addingFile && resolvedPartId ? (
-          <form
-            className="cb-arduino-add-file-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const ok = addSketchFile(
-                resolvedPartId,
-                newFileName,
-                newFileName.endsWith(".h") || newFileName.endsWith(".hpp")
-                  ? "#pragma once\n"
-                  : ""
-              );
-              if (!ok) {
-                setNewFileError("Use valid .h/.cpp/.c filename");
-                return;
-              }
-              setNewFileName("");
-              setNewFileError(null);
-              setAddingFile(false);
-            }}
-          >
-            <input
-              autoFocus
-              type="text"
-              className="cb-arduino-add-file-input"
-              placeholder="helper.h"
-              value={newFileName}
-              onChange={(e) => {
-                setNewFileName(e.target.value);
-                setNewFileError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setAddingFile(false);
-                  setNewFileError(null);
-                }
-              }}
-            />
-            {newFileError && (
-              <span className="cb-arduino-add-file-err">{newFileError}</span>
-            )}
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="cb-arduino-add-file-btn"
-            title="Add .h or .cpp file to sketch"
-            onClick={() => setAddingFile(true)}
-          >
-            <FilePlus2 size={13} />
-          </button>
-        )}
+        {libraries.map((library) => (
+          <span key={library} className="cb-arduino-library-chip">
+            {library}
+            <button type="button" disabled={isSimulating} aria-label={`Remove ${library} library`}
+              onClick={() => resolvedPartId && removeSketchLibrary(resolvedPartId, library)}>
+              <X size={10} />
+            </button>
+          </span>
+        ))}
 
         <div className="cb-arduino-compile-badge-wrap">
           {compileState?.lastResult?.ok && (
@@ -527,7 +249,8 @@ export const ArduinoCodePanel: React.FC = () => {
           height="100%"
           language="cpp"
           theme="vs-light"
-          path={activeFile?.name ?? "sketch.ino"}
+          key={resolvedPartId}
+          path={"/" + resolvedPartId + "/" + (activeFile?.name ?? "sketch.ino")}
           value={activeFile?.content ?? ""}
           onMount={handleEditorMount}
           onChange={(val) => {
@@ -566,6 +289,7 @@ export const ArduinoCodePanel: React.FC = () => {
           <button
             type="button"
             className={`cb-arduino-side-tab ${activeRightTab === "serial" ? "active" : ""}`}
+            aria-pressed={activeRightTab === "serial"}
             onClick={() => setActiveRightTab("serial")}
           >
             <Terminal size={13} />
@@ -574,6 +298,7 @@ export const ArduinoCodePanel: React.FC = () => {
           <button
             type="button"
             className={`cb-arduino-side-tab ${activeRightTab === "diagnostics" ? "active" : ""}`}
+            aria-pressed={activeRightTab === "diagnostics"}
             onClick={() => setActiveRightTab("diagnostics")}
           >
             <AlertTriangle size={13} />
@@ -593,179 +318,15 @@ export const ArduinoCodePanel: React.FC = () => {
           </button>
         </div>
 
-        {activeRightTab === "serial" ? (
-          <div className="cb-serial-pane">
-            <div className="cb-serial-toolbar">
-              <span
-                className={`cb-serial-status ${isSimulating ? "connected" : ""}`}
-              >
-                <span className="cb-serial-dot" />
-                {isSimulating
-                  ? `Connected · ${effectiveBaud} baud`
-                  : "Disconnected"}
-              </span>
-
-              <div className="cb-serial-controls">
-                <select
-                  aria-label="Serial baud rate"
-                  className="cb-arduino-select compact"
-                  value={serialState?.baudRate ?? 9600}
-                  onChange={(e) =>
-                    setSerialBaudRate(resolvedPartId, Number(e.target.value))
-                  }
-                >
-                  {[9600, 19200, 38400, 57600, 115200].map((b) => (
-                    <option key={b} value={b}>
-                      {b} baud
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Serial line ending"
-                  className="cb-arduino-select compact"
-                  value={serialState?.lineEnding ?? "\n"}
-                  onChange={(e) =>
-                    setSerialLineEnding(
-                      resolvedPartId,
-                      e.target.value as "\n" | "\r\n" | ""
-                    )
-                  }
-                >
-                  <option value={"\n"}>NL (\n)</option>
-                  <option value={"\r\n"}>CRLF</option>
-                  <option value="">No line ending</option>
-                </select>
-                <button
-                  type="button"
-                  className="cb-tool-btn"
-                  onClick={() => clearSerialOutput(resolvedPartId)}
-                  title="Clear Serial Monitor"
-                  aria-label="Clear Serial Monitor"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-
-            <pre ref={serialLogRef} className="cb-serial-output">
-              {serialState?.output ||
-                (isSimulating
-                  ? "Listening on UART0 (D0/D1)…"
-                  : "Start simulation to stream Serial output.")}
-            </pre>
-
-            <form
-              className="cb-serial-input-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!isSimulating || !serialInput) return;
-                sendSerialInput(resolvedPartId, serialInput);
-                setSerialInput("");
-              }}
-            >
-              <input
-                type="text"
-                className="cb-prop-input"
-                style={{ flex: 1, fontFamily: "var(--font-mono)" }}
-                placeholder={
-                  isSimulating
-                    ? "Send message to Serial.read()…"
-                    : "Start simulation to send serial input"
-                }
-                disabled={!isSimulating}
-                value={serialInput}
-                onChange={(e) => setSerialInput(e.target.value)}
-              />
-              <button
-                type="submit"
-                className="cb-file-btn"
-                disabled={!isSimulating || !serialInput}
-              >
-                <Send size={13} />
-                <span>Send</span>
-              </button>
-            </form>
-          </div>
-        ) : (
-          <div className="cb-diag-pane">
-            {compileState?.errorMessage && (
-              <div className="cb-diag-banner err">
-                <OctagonAlert size={14} />
-                <span>{compileState.errorMessage}</span>
-              </div>
-            )}
-
-            {compileState?.lastResult?.ok && (
-              <div className="cb-diag-banner ok">
-                <CheckCircle2 size={14} />
-                <span>
-                  Build succeeded in {compileState.lastResult.durationMs} ms
-                  {compileState.lastResult.cached ? " (cached)" : ""}.
-                  {compileState.lastResult.flashBytesUsed !== undefined &&
-                    compileState.lastResult.flashBytesMax !== undefined &&
-                    ` Flash: ${compileState.lastResult.flashBytesUsed}/${compileState.lastResult.flashBytesMax} B.`}
-                </span>
-              </div>
-            )}
-
-            {(compileState?.diagnostics.length ?? 0) > 0 && (
-              <div className="cb-diag-list">
-                {compileState!.diagnostics.map((d, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`cb-diag-item ${d.severity}`}
-                    onClick={() =>
-                      handleJumpToDiagnostic(d.file, d.line, d.column)
-                    }
-                  >
-                    <span className="cb-diag-loc">
-                      {d.file}:{d.line}:{d.column}
-                    </span>
-                    <span className="cb-diag-msg">{d.message}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {compileState?.lastResult?.stderr &&
-              (compileState?.diagnostics.length ?? 0) === 0 &&
-              !compileState.lastResult.ok && (
-                <pre className="cb-diag-raw">
-                  {compileState.lastResult.stderr}
-                </pre>
-              )}
-
-            {telemetry && (
-              <div className="cb-diag-telemetry">
-                <div>
-                  <strong>PC:</strong> 0x
-                  {telemetry.pc.toString(16).padStart(4, "0")}
-                </div>
-                <div>
-                  <strong>Cycles:</strong>{" "}
-                  {telemetry.totalCycles.toLocaleString()}
-                </div>
-                <div>
-                  <strong>Time:</strong> {telemetry.simTimeMs.toFixed(1)} ms
-                </div>
-                <div>
-                  <strong>Firmware:</strong>{" "}
-                  {telemetry.firmwareLoaded ? "Loaded" : "None"}
-                </div>
-              </div>
-            )}
-
-            {runtimeLogs.length > 0 && (
-              <div className="cb-diag-logs">
-                {runtimeLogs.slice(-20).map((log) => (
-                  <div key={log.id} className={`cb-diag-log ${log.level}`}>
-                    [{log.timestamp}] {log.source}: {log.message}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        <React.Activity mode={activeRightTab === "serial" ? "visible" : "hidden"}>
+          <SerialMonitor key={resolvedPartId} partId={resolvedPartId} activeBoard={activeBoard} />
+        </React.Activity>
+        {activeRightTab === "diagnostics" && (
+          <CompilerDiagnostics
+            partId={resolvedPartId}
+            activeBoard={activeBoard}
+            onJump={handleJumpToDiagnostic}
+          />
         )}
       </div>
     ) : null;
@@ -787,219 +348,108 @@ export const ArduinoCodePanel: React.FC = () => {
       <div
         className="cb-arduino-header"
         onMouseDown={handleHeaderDragMouseDown}
-        title="Drag header to move dock"
       >
         <div className="cb-arduino-header-left">
-          <div className="cb-arduino-title cb-drag-handle">
-            <GripHorizontal
-              size={13}
-              strokeWidth={1.75}
-              className="cb-grip-icon"
-            />
-            <Cpu size={14} strokeWidth={1.8} />
-            <span>Code</span>
-          </div>
-
+          <span className="cb-arduino-panel-grip" aria-hidden="true" title="Drag to move code panel">
+            <GripVertical size={14} />
+          </span>
           {mcuParts.length > 1 && resolvedPartId ? (
             <select
               className="cb-arduino-select"
-              aria-label="Select Arduino board"
+              aria-label="Select microcontroller board"
               value={resolvedPartId}
               onChange={(e) => setActivePartId(e.target.value)}
             >
-              {mcuParts.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {partLabels[p.id] ?? p.id} — Uno R3
-                </option>
-              ))}
+              {mcuParts.map((p) => {
+                const board = microcontrollerRegistry.getBoardByDeviceId(p.deviceId);
+                return (
+                  <option key={p.id} value={p.id}>
+                    {partLabels[p.id] ?? p.id} · {board?.name ?? p.deviceId}
+                  </option>
+                );
+              })}
             </select>
           ) : resolvedPartId ? (
             <span className="cb-arduino-board-chip">
               {partLabels[resolvedPartId] ?? resolvedPartId}
+              {activeBoard ? ` · ${activeBoard.name}` : ""}
             </span>
           ) : null}
 
-          {resolvedPartId && !isSimulating && (
-            <select
-              className="cb-arduino-select"
-              aria-label="Load starter sketch example"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  applySketchExample(resolvedPartId, e.target.value);
-                }
-              }}
+          {activeBoard?.wifiSimulation && (
+            <span
+              className="cb-arduino-board-chip"
+              title={resolvedPart?.properties.wifiInternetAccess === true
+                ? "Wi-Fi access point and DHCP are emulated; internet requires the configured relay to be running."
+                : "Wi-Fi access point and DHCP are emulated. Select the board to edit its network settings."}
             >
-              <option value="" disabled>
-                Examples…
-              </option>
-              {ARDUINO_SKETCH_EXAMPLES.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.label}
-                </option>
-              ))}
-            </select>
+              Wi-Fi · {typeof resolvedPart?.properties.wifiSsid === "string"
+                ? resolvedPart.properties.wifiSsid
+                : activeBoard.wifiSimulation.ssid}
+            </span>
           )}
+
+          {resolvedPartId &&
+            activeBoard &&
+            activeBoard.toolchains.length > 1 &&
+            !isSimulating && (
+              <select
+                className="cb-arduino-select"
+                aria-label="Select firmware toolchain"
+                value={selectedToolchainId ?? activeBoard.toolchains[0]?.id ?? ""}
+                onChange={(e) =>
+                  setSelectedToolchainId(
+                    resolvedPartId,
+                    e.target.value as typeof selectedToolchainId & string
+                  )
+                }
+              >
+                {activeBoard.toolchains.map((tc) => (
+                  <option key={tc.id} value={tc.id}>
+                    {tc.label}
+                  </option>
+                ))}
+              </select>
+            )}
+
         </div>
 
         <div className="cb-arduino-header-right">
+          <button
+            type="button"
+            className="cb-tool-btn cb-slick-tip"
+            onClick={downloadCurrentSketchFile}
+            disabled={!activeFile}
+            aria-label={`Download ${activeFile?.name ?? "sketch file"}`}
+            data-tooltip="Download sketch"
+          >
+            <Download size={14} />
+          </button>
+          <button type="button" className="cb-tool-btn cb-slick-tip"
+            aria-label="Add Arduino library" data-tooltip="Add library"
+            disabled={!activeFile || isSimulating}
+            onClick={() => setAddingLibrary(true)}>
+            <BookPlus size={14} />
+          </button>
           {resolvedPartId && (
             <button
               type="button"
-              className="cb-file-btn"
-              disabled={Boolean(compileState?.compiling)}
+              className="cb-tool-btn cb-slick-tip"
+              disabled={boardDisabled || Boolean(compileState?.compiling)}
               onClick={() => void compileSketch(resolvedPartId)}
-              title="Compile sketch with Arduino CLI (arduino:avr:uno)"
+              aria-label="Compile microcontroller firmware"
+              data-tooltip={boardDisabled ? "Unavailable on this deployment" : compileState?.compiling ? "Compiling…" : "Compile sketch"}
             >
               <Hammer size={13} />
-              <span>{compileState?.compiling ? "Compiling…" : "Compile"}</span>
             </button>
           )}
 
-          <div className="cb-layout-cluster" ref={layoutMenuRef}>
-            <button
-              type="button"
-              className={`cb-tool-btn ${showTerminalPane ? "active" : ""}`}
-              onClick={toggleTerminalPane}
-              title={showTerminalPane ? "Hide Serial Monitor" : "Show Serial Monitor"}
-              aria-label={showTerminalPane ? "Hide Serial Monitor" : "Show Serial Monitor"}
-            >
-              <Terminal size={14} />
-            </button>
-
-            <button
-              type="button"
-              className={`cb-tool-btn ${layoutMenuOpen ? "active" : ""}`}
-              onClick={() => setLayoutMenuOpen((v) => !v)}
-              title="Dock & panel options"
-              aria-label="Dock and panel options"
-              aria-expanded={layoutMenuOpen}
-            >
-              <MoreHorizontal size={15} />
-            </button>
-
-            {layoutMenuOpen && (
-              <div className="cb-layout-popover" role="menu">
-                <div className="cb-view-section-label">Dock Position</div>
-                <div className="cb-view-seg cb-layout-seg-full" role="group" aria-label="Dock position">
-                  <button
-                    type="button"
-                    className={`cb-view-seg-btn icon-only ${arduinoDock === "left" ? "active" : ""}`}
-                    onClick={() => {
-                      setArduinoDock("left");
-                      setLayoutMenuOpen(false);
-                    }}
-                    title="Dock Left"
-                  >
-                    <PanelLeft size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`cb-view-seg-btn icon-only ${arduinoDock === "bottom" ? "active" : ""}`}
-                    onClick={() => {
-                      setArduinoDock("bottom");
-                      setLayoutMenuOpen(false);
-                    }}
-                    title="Dock Bottom"
-                  >
-                    <PanelBottom size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`cb-view-seg-btn icon-only ${arduinoDock === "right" ? "active" : ""}`}
-                    onClick={() => {
-                      setArduinoDock("right");
-                      setLayoutMenuOpen(false);
-                    }}
-                    title="Dock Right"
-                  >
-                    <PanelRight size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`cb-view-seg-btn icon-only ${arduinoDock === "top" ? "active" : ""}`}
-                    onClick={() => {
-                      setArduinoDock("top");
-                      setLayoutMenuOpen(false);
-                    }}
-                    title="Dock Top"
-                  >
-                    <PanelTop size={13} />
-                  </button>
-                </div>
-
-                {bothPanesVisible && (
-                  <>
-                    <div className="cb-context-divider" />
-                    <button
-                      type="button"
-                      className="cb-view-row"
-                      onClick={() => {
-                        cycleArduinoSplitDirection();
-                        setLayoutMenuOpen(false);
-                      }}
-                    >
-                      <span className="cb-view-row-left">
-                        {isVerticalSplit ? (
-                          <Columns2 size={14} className="cb-view-icon" />
-                        ) : (
-                          <Rows2 size={14} className="cb-view-icon" />
-                        )}
-                        <span>
-                          {isVerticalSplit ? "Side-by-Side Split" : "Stacked Split"}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="cb-view-row"
-                      onClick={() => {
-                        swapArduinoPanes();
-                        setLayoutMenuOpen(false);
-                      }}
-                    >
-                      <span className="cb-view-row-left">
-                        <ArrowLeftRight size={14} className="cb-view-icon" />
-                        <span>Swap Code &amp; Serial</span>
-                      </span>
-                    </button>
-                  </>
-                )}
-
-                <div className="cb-context-divider" />
-                <button
-                  type="button"
-                  className="cb-view-row"
-                  onClick={() => {
-                    toggleArduinoMaximized();
-                    setLayoutMenuOpen(false);
-                  }}
-                >
-                  <span className="cb-view-row-left">
-                    {arduinoMaximized ? (
-                      <Minimize2 size={14} className="cb-view-icon" />
-                    ) : (
-                      <Maximize2 size={14} className="cb-view-icon" />
-                    )}
-                    <span>{arduinoMaximized ? "Restore Size" : "Maximize Panel"}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="cb-view-row"
-                  onClick={() => {
-                    resetLayout();
-                    setLayoutMenuOpen(false);
-                  }}
-                >
-                  <span className="cb-view-row-left">
-                    <RotateCcw size={14} className="cb-view-icon" />
-                    <span>Reset Layout</span>
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
+          <PanelOptions
+            partId={resolvedPartId}
+            boardId={activeBoard?.id}
+            bothPanesVisible={bothPanesVisible}
+            isVerticalSplit={isVerticalSplit}
+          />
 
           <button
             type="button"
@@ -1012,6 +462,16 @@ export const ArduinoCodePanel: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {addingLibrary && resolvedPartId && activeFile && (
+        <LibraryPicker
+          key={resolvedPartId}
+          partId={resolvedPartId}
+          libraries={libraries}
+          activeFile={activeFile}
+          onClose={() => setAddingLibrary(false)}
+        />
+      )}
 
       {!resolvedPartId ? (
         <div className="cb-arduino-empty">

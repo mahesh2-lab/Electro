@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="590" viewBox="110 72 184 590" role="img" aria-label="Rotating servo horn">
+<g id="servo-horn">
+  <path d="M202 191C215 191 222 201 223 215L231 338Q232 355 249 355H269C300 355 300 402 269 402H249Q232 402 231 419L223 543C222 557 214 565 202 565C190 565 181 557 180 543L173 419Q172 402 155 402H135C104 402 104 355 135 355H155Q172 355 173 338L180 215C181 201 189 191 202 191Z" fill="#f1f1ef" stroke="#777" stroke-width="1.5"/>
+  <g fill="#64afe0" stroke="#626b70" stroke-width="1.2">
+    <circle cx="202" cy="208" r="5"/><circle cx="202" cy="228" r="5"/><circle cx="202" cy="248" r="5"/><circle cx="202" cy="268" r="5"/><circle cx="202" cy="288" r="5"/><circle cx="202" cy="308" r="5"/><circle cx="202" cy="328" r="5"/>
+    <circle cx="202" cy="428" r="5"/><circle cx="202" cy="448" r="5"/><circle cx="202" cy="508" r="5"/><circle cx="202" cy="528" r="5"/><circle cx="202" cy="548" r="5"/>
+    <circle cx="151" cy="379" r="5"/><circle cx="252" cy="379" r="5"/>
+  </g>
+  <g fill="#17577e" stroke="#626b70" stroke-width="1.2">
+    <circle cx="202" cy="308" r="5"/><circle cx="202" cy="468" r="5"/><circle cx="202" cy="488" r="5"/>
+    <circle cx="131" cy="379" r="5"/><circle cx="272" cy="379" r="5"/>
+  </g>
+  <circle cx="202" cy="379" r="31" fill="#e2e2df" stroke="#777" stroke-width="1.5"/>
+  <circle cx="202" cy="379" r="16" fill="#d0d0cd" stroke="#777" stroke-width="1.5"/>
+  <path d="M193 379H211M202 370V388" stroke="#777" stroke-width="3" stroke-linecap="round"/>
+</g>
+</svg>

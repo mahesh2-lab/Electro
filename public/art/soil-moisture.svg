@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-46 -15 92 242" width="184" height="484" role="img" aria-label="Capacitive soil moisture sensor">
+  <defs>
+    <pattern id="electrode" width="12" height="19" patternUnits="userSpaceOnUse">
+      <rect x="5" y="8" width="2" height="3" rx=".5" fill="#aeb5b5"/>
+    </pattern>
+  </defs>
+  <path fill="#bc3026" fill-rule="evenodd" d="M-35 225.9l-10-30v-200a10 10 0 0 1 10-10h70a10 10 0 0 1 10 10v200l-10 30h-10l-10-30v-145a5 5 0 0 0-5-5h-20a5 5 0 0 0-5 5v145l-10 30z M-35 2.9a7 7 0 1 1 0-14a7 7 0 0 1 0 14z M35 2.9a7 7 0 1 1 0-14a7 7 0 0 1 0 14z"/>
+  <g id="probes" stroke="#c7ae83" stroke-width=".9">
+    <path fill="#cbd0d0" d="M-44 50H-16V195.7L-25.7 225H-34.3L-44 195.7Z M16 50H44V195.7L34.3 225H25.7L16 195.7Z"/>
+    <path fill="url(#electrode)" stroke="none" d="M-43 51H-17V195L-26 224H-34L-43 195Z M17 51H43V195L34 224H26L17 195Z"/>
+  </g>
+  <g fill="none" stroke="#df7860" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M-14.5 0V5L-10 10.9V20H-11V29M0 0V10.9V23M14.5 0V5L10 10.9V20H11V29M-11 35V39H-30V50M11 35V39H30V50"/>
+  </g>
+  <g fill="none" stroke="#f2d6c6" stroke-width=".55">
+    <path d="M-22 -12H22V15H-22Z M-15 6V20H15V6"/>
+    <path d="M-15 24H15V37H-15Z"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-size="4.4" text-anchor="middle" fill="#fff4e6">
+    <text x="-14.5" y="-6">VCC</text><text x="0" y="-6">GND</text><text x="14.5" y="-6">SIG</text>
+  </g>
+  <g fill="#c5c9c8" stroke="#e2e4df" stroke-width=".6">
+    <circle cx="-14.5" cy="0" r="3.8"/><circle cx="0" cy="0" r="3.8"/>
+    <rect x="10.7" y="-3.8" width="7.6" height="7.6"/>
+    <rect x="-13.6" y="7.3" width="7.2" height="7.2"/><circle cx="0" cy="10.9" r="3.6"/><circle cx="10" cy="10.9" r="3.6"/>
+  </g>
+  <g fill="#737c7c" stroke="#f2f3ee" stroke-width=".7">
+    <circle cx="-14.5" cy="0" r="1.8"/><circle cx="0" cy="0" r="1.8"/><circle cx="14.5" cy="0" r="1.8"/>
+    <circle cx="-10" cy="10.9" r="1.8"/><circle cx="0" cy="10.9" r="1.8"/><circle cx="10" cy="10.9" r="1.8"/>
+  </g>
+  <g fill="#c7cbca">
+    <path d="M-5 24h3v5h-3z M2 24h3v5H2z M-1.5 32h3v5h-3z"/>
+    <rect x="-13" y="26" width="4" height="10"/><rect x="9" y="26" width="4" height="10"/>
+  </g>
+  <rect x="-6.5" y="27" width="13" height="7" rx=".6" fill="#252a2b"/>
+  <path fill="#454949" d="M-13 28h4v6h-4z"/><path fill="#a38c68" d="M9 28h4v6H9z"/>
+  <g font-family="Arial,sans-serif" fill="#fff4e6" text-anchor="middle">
+    <text x="-11" y="23" font-size="3">R1</text><text x="11" y="23" font-size="3">C1</text>
+    <text x="0" y="31.7" font-size="2.6" fill="#a7adad">Q1</text>
+    <text x="0" y="43" font-size="6.3" font-weight="500">SOIL MOISTURE</text>
+  </g>
+  <g fill="#d4c5a8"><circle cx="-40" cy="5" r="1.7"/><circle cx="40" cy="29" r="1.7"/></g>
+  <g id="connection-pins" fill="transparent" stroke="none">
+    <rect id="vcc" data-pin="VCC" x="-18.5" y="-4" width="8" height="8"/>
+    <rect id="gnd" data-pin="GND" x="-4" y="-4" width="8" height="8"/>
+    <rect id="sig" data-pin="SIG" x="10.5" y="-4" width="8" height="8"/>
+    <rect id="vcc-alt" data-pin="VCC" x="-14" y="6.9" width="8" height="8"/>
+    <rect id="gnd-alt" data-pin="GND" x="-4" y="6.9" width="8" height="8"/>
+    <rect id="sig-alt" data-pin="SIG" x="6" y="6.9" width="8" height="8"/>
+  </g>
+</svg>

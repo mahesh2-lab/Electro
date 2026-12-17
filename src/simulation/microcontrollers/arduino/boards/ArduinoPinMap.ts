@@ -242,13 +242,3 @@ export const ARDUINO_UNO_ADC_PINS = ARDUINO_UNO_PINS.filter(
 export const ARDUINO_UNO_PIN_BY_ID: ReadonlyMap<string, McuPinDefinition> = new Map(
   ARDUINO_UNO_PINS.map((p) => [p.pinId, p])
 );
-
-export function getPortPins(
-  pins: readonly McuPinDefinition[],
-  port: AvrPortName
-): readonly (McuPinDefinition & { port: AvrPortName; bit: number })[] {
-  return pins.filter(
-    (p): p is McuPinDefinition & { port: AvrPortName; bit: number } =>
-      p.port === port && p.bit !== undefined
-  );
-}
