@@ -133,7 +133,7 @@ function uniforms({ palette }) {
   return { u_deep: color.labVec(k.deep), u_shallow: color.labVec(k.shallow), u_light: color.labVec(k.light) };
 }
 
-export default {
+const effect = {
   id: 'caustics',
   name: 'Water caustics',
   family: 'light',
@@ -155,3 +155,4 @@ export default {
     });
   },
 };
+export default effect;

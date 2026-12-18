@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useArduinoStore } from "../store/useArduinoStore";
 import {
   type PanelDockPosition,
@@ -38,7 +38,10 @@ function detectStageDockZone(
   return "bottom";
 }
 
-export const EditorWorkbench: React.FC = () => {
+export function EditorWorkbench({ betaOptions, disabledBoardIds }: {
+  betaOptions: string[];
+  disabledBoardIds: string[];
+}) {
   const workbenchRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -103,20 +106,21 @@ export const EditorWorkbench: React.FC = () => {
 
   return (
     <div ref={workbenchRef} className="cb-workbench-root">
-      {componentsDock === "left" && <RightSidebar />}
+      <h1 className="sr-only">Circuit editor</h1>
+      {componentsDock === "left" && <RightSidebar betaOptions={betaOptions} />}
 
       <div
         ref={stageRef}
         className={`cb-editor-stage ${isHorizontalDock ? "is-row" : "is-col"}`}
       >
-        {arduinoBeforeCanvas && <ArduinoCodePanel />}
+        {panelOpen && arduinoBeforeCanvas && <ArduinoCodePanel disabledBoardIds={disabledBoardIds} />}
         <div
           className="cb-canvas-slot"
           style={hideCanvas ? { display: "none" } : undefined}
         >
           <WorkspaceCanvas />
         </div>
-        {!arduinoBeforeCanvas && <ArduinoCodePanel />}
+        {panelOpen && !arduinoBeforeCanvas && <ArduinoCodePanel disabledBoardIds={disabledBoardIds} />}
 
         {activeDragPanel === "arduino" && hoverDockZone && (
           <div
@@ -130,7 +134,7 @@ export const EditorWorkbench: React.FC = () => {
         )}
       </div>
 
-      {componentsDock === "right" && <RightSidebar />}
+      {componentsDock === "right" && <RightSidebar betaOptions={betaOptions} />}
 
       {activeDragPanel === "components" &&
         (hoverDockZone === "left" || hoverDockZone === "right") && (
@@ -145,4 +149,4 @@ export const EditorWorkbench: React.FC = () => {
         )}
     </div>
   );
-};
+}

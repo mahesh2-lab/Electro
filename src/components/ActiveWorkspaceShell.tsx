@@ -1,16 +1,15 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { OctagonAlert, RefreshCw } from "lucide-react";
-import { AppShell } from "./AppShell";
 import { Toolbar } from "./Toolbar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import {
   CanvasLoadingOverlay,
-  FullPageLoader,
   LoadingButton,
 } from "./ui/CircuitLoader";
+import { useWorkbenchLayoutStore } from "../store/useWorkbenchLayoutStore";
 import { useCircuitStore } from "../store/useCircuitStore";
 import {
   registerActiveSimulationScheduler,
@@ -20,52 +19,36 @@ import {
   cancelPendingSimulation,
   runSimulationAdaptive,
 } from "../simulation/simulationRunner";
+import { RuntimeLogger } from "../simulation/diagnostics/SimulationDiagnostics";
 import { SimulationScheduler } from "../simulation/core/SimulationScheduler";
-import "../simulation/microcontrollers/arduino/boards/ArduinoUno";
+import "../simulation/microcontrollers/boards";
 import { microcontrollerRegistry } from "../simulation/microcontrollers/core/MicrocontrollerRegistry";
+import { resolveWorkspaceRoute } from "../config/navigation";
 import { ViewMode } from "../types/circuit";
 import { isEditableTarget } from "../utils/dom";
-import { resolveWorkspaceRoute } from "../config/navigation";
 import { readStoredSfxEnabled, warmUpSfx } from "../utils/sfx";
 import {
   formatSavedTime,
   hasProjectContentOrCustomName,
   loadProjectFromDb,
-  saveProjectToDb,
+  createProjectSaver,
   serializeProject,
 } from "../utils/storage";
 
-export const WorkspaceShell: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const pathname = usePathname();
-  const route = resolveWorkspaceRoute(pathname);
-
-  return (
-    <AppShell>
-      {route.shell === "app" ? (
-        children
-      ) : (
-        <Suspense fallback={<FullPageLoader label="Loading workspace…" />}>
-          <ActiveWorkspaceShell viewMode={route.viewMode ?? "circuit"}>
-            {children}
-          </ActiveWorkspaceShell>
-        </Suspense>
-      )}
-    </AppShell>
-  );
-};
-
-const ActiveWorkspaceShell: React.FC<{
+export const ActiveWorkspaceShell: React.FC<{
   children: React.ReactNode;
-  viewMode: ViewMode;
-}> = ({ children, viewMode }) => {
+  viewMode?: ViewMode;
+  disabledBoardIds: string[];
+}> = ({ children, viewMode: viewModeProp, disabledBoardIds }) => {
   const pathname = usePathname();
+  const viewMode = viewModeProp ?? resolveWorkspaceRoute(pathname).viewMode ?? "circuit";
   const searchParams = useSearchParams();
   const requestedProjectId = searchParams.get("projectId");
   const isNewProject = searchParams.get("new") === "1" && !requestedProjectId;
   const pathnameRef = useRef(pathname);
-  const activeProjectId = useRef<string | null>(requestedProjectId);
+  const manualSave = useRef<(() => void) | null>(null);
+  const [failedId, setFailedId] = useState<string | null>();
+  const [retry, setRetry] = useState(0);
   const justCreatedProjectIdRef = useRef<string | null>(null);
 
   const devicesError = useCircuitStore((s) => s.devicesError);
@@ -74,7 +57,9 @@ const ActiveWorkspaceShell: React.FC<{
   const projectLoading = useCircuitStore((s) => s.projectLoading);
   const projectLoadingLabel = useCircuitStore((s) => s.projectLoadingLabel);
   const viewTransition = useCircuitStore((s) => s.viewTransition);
-  const saveResetTimerRef = useRef<number | null>(null);
+  const hasDisabledBoard = useCircuitStore((s) =>
+    s.parts.some((part) => disabledBoardIds.includes(part.deviceId))
+  );
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -115,10 +100,14 @@ const ActiveWorkspaceShell: React.FC<{
         startRunToken++;
         cancelPendingSimulation();
         disposeScheduler();
-        state.setSimulationPending(false);
-        if (state.simulationResult !== null) {
+        if (state.simulationPending || state.simulationResult !== null) {
           state.setSimulationResult(null);
         }
+        return;
+      }
+
+      if (state.parts.some((part) => disabledBoardIds.includes(part.deviceId))) {
+        useCircuitStore.setState({ isSimulating: false });
         return;
       }
 
@@ -140,11 +129,9 @@ const ActiveWorkspaceShell: React.FC<{
           .ensureCompiledForParts(state.parts)
           .then(async (compiledOk) => {
             const latest = useCircuitStore.getState();
-            if (runToken !== startRunToken || !latest.isSimulating) {
-              latest.setSimulationPending(false);
-              return;
-            }
+            if (runToken !== startRunToken || !latest.isSimulating) return;
             if (!compiledOk) {
+              useWorkbenchLayoutStore.getState().setTerminalPaneVisible(true);
               latest.setSimulationPending(false);
               useCircuitStore.setState({ isSimulating: false });
               return;
@@ -160,11 +147,10 @@ const ActiveWorkspaceShell: React.FC<{
                   deviceMap: s.deviceMap,
                 };
               },
-              getFirmwareHex: (part) =>
-                useArduinoStore.getState().getCachedFirmwareForPart(part),
+              getFirmwareArtifact: (part) =>
+                useArduinoStore.getState().getCachedArtifactForPart(part),
               onSimulationResult: (result) => {
                 const cur = useCircuitStore.getState();
-                cur.setSimulationPending(false);
                 if (cur.isSimulating) {
                   cur.setSimulationResult(result);
                 }
@@ -186,11 +172,27 @@ const ActiveWorkspaceShell: React.FC<{
             scheduler = created;
             registerActiveSimulationScheduler(created);
             await created.start();
-            useCircuitStore.getState().setSimulationPending(false);
+          })
+          .catch((error: unknown) => {
+            if (runToken !== startRunToken) return;
+            // The store subscription disposes this scheduler when simulation stops.
+            useCircuitStore.setState({ isSimulating: false });
+            const message = error instanceof Error ? error.message : "Could not start simulation.";
+            useArduinoStore.getState().appendRuntimeLog(
+              new RuntimeLogger().log("error", "scheduler", message),
+            );
+            useWorkbenchLayoutStore.getState().setTerminalPaneVisible(true);
+            useArduinoStore.setState({ panelOpen: true, activeRightTab: "diagnostics" });
+          })
+          .finally(() => {
+            if (runToken === startRunToken) {
+              useCircuitStore.getState().setSimulationPending(false);
+            }
           });
         return;
       }
 
+      startRunToken++;
       disposeScheduler();
       const isAsync = runSimulationAdaptive(
         {
@@ -201,7 +203,6 @@ const ActiveWorkspaceShell: React.FC<{
         },
         (result) => {
           const current = useCircuitStore.getState();
-          current.setSimulationPending(false);
           if (current.isSimulating) {
             current.setSimulationResult(result);
           }
@@ -234,65 +235,58 @@ const ActiveWorkspaceShell: React.FC<{
       cancelPendingSimulation();
       disposeScheduler();
     };
-  }, []);
+  }, [disabledBoardIds]);
 
-  const persistCurrentProject = useCallback((isMounted?: () => boolean) => {
-    const current = useCircuitStore.getState();
-    const payload = serializeProject({
-      name: current.projectName,
-      parts: current.parts,
-      wires: current.wires,
-      notes: current.notes,
-      viewport: current.viewport,
-    });
-
-    if (!activeProjectId.current && !hasProjectContentOrCustomName(payload)) {
-      return;
-    }
-
-    const creatingNew = activeProjectId.current === null;
-    current.setSaveStatus("saving");
-    void saveProjectToDb(payload, activeProjectId.current ?? undefined).then(
-      (savedProjectId) => {
-        if (isMounted && !isMounted()) return;
-        if (savedProjectId) {
-          activeProjectId.current = savedProjectId;
-          if (creatingNew) {
-            justCreatedProjectIdRef.current = savedProjectId;
-            window.history.replaceState(
-              null,
-              "",
-              `${pathnameRef.current}?projectId=${encodeURIComponent(savedProjectId)}`
-            );
-          }
-          useCircuitStore
-            .getState()
-            .setSaveStatus("saved", formatSavedTime());
-          if (saveResetTimerRef.current !== null) {
-            window.clearTimeout(saveResetTimerRef.current);
-          }
-          saveResetTimerRef.current = window.setTimeout(() => {
-            if (
-              (!isMounted || isMounted()) &&
-              useCircuitStore.getState().saveStatus === "saved"
-            ) {
-              useCircuitStore.getState().setSaveStatus("idle");
-            }
-          }, 2400);
-        } else {
-          useCircuitStore.getState().setSaveStatus("error");
-        }
-      }
-    );
-  }, []);
-
-  // Load persisted project from PostgreSQL and autosave changes without re-rendering shell
   useEffect(() => {
     let active = true;
     let hydrated = false;
-    let saveTimer: number | null = null;
-    activeProjectId.current = requestedProjectId;
+    let saveTimer: number | undefined;
+    let resetTimer: number | undefined;
+    let revision = 0;
+    let dirty = false;
+    let saving = false;
+    let projectId = requestedProjectId;
+    let save = createProjectSaver(projectId);
 
+    function flush() {
+      if (!hydrated || !dirty) return;
+      window.clearTimeout(saveTimer);
+      const state = useCircuitStore.getState();
+      const payload = serializeProject({
+        name: state.projectName, parts: state.parts, wires: state.wires,
+        notes: state.notes, viewport: state.viewport,
+      });
+      dirty = false;
+      if (!saving && !projectId && !hasProjectContentOrCustomName(payload)) return;
+      saving = true;
+      const version = ++revision;
+      if (active) state.setSaveStatus("saving");
+      void save(payload).then(id => {
+        if (!active || version !== revision) return;
+        saving = false;
+        if (!id) {
+          dirty = true;
+          state.setSaveStatus("error");
+          return;
+        }
+        if (!projectId) {
+          projectId = id;
+          justCreatedProjectIdRef.current = id;
+          window.history.replaceState(null, "", `${pathnameRef.current}?projectId=${encodeURIComponent(id)}`);
+        }
+        if (dirty) { flush(); return; }
+        state.setSaveStatus("saved", formatSavedTime());
+        window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          if (useCircuitStore.getState().saveStatus === "saved") state.setSaveStatus("idle");
+        }, 2400);
+      });
+    }
+
+    manualSave.current = () => { if (hydrated) { dirty = true; flush(); } };
+    const onVisibility = () => { if (document.hidden) flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
     useCircuitStore.getState().syncSfxEnabled(readStoredSfxEnabled());
 
     if (
@@ -303,7 +297,6 @@ const ActiveWorkspaceShell: React.FC<{
       useCircuitStore.getState().setProjectLoading(false);
       hydrated = true;
     } else if (isNewProject) {
-      activeProjectId.current = null;
       useCircuitStore.getState().resetProject();
       useCircuitStore.getState().setProjectLoading(false);
       hydrated = true;
@@ -318,16 +311,18 @@ const ActiveWorkspaceShell: React.FC<{
       void loadProjectFromDb(requestedProjectId ?? undefined)
         .then((saved) => {
           if (!active) return;
+          setFailedId(undefined);
           if (saved) {
-            activeProjectId.current = saved.id;
+            projectId = saved.id;
+            save = createProjectSaver(projectId);
             useCircuitStore.getState().loadProjectData(saved);
-          } else if (requestedProjectId) {
-            useCircuitStore.getState().resetProject();
-          } else if (!requestedProjectId) {
-            activeProjectId.current = null;
+          } else {
             useCircuitStore.getState().resetProject();
           }
           hydrated = true;
+        })
+        .catch(() => {
+          if (active) setFailedId(requestedProjectId);
         })
         .finally(() => {
           if (active) {
@@ -353,21 +348,22 @@ const ActiveWorkspaceShell: React.FC<{
         return;
       }
       prev = next;
-      if (saveTimer !== null) window.clearTimeout(saveTimer);
-      saveTimer = window.setTimeout(() => {
-        persistCurrentProject(() => active);
-      }, 600);
+      dirty = true;
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(flush, 600);
     });
 
     return () => {
       active = false;
-      if (saveTimer !== null) window.clearTimeout(saveTimer);
-      if (saveResetTimerRef.current !== null) {
-        window.clearTimeout(saveResetTimerRef.current);
-      }
       unsubscribe();
+      manualSave.current = null;
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearTimeout(saveTimer);
+      window.clearTimeout(resetTimer);
+      flush();
     };
-  }, [requestedProjectId, isNewProject, persistCurrentProject]);
+  }, [requestedProjectId, isNewProject, retry]);
 
   useEffect(() => {
     const unlock = () => warmUpSfx();
@@ -405,7 +401,7 @@ const ActiveWorkspaceShell: React.FC<{
 
       if (mod && (key === "s" || e.code === "KeyS")) {
         e.preventDefault();
-        persistCurrentProject();
+        manualSave.current?.();
         return;
       }
 
@@ -568,11 +564,24 @@ const ActiveWorkspaceShell: React.FC<{
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [persistCurrentProject]);
+  }, []);
+
+  if (!isNewProject && failedId === requestedProjectId) {
+    return <div role="alert" className="cb-app">
+      <p>Unable to open this project. Saving is disabled until it loads.</p>
+      <button type="button" className="cb-file-btn" onClick={() => { setFailedId(undefined); setRetry(n => n + 1); }}>Retry</button>
+    </div>;
+  }
 
   return (
     <div className="cb-app">
-      {pathname === "/editor" && <Toolbar />}
+      {pathname === "/editor" && <Toolbar simulationBlocked={hasDisabledBoard} />}
+      {hasDisabledBoard && !projectLoading && (
+        <div role="status" className="cb-unavailable-board-notice">
+          This project contains an unavailable ESP32 or Raspberry Pi Pico board.
+          You can edit and save it, but simulation requires removing the unavailable board or enabling its toolchain.
+        </div>
+      )}
       {devicesError && (
         <div
           role="alert"
@@ -614,8 +623,7 @@ const ActiveWorkspaceShell: React.FC<{
       )}
       <main className="cb-main">
         {children}
-        {viewMode !== "admin" &&
-          viewMode !== "components" &&
+        {viewMode !== "components" &&
           (projectLoading ||
             viewTransition === "circuit" ||
             viewTransition === "schematic") && (

@@ -122,7 +122,7 @@ export function poolX(prm) {
   return Math.min(0.78, Math.max(0.22, x));
 }
 
-function uniforms({ palette, params: prm, width, height }) {
+function uniforms({ palette, params: prm }) {
   const k = tones(palette);
   const x = poolX(prm);
   // the lamp leans in from the side with more room
@@ -130,7 +130,7 @@ function uniforms({ palette, params: prm, width, height }) {
   return { u_ground: color.labVec(k.ground), u_light: color.labVec(k.light), u_hot: color.labVec(k.hot), u_floor: k.floor, u_vig: k.vig, u_cx: x, u_leanS: lean };
 }
 
-export default {
+const effect = {
   id: 'spotlight-cone',
   name: 'Stage spotlight',
   family: 'light',
@@ -153,3 +153,4 @@ export default {
     });
   },
 };
+export default effect;

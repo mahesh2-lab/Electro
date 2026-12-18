@@ -53,7 +53,6 @@ export const navigationConfig = {
     { path: "/editor", title: "Circuit editor", shell: "workspace", header: "editor", viewMode: "circuit" },
     { path: "/schematic", title: "Schematic", shell: "workspace", header: "editor", viewMode: "schematic" },
     { path: "/components", title: "Component List", shell: "workspace", header: "editor", viewMode: "components" },
-    { path: "/admin", title: "Device registry", shell: "workspace", header: "standard", viewMode: "admin" },
   ] satisfies WorkspaceRoute[],
 };
 

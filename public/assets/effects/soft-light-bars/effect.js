@@ -146,7 +146,7 @@ function companion(c, deg = 35) {
 // sits far from the ground's hue (then light in the ground's own hue) or is too muted (then lifted to a
 // pale light, so it never reads as a dim brown)
 function darkLight(P, mode) {
-  const { bg, ink, accent } = P;
+  const { bg, accent } = P;
   const [, Cb, hb] = color.lch(bg), [La, Ca, ha] = color.lch(accent);
   const white = () => (Cb > 0.012 ? color.fromLch([0.88, 0.025, hb]) : color.fromLch([0.9, 0.014, 85]));
   if (mode === 'white') return guard(white());
@@ -381,7 +381,7 @@ function fallback(ctx) {
   ].join(', ');
 }
 
-export default {
+const effect = {
   id: 'soft-light-bars',
   name: 'Soft light bars',
   family: 'light',
@@ -401,3 +401,4 @@ export default {
     });
   },
 };
+export default effect;

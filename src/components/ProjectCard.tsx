@@ -10,6 +10,7 @@ import {
   MoreVertical,
   Trash2,
 } from "lucide-react";
+import { ProjectTime } from "./ProjectTime";
 import { CircuitPreview } from "./CircuitPreview";
 import { LoadingButton } from "./ui/CircuitLoader";
 import type { DeviceDefinition } from "../types/circuit";
@@ -124,23 +125,6 @@ const ProjectActionMenu: React.FC<ProjectActionMenuProps> = ({
   );
 };
 
-function formatRelativeEditedAt(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-
-  const elapsedHours = Math.floor((Date.now() - date.getTime()) / 3_600_000);
-  if (elapsedHours < 1) return "Just now";
-  if (elapsedHours < 24) return `${elapsedHours}h ago`;
-  const elapsedDays = Math.floor(elapsedHours / 24);
-  if (elapsedDays === 1) return "Yesterday";
-  if (elapsedDays < 7) return `${elapsedDays}d ago`;
-
-  return new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-  }).format(date);
-}
-
 interface ProjectCardProps {
   project: DashboardProject;
   devices: DeviceDefinition[];
@@ -175,6 +159,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(
         <button
           type="button"
           className="cb-dash-project-card-main"
+          disabled={disabled}
           onClick={() => onOpen(project)}
           aria-label={`Open ${project.name}`}
         >
@@ -183,15 +168,22 @@ export const ProjectCard: React.FC<ProjectCardProps> = React.memo(
             <div className="cb-dash-project-title-row">
               <h3>{project.name}</h3>
             </div>
-            <p className="cb-dash-project-summary">
-              {project.parts.length}{" "}
-              {project.parts.length === 1 ? "component" : "components"}
+            <p className="cb-dash-project-summary cb-dash-project-visibility">
+              {project.visibility === "PUBLIC" ? (
+                <>
+                  <Globe2 size={12} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Public</span>
+                </>
+              ) : (
+                <>
+                  <Lock size={12} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Private</span>
+                </>
+              )}
             </p>
             <div className="cb-dash-project-meta">
               <span className="cb-dash-project-edited">
-                <time dateTime={project.updatedAt}>
-                  {formatRelativeEditedAt(project.updatedAt)}
-                </time>
+                <ProjectTime value={project.updatedAt} format="relative" />
               </span>
               <span className="cb-dash-project-open" aria-hidden="true">
                 <ArrowRight size={15} />

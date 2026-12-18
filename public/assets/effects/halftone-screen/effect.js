@@ -230,7 +230,7 @@ function fallback({ palette: P, params: prm, seed, rng: r, width, height }) {
   return `${svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${defs}</defs>${body}</svg>`)} center / 100% 100% no-repeat, ${P.bg}`;
 }
 
-export default {
+const effect = {
   id: 'halftone-screen',
   name: 'Halftone screen',
   family: 'dither',
@@ -251,3 +251,4 @@ export default {
     });
   },
 };
+export default effect;

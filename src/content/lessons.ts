@@ -1,7 +1,11 @@
+import { BRAND_NAME } from "../lib/brand";
+
 export interface CircuitLesson {
   slug: string;
   title: string;
   summary: string;
+  level: "Beginner" | "Intermediate";
+  readTime: string;
   sections: {
     heading: string;
     paragraphs: string[];
@@ -16,6 +20,8 @@ export const circuitLessons: CircuitLesson[] = [
     title: "Start with a complete circuit",
     summary:
       "Learn how a source, a load, and a closed path work together.",
+    level: "Beginner",
+    readTime: "3 min",
     sections: [
       {
         heading: "A circuit needs a path",
@@ -25,7 +31,7 @@ export const circuitLessons: CircuitLesson[] = [
         ],
       },
       {
-        heading: "Try it in Cirkit",
+        heading: `Try it in ${BRAND_NAME}`,
         paragraphs: [
           "Start with a low-voltage supply, a resistor, and an LED. Connect the supply positive terminal through the resistor and LED to the supply negative terminal, then run the simulation.",
         ],
@@ -44,6 +50,8 @@ export const circuitLessons: CircuitLesson[] = [
     title: "Choose a resistor for an LED",
     summary:
       "Estimate a series resistor from the supply voltage and LED ratings.",
+    level: "Beginner",
+    readTime: "4 min",
     sections: [
       {
         heading: "Limit the current",
@@ -66,6 +74,8 @@ export const circuitLessons: CircuitLesson[] = [
     title: "Read a voltage divider",
     summary:
       "Use two series resistors to create a lower voltage at their junction.",
+    level: "Intermediate",
+    readTime: "4 min",
     sections: [
       {
         heading: "Find the midpoint voltage",

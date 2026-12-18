@@ -186,7 +186,7 @@ function guard(hex) {
 }
 
 // the text-area tone (and whether it lifts) and the vignette tone
-function finish(S, M, H, P, prm, kind) {
+function finish(S, M, H, P, prm) {
   const [Ls, Cs, hs] = color.lch(S), [Lh, Ch, hh] = color.lch(H);
   const lift = prm.scrim > 0.75 || (prm.scrim > 0.25 && lightOf(P.ink) < 0.6);
   const C = lift ? tone(Math.min(0.985, Lh + 0.02), Ch, hh) : tone(Math.max(0.17, Ls - 0.04), Cs, hs);
@@ -287,7 +287,7 @@ function makeTones(P, prm, kind) {
 
   // walk the curve and clean it
   const three = prm.tones > 2.5;
-  let T = finish(S, M, H, P, prm, kind);
+  let T = finish(S, M, H, P, prm);
   const scale = (c, k) => { const [L, C, h] = color.lch(c); return tone(L, C * k, h); };
   for (let i = 0; i < 14; i++) {
     const bad = reach(T, three, mud).filter(x => isViolet(x.p) || isMuddy(x.p));
@@ -300,7 +300,7 @@ function makeTones(P, prm, kind) {
       const [L, C, h] = color.lch(M);
       M = h > 240 && h < 352 && C > 0.03 ? tone(L, C, h < 300 ? 262 : 356) : scale(M, 0.72);
     } else S = scale(S, 0.72);
-    T = finish(S, M, H, P, prm, kind);
+    T = finish(S, M, H, P, prm);
   }
   return { ...T, mud, grain, gamma: gamma * Math.pow(2, -prm.exposure), vig };
 }
@@ -633,7 +633,7 @@ function mountOne(el, { palette, params: given, seed }) {
       await loaded(source);
       if (dead) return null;
       const nw = source.naturalWidth, nh = source.naturalHeight;
-      try { return { source, w: nw, h: nh, levels: levelsFrom(source, nw, nh) }; } catch (_) { /* cross-origin without CORS */ }
+      try { return { source, w: nw, h: nh, levels: levelsFrom(source, nw, nh) }; } catch { /* cross-origin without CORS */ }
       copy = new Image();
       copy.crossOrigin = 'anonymous';
       copy.src = source.currentSrc || source.src;
@@ -694,10 +694,11 @@ function mountOne(el, { palette, params: given, seed }) {
   };
 }
 
-export default {
+const effect = {
   id: 'duotone-grade',
   name: 'Duotone grade',
   family: 'photo',
   params,
   mount: mountOne,
 };
+export default effect;

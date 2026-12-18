@@ -156,7 +156,7 @@ function uniforms({ palette, params, rng, kind, width, height }) {
   return u;
 }
 
-export default {
+const effect = {
   id: 'grain-gradient',
   name: 'Grain gradient',
   family: 'grain',
@@ -177,3 +177,4 @@ export default {
     });
   },
 };
+export default effect;

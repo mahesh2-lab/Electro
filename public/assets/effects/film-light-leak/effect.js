@@ -201,7 +201,7 @@ function uniforms({ palette, params, seed, rng: r, width, height }) {
   };
 }
 
-export default {
+const effect = {
   id: 'film-light-leak',
   name: 'Film light leak',
   family: 'grain',
@@ -226,3 +226,4 @@ export default {
     });
   },
 };
+export default effect;

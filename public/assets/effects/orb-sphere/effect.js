@@ -282,7 +282,7 @@ function fallback({ palette: P, params: prm, width, height }) {
   ].join(', ');
 }
 
-export default {
+const effect = {
   id: 'orb-sphere',
   name: 'Light orb',
   family: 'light',
@@ -291,3 +291,4 @@ export default {
     return shader(el, { frag, schema: params, params: given, palette, seed, uniforms, still: 6, fallback });
   },
 };
+export default effect;

@@ -163,7 +163,7 @@ function fallback({ palette: P, params: prm, seed }) {
   return `${url} center / cover no-repeat, radial-gradient(60% 70% at ${(cx / W * 100).toFixed(0)}% ${(cy / H * 100).toFixed(0)}%, ${k.high}, ${P.bg} 70%), ${P.bg}`;
 }
 
-export default {
+const effect = {
   id: 'contour-lines',
   name: 'Topographic contours',
   family: 'pattern',
@@ -172,3 +172,4 @@ export default {
     return shader(el, { frag, schema: params, params: given, palette, seed, uniforms, still: 5, fallback });
   },
 };
+export default effect;

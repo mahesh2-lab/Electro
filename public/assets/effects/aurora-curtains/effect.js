@@ -167,7 +167,7 @@ function uniforms({ palette, params, rng, kind, width, height }) {
   return u;
 }
 
-export default {
+const effect = {
   id: 'aurora-curtains',
   name: 'Aurora curtains',
   family: 'mesh',
@@ -190,3 +190,4 @@ export default {
     });
   },
 };
+export default effect;

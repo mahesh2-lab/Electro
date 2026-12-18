@@ -1,33 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { LearnClient } from "../../../../components/LearnClient";
 import { circuitLessons } from "../../../../content/lessons";
 
+import { BRAND_NAME } from "../../../../lib/brand";
+
 export const metadata: Metadata = {
-  title: "Learn — Cirkit",
+  title: `Learn — ${BRAND_NAME}`,
 };
 
 export default function LearnPage() {
-  return (
-    <main className="cb-app-page">
-        <section className="cb-content-card-grid cb-lesson-grid" aria-label="Circuit lessons">
-          {circuitLessons.map((lesson) => (
-            <Link
-              className="cb-lesson-card"
-              href={`/learn/${lesson.slug}`}
-              key={lesson.slug}
-            >
-              <span className="cb-lesson-icon" aria-hidden="true">
-                <BookOpen size={19} strokeWidth={1.8} />
-              </span>
-              <strong>{lesson.title}</strong>
-              <span>{lesson.summary}</span>
-              <span className="cb-lesson-open">
-                Read lesson <ArrowRight size={15} aria-hidden="true" />
-              </span>
-            </Link>
-          ))}
-        </section>
-    </main>
-  );
+  return <LearnClient lessons={circuitLessons} />;
 }

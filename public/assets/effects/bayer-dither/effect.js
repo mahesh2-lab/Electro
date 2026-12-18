@@ -107,7 +107,7 @@ function uniforms({ palette, params, rng, dpr, width, height }) {
   };
 }
 
-export default {
+const effect = {
   id: 'bayer-dither',
   name: 'Bayer dither',
   family: 'dither',
@@ -131,3 +131,4 @@ export default {
     });
   },
 };
+export default effect;

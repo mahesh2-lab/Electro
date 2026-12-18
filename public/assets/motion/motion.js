@@ -256,7 +256,7 @@ document.addEventListener('click', e => {
     const paused = !btn.classList.contains('is-paused');
     btn.__show(paused);
     setPaused(box, paused);
-    box.querySelectorAll('[data-ui]').forEach(r => { try { paused ? r.__ui?.pause() : r.__ui?.resume(); } catch { /* none */ } });
+    box.querySelectorAll('[data-ui]').forEach(r => { try { if (paused) r.__ui?.pause(); else r.__ui?.resume(); } catch { /* none */ } });
   } else setPaused(box, btn.classList.contains('is-paused'));
 });
 
@@ -400,7 +400,8 @@ export function init() {
 }
 /** call again after the page adds markup (a tab list, a stat, a loop) */
 export const refresh = init;
-export default { init, refresh };
+const motionApi = { init, refresh };
+export default motionApi;
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();

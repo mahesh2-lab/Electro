@@ -1,13 +1,12 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { WorkspaceShell } from "../../../components/WorkspaceShell";
-import { auth } from "../../../utils/auth";
+import { AppShell } from "../../../components/AppShell";
+import { getCurrentSession } from "../../../utils/auth";
 
 export default async function WorkspaceLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session) redirect("/login");
 
-  return <WorkspaceShell>{children}</WorkspaceShell>;
+  return <AppShell>{children}</AppShell>;
 }

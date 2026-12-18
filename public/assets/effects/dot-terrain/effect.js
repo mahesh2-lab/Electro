@@ -173,7 +173,7 @@ function fallback({ palette: P, params: prm, height }) {
   return layers.join(', ');
 }
 
-export default {
+const effect = {
   id: 'dot-terrain',
   name: 'Dot terrain',
   family: 'pattern',
@@ -182,3 +182,4 @@ export default {
     return shader(el, { frag, schema: params, params: given, palette, seed, uniforms, still: 4, fallback });
   },
 };
+export default effect;

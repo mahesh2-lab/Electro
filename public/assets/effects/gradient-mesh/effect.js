@@ -181,7 +181,7 @@ function uniforms({ palette, params, rng, kind, width, height }) {
   return u;
 }
 
-export default {
+const effect = {
   id: 'gradient-mesh',
   name: 'Gradient mesh',
   family: 'mesh',
@@ -209,3 +209,4 @@ export default {
     });
   },
 };
+export default effect;

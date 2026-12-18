@@ -17,6 +17,12 @@ const VALID_WIRE_STYLES = new Set<WireStyle>([
   "curved",
 ]);
 
+const MAX_PROJECT_PARTS = 500;
+const MAX_PROJECT_WIRES = 1000;
+const MAX_PROJECT_NOTES = 200;
+const MAX_WIRE_POINTS = 100;
+const MAX_COORDINATE = 1_000_000;
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -54,13 +60,16 @@ export function sanitizePlacedPart(part: PlacedPart): PlacedPart {
 
 function validatePlacedPart(raw: unknown): PlacedPart | null {
   if (!isPlainObject(raw)) return null;
-  if (typeof raw.id !== "string" || !raw.id.trim()) return null;
-  if (typeof raw.deviceId !== "string" || !raw.deviceId.trim()) return null;
+  if (typeof raw.id !== "string" || !raw.id.trim() || raw.id.length > 100) return null;
+  if (typeof raw.deviceId !== "string" || !raw.deviceId.trim() || raw.deviceId.length > 100) return null;
   if (typeof raw.x !== "number" || !Number.isFinite(raw.x)) return null;
   if (typeof raw.y !== "number" || !Number.isFinite(raw.y)) return null;
+  if (Math.abs(raw.x) > MAX_COORDINATE || Math.abs(raw.y) > MAX_COORDINATE) return null;
   if (typeof raw.rotation !== "number" || !Number.isFinite(raw.rotation))
     return null;
   if (raw.properties !== undefined && !isPlainObject(raw.properties)) return null;
+  if (raw.properties && Object.keys(raw.properties).length > 100) return null;
+  if (typeof raw.name === "string" && raw.name.length > 120) return null;
 
   return sanitizePlacedPart({
     id: raw.id,
@@ -75,8 +84,8 @@ function validatePlacedPart(raw: unknown): PlacedPart | null {
 
 function validateWireEndpoint(raw: unknown): WireEndpoint | null {
   if (!isPlainObject(raw)) return null;
-  if (typeof raw.partId !== "string" || !raw.partId.trim()) return null;
-  if (typeof raw.pinId !== "string" || !raw.pinId.trim()) return null;
+  if (typeof raw.partId !== "string" || !raw.partId.trim() || raw.partId.length > 100) return null;
+  if (typeof raw.pinId !== "string" || !raw.pinId.trim() || raw.pinId.length > 100) return null;
   return { partId: raw.partId, pinId: raw.pinId };
 }
 
@@ -84,19 +93,20 @@ function validatePoint(raw: unknown): Point | null {
   if (!isPlainObject(raw)) return null;
   if (typeof raw.x !== "number" || !Number.isFinite(raw.x)) return null;
   if (typeof raw.y !== "number" || !Number.isFinite(raw.y)) return null;
+  if (Math.abs(raw.x) > MAX_COORDINATE || Math.abs(raw.y) > MAX_COORDINATE) return null;
   return { x: raw.x, y: raw.y };
 }
 
 function validateWire(raw: unknown): Wire | null {
   if (!isPlainObject(raw)) return null;
-  if (typeof raw.id !== "string" || !raw.id.trim()) return null;
+  if (typeof raw.id !== "string" || !raw.id.trim() || raw.id.length > 100) return null;
   const from = validateWireEndpoint(raw.from);
   const to = validateWireEndpoint(raw.to);
   if (!from || !to) return null;
 
   const points: Point[] = [];
   if (raw.points !== undefined) {
-    if (!Array.isArray(raw.points)) return null;
+    if (!Array.isArray(raw.points) || raw.points.length > MAX_WIRE_POINTS) return null;
     for (const pt of raw.points) {
       const validPt = validatePoint(pt);
       if (!validPt) return null;
@@ -105,7 +115,9 @@ function validateWire(raw: unknown): Wire | null {
   }
 
   const color =
-    typeof raw.color === "string" && raw.color.trim() ? raw.color : "#16a34a";
+    typeof raw.color === "string" && raw.color.trim() && raw.color.length <= 32
+      ? raw.color
+      : "#16a34a";
   const style: WireStyle =
     typeof raw.style === "string" &&
     VALID_WIRE_STYLES.has(raw.style as WireStyle)
@@ -113,6 +125,54 @@ function validateWire(raw: unknown): Wire | null {
       : "orthogonal";
 
   return { id: raw.id, from, to, points, color, style };
+}
+
+function validateStickyNote(raw: unknown): StickyNote | null {
+  if (!isPlainObject(raw)) return null;
+  if (typeof raw.id !== "string" || !raw.id.trim() || raw.id.length > 100) return null;
+  if (typeof raw.text !== "string" || raw.text.length > 2000) return null;
+  if (typeof raw.color !== "string" || raw.color.length > 32) return null;
+  for (const key of ["x", "y", "width", "height"] as const) {
+    if (typeof raw[key] !== "number" || !Number.isFinite(raw[key])) return null;
+  }
+  if (
+    Math.abs(raw.x as number) > MAX_COORDINATE ||
+    Math.abs(raw.y as number) > MAX_COORDINATE ||
+    (raw.width as number) <= 0 || (raw.width as number) > 4000 ||
+    (raw.height as number) <= 0 || (raw.height as number) > 4000
+  ) return null;
+  return raw as unknown as StickyNote;
+}
+
+function validateViewport(raw: unknown): ViewportState | undefined | null {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isPlainObject(raw)) return null;
+  const { panX, panY, zoom } = raw;
+  if (
+    typeof panX !== "number" || !Number.isFinite(panX) || Math.abs(panX) > 10_000_000 ||
+    typeof panY !== "number" || !Number.isFinite(panY) || Math.abs(panY) > 10_000_000 ||
+    typeof zoom !== "number" || !Number.isFinite(zoom) || zoom < 0.01 || zoom > 10
+  ) return null;
+  return { panX, panY, zoom };
+}
+
+export const MAX_PROJECT_NAME_LENGTH = 120;
+
+export function limitProjectName(name: string) {
+  // Avoid splitting a surrogate pair when a generated prefix pushes the name over the limit.
+  return name.trim().slice(0, MAX_PROJECT_NAME_LENGTH).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+}
+
+export class InvalidProjectError extends Error {}
+
+export const MAX_PROJECT_REQUEST_BYTES = 1_000_000;
+
+export function projectPartForStorage(part: PlacedPart): PlacedPart {
+  const clean = sanitizePlacedPart(part);
+  delete clean.properties.compiledArtifact;
+  delete clean.properties.compiledHex;
+  delete clean.properties.compiledHash;
+  return clean;
 }
 
 export function serializeProject(params: {
@@ -126,7 +186,7 @@ export function serializeProject(params: {
     version: 1,
     name: params.name,
     updatedAt: new Date().toISOString(),
-    parts: params.parts.map(sanitizePlacedPart),
+    parts: params.parts.map(projectPartForStorage),
     wires: params.wires,
     notes: params.notes,
     viewport: params.viewport,
@@ -136,6 +196,13 @@ export function serializeProject(params: {
 export function validateProjectJson(raw: unknown): SavedProject | null {
   if (!isPlainObject(raw)) return null;
   if (!Array.isArray(raw.parts) || !Array.isArray(raw.wires)) return null;
+  if (
+    raw.parts.length > MAX_PROJECT_PARTS ||
+    raw.wires.length > MAX_PROJECT_WIRES ||
+    (raw.notes !== undefined && (!Array.isArray(raw.notes) || raw.notes.length > MAX_PROJECT_NOTES))
+  ) return null;
+  if (typeof raw.name === "string" && raw.name.length > MAX_PROJECT_NAME_LENGTH) return null;
+  if (typeof raw.updatedAt === "string" && raw.updatedAt.length > 64) return null;
 
   const parts: PlacedPart[] = [];
   for (const item of raw.parts) {
@@ -144,12 +211,27 @@ export function validateProjectJson(raw: unknown): SavedProject | null {
     parts.push(valid);
   }
 
+  const ids = new Set(parts.map(part => part.id));
+  if (ids.size !== parts.length) return null;
+  const partIds = new Set(ids);
   const wires: Wire[] = [];
   for (const item of raw.wires) {
     const valid = validateWire(item);
-    if (!valid) return null;
+    if (!valid || ids.has(valid.id) ||
+        !partIds.has(valid.from.partId) || !partIds.has(valid.to.partId)) return null;
+    ids.add(valid.id);
     wires.push(valid);
   }
+
+  const notes: StickyNote[] = [];
+  for (const item of (raw.notes ?? []) as unknown[]) {
+    const valid = validateStickyNote(item);
+    if (!valid || ids.has(valid.id)) return null;
+    ids.add(valid.id);
+    notes.push(valid);
+  }
+  const viewport = validateViewport(raw.viewport);
+  if (viewport === null) return null;
 
   return {
     version: 1,
@@ -163,11 +245,8 @@ export function validateProjectJson(raw: unknown): SavedProject | null {
         : new Date().toISOString(),
     parts,
     wires,
-    notes: Array.isArray(raw.notes) ? (raw.notes as StickyNote[]) : [],
-    viewport:
-      raw.viewport && typeof raw.viewport === "object"
-        ? (raw.viewport as ViewportState)
-        : undefined,
+    notes,
+    viewport,
   };
 }
 
@@ -204,10 +283,12 @@ export async function saveProjectToDb(
     const url = projectId
       ? `/api/projects/${encodeURIComponent(projectId)}`
       : "/api/projects";
+    const json = JSON.stringify(project);
     const res = await fetch(url, {
       method: projectId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(project),
+      body: json,
+      keepalive: new Blob([json]).size <= 60_000,
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as
@@ -238,39 +319,48 @@ export async function saveProjectToDb(
 export async function loadProjectFromDb(
   projectId?: string,
 ): Promise<PersistedProject | null> {
-  try {
-    const url = projectId
-      ? `/api/projects?projectId=${encodeURIComponent(projectId)}`
-      : "/api/projects";
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as
-        | { error?: string }
-        | null;
-      console.error(
-        "Failed to load project from database:",
-        body?.error ?? `${res.status} ${res.statusText}`.trim()
-      );
-      return null;
-    }
-    const data: unknown = await res.json();
-    if (!isPlainObject(data) || !("project" in data) || data.project === null) {
-      return null;
-    }
-    if (!isPlainObject(data.project) || typeof data.project.id !== "string") {
-      console.error("Database returned a project without an id.");
-      return null;
-    }
-    const project = validateProjectJson(data.project);
-    if (!project) {
-      console.error("Database returned an invalid project payload.");
-      return null;
-    }
-    return { ...project, id: data.project.id };
-  } catch (err) {
-    console.error("Failed to load project from database:", err);
-    return null;
+  const url = projectId
+    ? `/api/projects?projectId=${encodeURIComponent(projectId)}`
+    : "/api/projects?active=1";
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load this project.");
+  const data: unknown = await res.json();
+  if (isPlainObject(data) && data.project === null && !projectId) return null;
+  if (!isPlainObject(data) || !isPlainObject(data.project) ||
+      typeof data.project.id !== "string" || !data.project.id ||
+      (projectId && data.project.id !== projectId)) {
+    throw new Error("Project not found or unavailable.");
   }
+  const project = validateProjectJson(data.project);
+  if (!project) throw new Error("The saved project is invalid.");
+  return { ...project, id: data.project.id };
+}
+
+// Each editor session owns its queue, so late responses cannot change another project's ID.
+export function createProjectSaver(initialId: string | null) {
+  let id = initialId;
+  let pending: SavedProject | undefined;
+  let running: Promise<string | null> | undefined;
+
+  async function drain(): Promise<string | null> {
+    try {
+      while (pending) {
+        const snapshot = pending;
+        pending = undefined;
+        const saved = await saveProjectToDb(snapshot, id ?? undefined);
+        if (!saved) return null;
+        id = saved;
+      }
+      return id;
+    } finally {
+      running = undefined;
+    }
+  }
+
+  return (project: SavedProject) => {
+    pending = project;
+    return running ??= drain();
+  };
 }
 
 export function formatSavedTime(): string {

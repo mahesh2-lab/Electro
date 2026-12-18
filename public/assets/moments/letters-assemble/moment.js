@@ -19,7 +19,7 @@
   Phones, reduced motion, no script, a failed module: the statement stands as written, nothing split.
   A statement of up to about 28 letters reads best (two to five words).
 */
-export default function (root, opts, lib) {
+export default function assembleLetters(root, opts, lib) {
   const type = root.querySelector(opts.heading || '.mo-la__type, h2, h1');
   if (!type) return {};
   root.classList.add('mo-la');

@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkspaceViewMenu } from "./WorkspaceViewMenu";
+import { MAX_PROJECT_NAME_LENGTH } from "../utils/storage";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -10,6 +13,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { BRAND_NAME } from "../lib/brand";
 import { getInitials } from "../lib/utils";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { navigationConfig } from "../config/navigation";
@@ -55,6 +59,7 @@ export const TopBar: React.FC = () => {
             className="cb-project-name-input"
             type="text"
             aria-label="Project title"
+            maxLength={MAX_PROJECT_NAME_LENGTH}
             value={projectNameDraft}
             onChange={(event) => setProjectNameDraft(event.target.value)}
             onBlur={finishProjectNameEdit}
@@ -151,6 +156,7 @@ export const TopBar: React.FC = () => {
             );
           })}
         </nav>
+        {pathname === "/editor" && <WorkspaceViewMenu />}
         <button
           type="button"
           className="cb-file-btn"
@@ -172,12 +178,12 @@ export const TopBar: React.FC = () => {
           title={
             user
               ? `Signed in as ${user.email} — Account`
-              : "Sign in to Cirkit"
+              : `Sign in to ${BRAND_NAME}`
           }
           aria-label={
             user
               ? `Signed in as ${user.name || user.email}, open dashboard`
-              : "Open Cirkit dashboard"
+              : `Open ${BRAND_NAME} dashboard`
           }
         >
           {user ? (

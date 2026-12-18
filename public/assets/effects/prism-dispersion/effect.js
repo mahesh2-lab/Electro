@@ -119,7 +119,7 @@ function spectrumCentre(h, s) {
 
 export function tones(P, prm) {
   const { bg, ink, accent } = P;
-  const [Lb, Cb, hb] = color.lch(bg);
+  const [Lb, , hb] = color.lch(bg);
   const [, Ca, ha] = color.lch(accent);
   const dark = Lb < 0.6;
   const s = prm.hueSpread;
@@ -172,7 +172,7 @@ function uniforms({ palette, params: prm }) {
   };
 }
 
-export default {
+const effect = {
   id: 'prism-dispersion',
   name: 'Prism light',
   family: 'light',
@@ -198,3 +198,4 @@ export default {
     });
   },
 };
+export default effect;

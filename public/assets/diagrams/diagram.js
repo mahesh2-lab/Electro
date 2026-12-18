@@ -779,7 +779,7 @@ const LAYOUTS = {
   },
 
   // a hub whose spokes have children, in a wide box: branches out to both sides (a mind map)
-  mind(m, B, G, A) {
+  mind(m, B, G) {
     const c = G[m.center];
     c.x = B.W / 2; c.y = B.H / 2;
     const n = m.spokes.length, half = Math.ceil(n / 2);
@@ -839,7 +839,7 @@ const LAYOUTS = {
 
   // an orbit: the satellites (logo discs) sit on a ring round the core, a second ring hugs the core.
   // The light runs along the orbit from one satellite to the next, then in to the core.
-  ring(m, B, G, A) {
+  ring(m, B, G) {
     const c = G[m.center], sp = m.spokes.map(id => G[id]), n = sp.length;
     c.x = B.W / 2; c.y = B.H / 2;
     const ow = Math.max(...sp.map(g => Math.max(g.w, g.capW))), oh = Math.max(...sp.map(g => g.h + g.capB));
@@ -953,7 +953,7 @@ const LAYOUTS = {
     };
   },
 
-  free(m, B, G, A) {
+  free(m, B, G) {
     for (const [id, n] of m.nodes) {
       const g = G[id];
       const at = (B.tier === 'c' && n.atCompact) || n.at || [0.5, 0.5];
@@ -1231,7 +1231,7 @@ class Diagram {
       };
       if (L === 'sync') el.style.setProperty('--dg-sys-w', Math.round(v ? Math.min(W - 2 * pad, 300) : clamp((W - 2 * pad - 112 - 56) / 2, 150, t === 'l' ? 270 : 220)) + 'px');
       const G = {};
-      for (const [id, n] of m.nodes) {
+      for (const n of m.nodes.values()) {
         if (n.role === 'tile') continue;
         const kind = kindOf(n, ctx);
         const nodeEl = makeNode(n, kind, ctx, layer, this.reg);
@@ -1430,7 +1430,7 @@ class Diagram {
       const lt = (this.T * k) / 160;
       const st = this.state(lt);
       let score = 0;
-      st.run.forEach((f, e) => { if (f) { const u = (lt - f.t0) / f.dur; score += u > 0.25 && u < 0.62 ? 2.2 : 0.6; } });
+      st.run.forEach(f => { if (f) { const u = (lt - f.t0) / f.dur; score += u > 0.25 && u < 0.62 ? 2.2 : 0.6; } });
       st.lit.forEach(a => { score += a > 0.5 ? 1 : 0; });
       score += st.hits.size * 0.5 + st.done.size * 0.4;
       if (score > bestScore + 0.01) { bestScore = score; best = lt; }

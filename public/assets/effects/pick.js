@@ -169,4 +169,5 @@ export function pick(effects, opts = {}) {
   };
 }
 
-export default { pick, filterEffects, random, dealable, fitsKind, clashes, SLOTS, KINDS };
+const pickApi = { pick, filterEffects, random, dealable, fitsKind, clashes, SLOTS, KINDS };
+export default pickApi;

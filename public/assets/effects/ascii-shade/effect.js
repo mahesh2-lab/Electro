@@ -381,10 +381,11 @@ function mountAscii(el, { palette, params: given, seed }) {
   };
 }
 
-export default {
+const effect = {
   id: 'ascii-shade',
   name: 'ASCII shade',
   family: 'dither',
   params,
   mount: mountAscii,
 };
+export default effect;

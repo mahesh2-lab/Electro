@@ -74,7 +74,7 @@ const FS = 'precision mediump float; uniform vec3 u_ink, u_ground, u_acc; unifor
 
 function makeGL(canvas) {
   let gl = null;
-  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch (_) { gl = null; }
+  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); } catch { gl = null; }
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = gl.createProgram();
@@ -92,7 +92,7 @@ function makeGL(canvas) {
   return { gl, prog, buf: gl.createBuffer(), uRes: u('u_res'), uInk: u('u_ink'), uGround: u('u_ground'), uAcc: u('u_acc'), uHw: u('u_hw'), uW: u('u_w') };
 }
 
-export default {
+const effect = {
   id: 'ridgeline',
   name: 'Ridgeline',
   family: 'pattern',
@@ -134,7 +134,7 @@ export default {
       return c;
     }
     function dropSurface() {
-      if (glr) { try { glr.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) { /* gone */ } }
+      if (glr) { try { glr.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* gone */ } }
       if (canvas) canvas.remove();
       canvas = null; glr = null; ctx = null;
     }
@@ -402,3 +402,4 @@ export default {
     };
   },
 };
+export default effect;

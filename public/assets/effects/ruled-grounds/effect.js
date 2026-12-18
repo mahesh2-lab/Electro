@@ -201,7 +201,7 @@ function fallback({ palette: P, params: prm, kind, rng, width, height }) {
   return `${layers.join(', ')}, ${P.bg}`;
 }
 
-export default {
+const effect = {
   id: 'ruled-grounds',
   name: 'Ruled dot ground',
   family: 'pattern',
@@ -222,3 +222,4 @@ export default {
     });
   },
 };
+export default effect;

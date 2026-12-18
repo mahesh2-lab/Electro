@@ -82,7 +82,6 @@ export function deal(index, opts = {}) {
   if (flat) {   // product, service and place stay flat: plain for every section, no page ground (VI-41)
     return { seed: String(opts.seed ?? ''), page: null, picks: slots.map(s => ({ section: s.section, role: s.role, ground: null, ...(s.role === 'own' ? { own: true } : {}) })), notes: ['pick: a ' + opts.type + ' page is flat (VI-41): every section stays plain, no page ground.' + (opts.type === 'product' ? ' A technical subject: --kind tech' : '')] };
   }
-  const byId = new Map(index.grounds.map(g => [g.id, g]));
   // never dealt: paper (the page ground) and grain (a grain ground is the page's one effect, VI-42); with opts.effect the textured grounds go too
   const pool = index.grounds.filter(g => g.dealt !== false && g.id !== 'paper' && g.id !== 'grain' && !(opts.effect && g.texture) && g.types.includes(type));
   const seed = opts.seed != null && opts.seed !== '' ? String(opts.seed) : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -103,15 +102,15 @@ export function deal(index, opts = {}) {
   const fitsRole = (g, role) => role === 'hero' ? g.roles.includes('hero')
     : role === 'close' ? g.roles.includes('close')
     : g.roles.some(r => r === 'body' || r === 'band' || r === 'proof') && (role !== 'proof' || g.roles.includes('proof') || g.roles.includes('body'));
-  const weightOf = (g, nbrs, used) => {
+  const weightOf = (g, nbrs) => {
     const uses = recent.filter(x => x === g.id).length;
     let w = Math.pow(0.35, uses);
     if (recent.lastIndexOf(g.id) >= recent.length - 5 && recent.includes(g.id)) w *= 0.5;
     for (const nb of nbrs) if (nb && (g.pairs || []).includes(nb.id)) w *= 1.6;
     return w;
   };
-  const choose = (cands, nbrs, used) => {
-    const ws = cands.map(g => weightOf(g, nbrs, used)), tot = ws.reduce((s, x) => s + x, 0);
+  const choose = (cands, nbrs) => {
+    const ws = cands.map(g => weightOf(g, nbrs)), tot = ws.reduce((s, x) => s + x, 0);
     let r = rand() * tot, i = 0;
     while (i < ws.length - 1 && (r -= ws[i]) > 0) i++;
     return cands[i];
@@ -158,7 +157,7 @@ export function deal(index, opts = {}) {
       const used = pl.filter(Boolean);
       const cands = pool.filter(g => fits(g, slots[i]) &&!used.some(u => u.id === g.id || (u.avoids || []).includes(g.id) || (g.avoids || []).includes(u.id)));
       if (!cands.length) { ok = false; break; }
-      pl[i] = choose(cands, [pl[i - 1], pl[i + 1]], used);
+      pl[i] = choose(cands, [pl[i - 1], pl[i + 1]]);
     }
     if (ok && valid(pl)) plan = pl;
   }

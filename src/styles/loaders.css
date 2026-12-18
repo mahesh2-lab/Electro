@@ -133,6 +133,13 @@
   background-size: 16px 16px;
 }
 
+/* Inline workspace route loading (keeps sidebar & header visible) */
+.cb-workspace-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .cb-fullpage-loader-inner {
   display: flex;
   flex-direction: column;

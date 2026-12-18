@@ -27,7 +27,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { microcontrollerRegistry } from '../simulation/microcontrollers/core/MicrocontrollerRegistry';
-import '../simulation/microcontrollers/arduino/boards/ArduinoUno';
+import '../simulation/microcontrollers/boards';
 import { getDevicePins } from '../registry/deviceLoader';
 import { useArduinoStore } from '../store/useArduinoStore';
 import { useCircuitStore, WIRE_COLORS } from '../store/useCircuitStore';
@@ -53,7 +53,7 @@ export interface WorkspaceContextMenuState {
 interface WorkspaceContextMenuProps {
   menu: WorkspaceContextMenuState | null;
   containerRect: DOMRect | null;
-  onClose: () => void;
+  onClose: (restoreFocus?: boolean) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onZoomToFit: () => void;
@@ -77,6 +77,7 @@ const MenuItem: React.FC<{
   <button
     type="button"
     role="menuitem"
+    tabIndex={-1}
     className={`cb-context-item${danger ? ' danger' : ''}`}
     disabled={disabled}
     onClick={onClick}
@@ -141,44 +142,49 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
     });
   }, [menu, containerRect]);
 
+  useLayoutEffect(() => {
+    const panel = menuRef.current;
+    if (!menu || !panel) return;
+    panel.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+  }, [menu]);
+
   useEffect(() => {
     if (!menu) return;
-    menuRef.current?.focus();
-
-    const onMouseDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) onClose();
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-        return;
-      }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = Array.from(
-          menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []
-        );
-        if (items.length === 0) return;
-        e.preventDefault();
-        const currIdx = items.indexOf(document.activeElement as HTMLButtonElement);
-        const dir = e.key === 'ArrowDown' ? 1 : -1;
-        items[currIdx === -1 ? 0 : (currIdx + dir + items.length) % items.length]?.focus();
-      }
-    };
-    window.addEventListener('mousedown', onMouseDown, true);
-    window.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('focusin', closeOutside, true);
     return () => {
-      window.removeEventListener('mousedown', onMouseDown, true);
-      window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('focusin', closeOutside, true);
     };
   }, [menu, onClose]);
+
+  function handleMenuKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose(true);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === 'ArrowUp' ? -1 : 1;
+    let next = (current + step + items.length) % items.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = items.length - 1;
+    items[next].focus();
+  }
 
   if (!menu) return null;
 
   const runAndClose = (fn: () => void) => {
+    onClose(true);
     fn();
-    onClose();
   };
 
   const singlePart: PlacedPart | null =
@@ -332,6 +338,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
     <div
       ref={menuRef}
       role="menu"
+      onKeyDown={handleMenuKey}
       tabIndex={-1}
       aria-label="Workspace actions"
       className="cb-context-menu"
@@ -421,12 +428,15 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             />
           )}
           <div className="cb-context-section-label">Style</div>
-          <div className="cb-context-pills">
+          <div className="cb-context-pills" role="group">
             {WIRE_STYLES.map((st) => (
               <button
                 key={st.id}
                 type="button"
                 disabled={isSimulating}
+                role="menuitemradio"
+                tabIndex={-1}
+                aria-checked={activeWire.style === st.id}
                 className={`cb-context-pill ${activeWire.style === st.id ? 'active' : ''}`}
                 onClick={() => runAndClose(() => setSelectedWireStyle(st.id))}
               >
@@ -436,12 +446,15 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             ))}
           </div>
           <div className="cb-context-section-label">Color</div>
-          <div className="cb-context-swatches">
+          <div className="cb-context-swatches" role="group">
             {WIRE_COLORS.map((color) => (
               <button
                 key={color}
                 type="button"
                 disabled={isSimulating}
+                role="menuitemradio"
+                tabIndex={-1}
+                aria-checked={activeWire.color === color}
                 className={`cb-context-swatch ${activeWire.color === color ? 'selected' : ''}`}
                 style={{ background: color }}
                 aria-label={`Wire color ${color}`}
@@ -465,12 +478,15 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
         <>
           <div className="cb-context-header">Sticky Note</div>
           <div className="cb-context-section-label">Note Color</div>
-          <div className="cb-context-swatches">
+          <div className="cb-context-swatches" role="group">
             {NOTE_SWATCHES.map((color) => (
               <button
                 key={color}
                 type="button"
                 disabled={isSimulating}
+                role="menuitemradio"
+                tabIndex={-1}
+                aria-checked={activeNote.color === color}
                 className={`cb-context-swatch ${activeNote.color === color ? 'selected' : ''}`}
                 style={{ background: color }}
                 aria-label={`Note color ${color}`}

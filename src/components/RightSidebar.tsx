@@ -17,6 +17,8 @@ import { useCircuitStore } from "../store/useCircuitStore";
 import { useWorkbenchLayoutStore } from "../store/useWorkbenchLayoutStore";
 import { DeviceDefinition } from "../types/circuit";
 import { PanelSkeleton } from "./ui/CircuitLoader";
+import { BETA_DEVICES } from "./betaOptions";
+import { useRouter } from "next/navigation";
 
 const DeviceThumb: React.FC<{ device: DeviceDefinition }> = React.memo(({ device }) => {
   const art = renderDeviceArt(device.art, { device });
@@ -40,7 +42,35 @@ const DeviceThumb: React.FC<{ device: DeviceDefinition }> = React.memo(({ device
 });
 DeviceThumb.displayName = "DeviceThumb";
 
-export const RightSidebar: React.FC = React.memo(() => {
+const SENSOR_GROUPS: Record<string, string> = {
+  "tmp36": "Analog Sensors",
+  "photoresistor": "Analog Sensors",
+  "ldr-digital-module": "Digital Sensors",
+  "pir-motion-sensor": "Digital Sensors",
+  "ir-obstacle-sensor": "Digital Sensors",
+  "joystick-module": "Analog Sensors",
+  "sound-sensor-module": "Analog Sensors",
+  "flex-sensor": "Analog Sensors",
+};
+
+// Keep legacy components available to saved circuits while hiding them from the picker.
+const HIDDEN_COMPONENT_LIBRARY_DEVICE_IDS = new Set([
+  "i2c-tmp102",
+  "spi-max6675",
+]);
+const displayCategory = (device: DeviceDefinition) => SENSOR_GROUPS[device.id] ?? device.category;
+
+export const RightSidebar = React.memo(({ betaOptions = [] }: { betaOptions: string[] }) => {
+  const router = useRouter();
+  React.useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("cirkit:beta");
+    channel.onmessage = () => router.refresh();
+    return () => channel.close();
+  }, [router]);
+  const singleClick = betaOptions.includes("quickPlace");
+  const compact = betaOptions.includes("compact");
+  const showPins = betaOptions.includes("pins");
   const devices = useCircuitStore((s) => s.devices);
   const devicesLoading = useCircuitStore((s) => s.devicesLoading);
   const devicesError = useCircuitStore((s) => s.devicesError);
@@ -51,6 +81,7 @@ export const RightSidebar: React.FC = React.memo(() => {
   const search = useCircuitStore((s) => s.sidebarSearch);
   const setSearch = useCircuitStore((s) => s.setSidebarSearch);
   const viewMode = useCircuitStore((s) => s.sidebarViewMode);
+  const isGrid = viewMode === "grid";
   const setViewMode = useCircuitStore((s) => s.setSidebarViewMode);
   const addPart = useCircuitStore((s) => s.addPart);
   const isSimulating = useCircuitStore((s) => s.isSimulating);
@@ -107,27 +138,51 @@ export const RightSidebar: React.FC = React.memo(() => {
     window.addEventListener("mouseup", onUp);
   };
 
-  const categories = useMemo(
-    () => Array.from(new Set(devices.map((d) => d.category))),
-    [devices],
+  const library = useMemo(
+    () => devices.filter(({ id }) =>
+      !HIDDEN_COMPONENT_LIBRARY_DEVICE_IDS.has(id) &&
+      (!BETA_DEVICES.has(id) || betaOptions.includes(id))
+    ),
+    [devices, betaOptions],
   );
+  const categories = useMemo(() => Array.from(new Set(library.map(displayCategory))), [library]);
 
   const quickPlace = (deviceId: string) => {
     if (isSimulating) return;
-    const viewport = useCircuitStore.getState().viewport;
-    const cx = (400 - viewport.panX) / viewport.zoom;
-    const cy = (300 - viewport.panY) / viewport.zoom;
+    const { viewport, parts } = useCircuitStore.getState();
+    const canvasRect = document
+      .querySelector(".cb-canvas-svg")
+      ?.getBoundingClientRect();
+    const screenX = canvasRect ? Math.max(460, canvasRect.width * 0.48) : 520;
+    const screenY = canvasRect ? Math.max(200, canvasRect.height * 0.42) : 280;
+    const baseX = (screenX - viewport.panX) / viewport.zoom;
+    const baseY = (screenY - viewport.panY) / viewport.zoom;
+    const step = 40 / Math.max(viewport.zoom, 0.5);
+    let offset = 0;
+    while (
+      offset < 50 &&
+      parts.some(
+        (p) =>
+          Math.abs(p.x - (baseX + (offset % 5) * step)) < 20 &&
+          Math.abs(p.y - (baseY + Math.floor(offset / 5) * step)) < 20
+      )
+    ) {
+      offset++;
+    }
+    const cx = baseX + (offset % 5) * step;
+    const cy = baseY + Math.floor(offset / 5) * step;
     addPart(deviceId, cx, cy);
   };
 
   const grouped = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = devices.filter((dev) => {
-      if (category !== "ALL" && dev.category !== category) return false;
+    const filtered = library.filter((dev) => {
+      const group = displayCategory(dev);
+      if (category !== "ALL" && group !== category) return false;
       if (!q) return true;
       return (
         dev.name.toLowerCase().includes(q) ||
-        dev.category.toLowerCase().includes(q) ||
+        group.toLowerCase().includes(q) ||
         dev.id.toLowerCase().includes(q) ||
         dev.refPrefix.toLowerCase().includes(q) ||
         dev.model.toLowerCase().includes(q)
@@ -136,13 +191,13 @@ export const RightSidebar: React.FC = React.memo(() => {
 
     const map = new Map<string, DeviceDefinition[]>();
     for (const cat of categories) {
-      const items = filtered.filter((d) => d.category === cat);
+      const items = filtered.filter((d) => displayCategory(d) === cat);
       if (items.length > 0) {
         map.set(cat, items);
       }
     }
     return map;
-  }, [devices, categories, category, search]);
+  }, [library, categories, category, search]);
 
   const handleDragStart = (e: React.DragEvent, deviceId: string) => {
     if (isSimulating) {
@@ -226,6 +281,8 @@ export const RightSidebar: React.FC = React.memo(() => {
             </div>
             <div className="cb-sidebar-row">
               <select
+                id="cb-component-category"
+                name="componentCategory"
                 className="cb-sidebar-select"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -266,7 +323,10 @@ export const RightSidebar: React.FC = React.memo(() => {
             <div className="cb-search-wrap">
               <Search size={13} className="cb-search-icon" />
               <input
+                id="cb-component-search"
+                name="componentSearch"
                 type="text"
+                aria-label="Search components"
                 className="cb-search-input"
                 placeholder="Search components..."
                 value={search}
@@ -333,69 +393,49 @@ export const RightSidebar: React.FC = React.memo(() => {
                     <span className="cb-cat-count">{items.length}</span>
                   </h4>
 
-                  {viewMode === "grid" ? (
-                    <div className="cb-comp-grid">
-                      {items.map((dev) => (
-                        <div
+                  <div className={isGrid ? "cb-comp-grid" : "cb-comp-list"} data-compact={compact}>
+                    {items.map((dev) => {
+                      const title = isGrid
+                        ? `${dev.name} — Drag onto canvas or ${singleClick ? "click" : "double-click"} to place`
+                        : `${dev.name} (${dev.pins.length} pins)`;
+                      return (
+                        <button
                           key={dev.id}
-                          className="cb-comp-card"
+                          type="button"
+                          disabled={isSimulating}
+                          aria-label={`Add ${dev.name} to circuit`}
+                          className={isGrid ? "cb-comp-card" : "cb-comp-list-item"}
                           data-device-id={dev.id}
                           draggable={!isSimulating}
                           onDragStart={(e) => handleDragStart(e, dev.id)}
-                          onDoubleClick={() => quickPlace(dev.id)}
-                          style={
-                            isSimulating
-                              ? { opacity: 0.65, cursor: "not-allowed" }
-                              : undefined
-                          }
-                          title={
-                            isSimulating
-                              ? "Stop simulation to place components"
-                              : `${dev.name} — Drag onto canvas or double-click to place`
-                          }
+                          onClick={(event) => {
+                            // Keyboard and assistive activation have no pointer click count.
+                            if (event.detail === 0 || (singleClick && event.detail === 1)) quickPlace(dev.id);
+                          }}
+                          onDoubleClick={singleClick ? undefined : () => quickPlace(dev.id)}
+                          style={isSimulating ? { opacity: 0.65, cursor: "not-allowed" } : undefined}
+                          title={isSimulating ? "Stop simulation to place components" : title}
                         >
-                          <div className="cb-comp-thumb">
+                          <span className={isGrid ? "cb-comp-thumb" : "cb-comp-list-thumb"}>
                             <DeviceThumb device={dev} />
-                          </div>
-                          <div className="cb-comp-name">{dev.name}</div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="cb-comp-list">
-                      {items.map((dev) => (
-                        <div
-                          key={dev.id}
-                          className="cb-comp-list-item"
-                          data-device-id={dev.id}
-                          draggable={!isSimulating}
-                          onDragStart={(e) => handleDragStart(e, dev.id)}
-                          onDoubleClick={() => quickPlace(dev.id)}
-                          style={
-                            isSimulating
-                              ? { opacity: 0.65, cursor: "not-allowed" }
-                              : undefined
-                          }
-                          title={
-                            isSimulating
-                              ? "Stop simulation to place components"
-                              : `${dev.name} (${dev.pins.length} pins)`
-                          }
-                        >
-                          <div className="cb-comp-list-thumb">
-                            <DeviceThumb device={dev} />
-                          </div>
-                          <div className="cb-comp-list-meta">
-                            <div className="cb-comp-list-title">{dev.name}</div>
-                            <div className="cb-comp-list-desc">
-                              {dev.refPrefix} · {dev.pins.length} pins ·{" "}
-                              {dev.model}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                          </span>
+                          {isGrid ? (
+                            <>
+                              <span className="cb-comp-name">{dev.name}</span>
+                              {showPins && <small className="cb-comp-pin-count">{dev.pins.length} pins</small>}
+                            </>
+                          ) : (
+                            <span className="cb-comp-list-meta">
+                              <span className="cb-comp-list-title">{dev.name}</span>
+                              <span className="cb-comp-list-desc">
+                                {dev.refPrefix} · {dev.pins.length} pins · {dev.model}
+                              </span>
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </section>
               ))
             )}

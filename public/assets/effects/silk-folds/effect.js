@@ -203,7 +203,7 @@ function uniforms({ palette, params, kind }) {
   return { u_base: color.labVec(t.base), u_calmL: t.calmL, u_calmAB: t.calmAB, u_shadowK: t.shadowK, u_sheenL: t.sheenL, u_turn: t.turn };
 }
 
-export default {
+const effect = {
   id: 'silk-folds',
   name: 'Silk folds',
   family: 'material',
@@ -225,3 +225,4 @@ export default {
     });
   },
 };
+export default effect;

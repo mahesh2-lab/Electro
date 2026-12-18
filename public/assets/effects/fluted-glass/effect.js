@@ -182,7 +182,7 @@ function uniforms({ palette, params, rng, kind, width, height }) {
   };
 }
 
-export default {
+const effect = {
   id: 'fluted-glass',
   name: 'Fluted glass',
   family: 'material',
@@ -204,3 +204,4 @@ export default {
     });
   },
 };
+export default effect;

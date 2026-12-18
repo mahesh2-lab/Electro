@@ -124,3 +124,14 @@ describe('routeSchematicCircuit', () => {
     }
   });
 });
+
+it.each([
+  ['arduino-uno', 'ATmega328P', 'd0'],
+  ['rpi-pico', 'RP2040', 'vbus'],
+])('keeps the right header on %s', (deviceId, label, pin) => {
+  const symbol = getSchematicSymbol(DEVICE_MAP[deviceId], {
+    id: 'U1', deviceId, x: 0, y: 0, rotation: 0, properties: {},
+  });
+  expect(symbol.valueLabel).toBe(label);
+  expect(symbol.pins[pin].x).toBe(60);
+});

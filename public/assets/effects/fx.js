@@ -533,7 +533,7 @@ function HAS_WEBGL() {
     try {
       const g = window.WebGLRenderingContext && (document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'));
       if (g) { webglProbe = true; g.getExtension('WEBGL_lose_context')?.loseContext(); }
-    } catch (_) { /* no WebGL */ }
+    } catch { /* no WebGL */ }
   }
   return webglProbe;
 }
@@ -631,7 +631,7 @@ export function shader(el, spec) {
   computeCustom();
   const customKeys = Object.keys(custom);
 
-  function useFallback(reason) {
+  function applyFallback(reason) {
     fallbackOn = true;
     const css = spec.fallback ? spec.fallback(ctx()) : fallbackCSS(palette);
     el.style.background = css;
@@ -647,7 +647,7 @@ export function shader(el, spec) {
         if (prog) gl.deleteProgram(prog);
         if (buf) gl.deleteBuffer(buf);
         gl.getExtension('WEBGL_lose_context')?.loseContext();
-      } catch (_) { /* ignore */ }
+      } catch { /* ignore */ }
     }
     if (canvas) canvas.remove();
     canvas = gl = prog = buf = null;
@@ -657,9 +657,9 @@ export function shader(el, spec) {
 
   function init() {
     if (fallbackOn) return;
-    if (config.forceFallback) return useFallback('forced');
+    if (config.forceFallback) return applyFallback('forced');
     enforceBudget(inst, 1);
-    if (liveGL.size + 1 > glCap()) return useFallback('gl-budget');   // the page already holds its WebGL contexts: the CSS fallback
+    if (liveGL.size + 1 > glCap()) return applyFallback('gl-budget');   // the page already holds its WebGL contexts: the CSS fallback
     canvas = document.createElement('canvas');
     canvas.className = 'fx-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -672,7 +672,7 @@ export function shader(el, spec) {
     gl = config.forceWebGL1 ? null : canvas.getContext('webgl2', attrs);
     gl2 = !!gl;
     if (!gl) gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
-    if (!gl) { canvas = null; return useFallback('no-webgl'); }
+    if (!gl) { canvas = null; return applyFallback('no-webgl'); }
     try {
       const fs = head(gl2, paramKeys, custom) + GLSL_LIB + '\n#line 1\n' + spec.frag;
       const v = compile(gl, gl.VERTEX_SHADER, gl2 ? VERT2 : VERT1, 'vertex');
@@ -688,7 +688,7 @@ export function shader(el, spec) {
     } catch (err) {
       console.error(err.message);
       teardown();
-      return useFallback('shader-error');
+      return applyFallback('shader-error');
     }
     buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -771,7 +771,7 @@ export function shader(el, spec) {
     if (fallbackOn) {
       // a fallback drawn in px (an orb, a ring) is rebuilt when the element changes size
       const fw = el.clientWidth, fh = el.clientHeight;
-      if (fw !== width || fh !== height) { width = fw; height = fh; useFallback(el.dataset.fxFallback || 'fallback'); }
+      if (fw !== width || fh !== height) { width = fw; height = fh; applyFallback(el.dataset.fxFallback || 'fallback'); }
       return;
     }
     if (!canvas) return;
@@ -830,7 +830,7 @@ export function shader(el, spec) {
     set(next) {
       params = resolveParams(schema, { ...params, ...next });
       computeCustom();
-      if (fallbackOn) useFallback(el.dataset.fxFallback || 'fallback');
+      if (fallbackOn) applyFallback(el.dataset.fxFallback || 'fallback');
       lc.redraw();
       return params;
     },
@@ -838,7 +838,7 @@ export function shader(el, spec) {
       palette = normalizePalette(p);
       if (ownBg) el.style.backgroundColor = palette.bg;
       computeCustom();
-      if (fallbackOn) useFallback(el.dataset.fxFallback || 'fallback');
+      if (fallbackOn) applyFallback(el.dataset.fxFallback || 'fallback');
       lc.redraw();
     },
     destroy() {
@@ -911,7 +911,7 @@ export async function mount(el, effect, { palette, params, seed } = {}) {
 
 function parseJSON(s) {
   if (!s) return null;
-  try { return JSON.parse(s); } catch (_) { console.warn('fx: bad JSON in data attribute', s); return null; }
+  try { return JSON.parse(s); } catch { console.warn('fx: bad JSON in data attribute', s); return null; }
 }
 
 /**

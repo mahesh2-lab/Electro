@@ -199,7 +199,7 @@ function uniforms({ palette, params }) {
   };
 }
 
-export default {
+const effect = {
   id: 'edge-glow',
   name: 'Edge glow',
   family: 'light',
@@ -225,3 +225,4 @@ export default {
     });
   },
 };
+export default effect;

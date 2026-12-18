@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { cn } from "@/lib/utils";
+import React, { useLayoutEffect, useRef } from "react";
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
   className?: string;
+  backdropClassName?: string;
   children: React.ReactNode;
 }
 
@@ -15,40 +15,42 @@ export function Modal({
   open,
   onClose,
   labelledBy,
-  className,
+  className = "cb-modal",
+  backdropClassName = "cb-modal-backdrop",
   children,
 }: ModalProps) {
-  useEffect(() => {
-    if (!open) return;
+  const ref = useRef<HTMLDialogElement>(null);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="cb-modal-backdrop"
-      onClick={(event) => {
+    <dialog
+      ref={ref}
+      className={backdropClassName}
+      aria-labelledby={labelledBy}
+      onKeyDown={event => event.stopPropagation()}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        className={cn("cb-modal", className)}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-      >
-        {children}
-      </div>
-    </div>
+      <div className={className}>{children}</div>
+    </dialog>
   );
 }

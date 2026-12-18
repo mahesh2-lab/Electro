@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { LessonActions } from "../../../../../components/LearnClient";
 import { getCircuitLesson } from "../../../../../content/lessons";
+import { BRAND_NAME } from "../../../../../lib/brand";
 
 interface LessonPageProps {
   params: Promise<{ slug: string }>;
@@ -14,7 +16,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const lesson = getCircuitLesson(slug);
   return {
-    title: lesson ? `${lesson.title} — Cirkit` : "Lesson — Cirkit",
+    title: lesson ? `${lesson.title} — ${BRAND_NAME}` : `Lesson — ${BRAND_NAME}`,
   };
 }
 
@@ -31,6 +33,9 @@ export default async function LessonPage({ params }: LessonPageProps) {
             All lessons
           </Link>
           <header>
+            <p className="cb-lesson-detail-meta">
+              {lesson.level} · {lesson.readTime} read
+            </p>
             <h1>{lesson.title}</h1>
             <p>{lesson.summary}</p>
           </header>
@@ -47,11 +52,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
               )}
             </section>
           ))}
-          {lesson.templateId && (
-            <Link className="cb-lesson-template-link" href="/templates">
-              Browse circuit templates <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          )}
+          <LessonActions slug={lesson.slug} templateId={lesson.templateId} />
         </article>
     </main>
   );

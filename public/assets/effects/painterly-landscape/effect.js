@@ -203,7 +203,7 @@ function grainLayer(amount) {
   return d;
 }
 
-export default {
+const effect = {
   id: 'painterly-landscape',
   name: 'Painterly landscape',
   family: 'mesh',
@@ -247,3 +247,4 @@ export default {
     };
   },
 };
+export default effect;

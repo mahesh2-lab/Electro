@@ -5,10 +5,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useTransition,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -22,38 +24,43 @@ import {
   BookOpen,
   FolderOpen,
   Plus,
-  RefreshCw,
   Search,
   SlidersHorizontal,
-  UserRound,
   X,
   Play,
 } from "lucide-react";
 import { circuitTemplates, type CircuitTemplate } from "../content/templates";
-import { authClient } from "../lib/auth-client";
-import { getInitials } from "../lib/utils";
 import { CircuitPreview } from "./CircuitPreview";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
+import { ProjectTime } from "./ProjectTime";
 import { ProjectCard } from "./ProjectCard";
 import { Button } from "./ui/button";
 import {
   LoadingButton,
-  PanelSkeleton,
   ResistorTraceLoader,
 } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
-import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
 import type { DashboardProject } from "../types/dashboard-project";
 import {
-  downloadProjectJson,
-  serializeProject,
-  validateProjectJson,
-} from "../utils/storage";
+  buildDashboardSearchParams,
+  parseDashboardQuery,
+  type SortMode,
+} from "../lib/dashboardQuery";
+import { useProjectActions } from "./useProjectActions";
 
-type SortMode = "recent" | "name";
 type ViewMode = "grid" | "list";
 type TemplateFilter = "all" | "beginner" | "arduino" | "analog";
+
+export interface InitialDashboardData {
+  initials: string;
+  projects: DashboardProject[];
+  unavailable: string[];
+  hasMore: boolean;
+  query: string;
+  sortMode: SortMode;
+  page: number;
+}
 
 const templateFilters: { id: TemplateFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -61,79 +68,6 @@ const templateFilters: { id: TemplateFilter; label: string }[] = [
   { id: "arduino", label: "Arduino" },
   { id: "analog", label: "Analog" },
 ];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(url, { cache: "no-store", ...init });
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const message =
-      isRecord(payload) && typeof payload.error === "string"
-        ? payload.error
-        : `${response.status} ${response.statusText}`.trim();
-    throw new Error(message || `Request failed (${response.status}).`);
-  }
-  return payload;
-}
-
-function readProjectResponse(payload: unknown): DashboardProject | null {
-  if (!isRecord(payload) || !("project" in payload)) {
-    throw new Error("The project service returned an unexpected response.");
-  }
-  if (payload.project === null) return null;
-
-  const validated = validateProjectJson(payload.project);
-  if (
-    !validated ||
-    !isRecord(payload.project) ||
-    typeof payload.project.id !== "string"
-  ) {
-    throw new Error("The saved project is incomplete or invalid.");
-  }
-  const visibility =
-    payload.project.visibility === "PUBLIC" ? "PUBLIC" : "PRIVATE";
-  const publishedAt =
-    typeof payload.project.publishedAt === "string"
-      ? payload.project.publishedAt
-      : null;
-  return {
-    ...validated,
-    id: payload.project.id,
-    visibility,
-    publishedAt,
-  };
-}
-
-function readProjectsResponse(payload: unknown): DashboardProject[] {
-  if (!isRecord(payload) || !Array.isArray(payload.projects)) {
-    throw new Error("The project service returned an unexpected response.");
-  }
-  return payload.projects.map((rawProject) => {
-    const project = readProjectResponse({ project: rawProject });
-    if (!project) {
-      throw new Error("The project service returned an incomplete project.");
-    }
-    return project;
-  });
-}
-
-function formatSavedTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Time unavailable";
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function summarizeProjectParts(
   project: Pick<SavedProject, "parts">,
@@ -169,134 +103,97 @@ function matchesTemplateFilter(
   return template.category.toLowerCase().includes("voltage");
 }
 
-function ProjectSkeleton({ mode }: { mode: "home" | "projects" }) {
-  if (mode === "home") {
-    return (
-      <PanelSkeleton variant="dashboard" label="Loading your dashboard" />
-    );
-  }
-  return (
-    <section
-      className="cb-app-skeleton projects"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-    >
-      <span className="sr-only">Loading your projects</span>
-      <div className="cb-app-skeleton-heading">
-        <span />
-        <span />
-      </div>
-      <div className="cb-app-skeleton-grid">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index}>
-            <span />
-            <span />
-            <span />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export const DashboardClient: React.FC<{
-  mode?: "home" | "projects";
-}> = ({ mode = "home" }) => {
+  mode: "home" | "projects";
+  initialData: InitialDashboardData;
+  initialDevices: DeviceDefinition[];
+}> = ({ mode, initialData, initialDevices: devices }) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const headerActionsTarget = useContext(AppHeaderActionsContext);
-  const { data: sessionData } = authClient.useSession();
-  const [projects, setProjects] = useState<DashboardProject[]>([]);
-  const [devices, setDevices] = useState<DeviceDefinition[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [templateFilter, setTemplateFilter] = useState<TemplateFilter>("all");
-  const [sortMode, setSortMode] = useState<SortMode>("recent");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [isWorking, setIsWorking] = useState(false);
-  const [creatingBlank, setCreatingBlank] = useState(false);
-  const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
-  const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
-  const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { projects, unavailable, hasMore, query, sortMode, page, initials } = initialData;
+  const [isLoading, startTransition] = useTransition();
+  const [search, setSearchText] = useState(query);
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "PRIVATE" | "PUBLIC">("all");
+  const searchTimer = useRef<number | undefined>(undefined);
+  const viewMode: ViewMode = params.get("view") === "list" ? "list" : "grid";
+  const templateFilter = templateFilters.find(filter => filter.id === params.get("filter"))?.id ?? "all";
+
+  // Layout preferences don't affect server data.
+  function setPreference(key: "view" | "filter", value: string) {
+    const url = new URL(window.location.href);
+    if (value === "grid" || value === "all") url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+    window.history.replaceState(null, "", url);
+  }
+
+  const navigate = useCallback((search: string, sort: SortMode, page: number) => {
+    window.clearTimeout(searchTimer.current);
+    const next = buildDashboardSearchParams(parseDashboardQuery({search, sort, page: String(page)}));
+    const current = new URLSearchParams(window.location.search);
+    for (const key of ["view", "filter"]) {
+      const value = current.get(key);
+      if (value) next.set(key, value);
+    }
+    const target = next.size ? pathname + "?" + next : pathname;
+    startTransition(() => router.replace(target, { scroll: false }));
+  }, [pathname, router]);
+
+  function setSearch(value: string) {
+    setSearchText(value);
+    window.clearTimeout(searchTimer.current);
+    if (!value.trim()) navigate("", sortMode, 0);
+    else searchTimer.current = window.setTimeout(() => navigate(value, sortMode, 0), 200);
+  }
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const [projectsPayload, devicesPayload] = await Promise.all([
-          fetchJson("/api/projects"),
-          fetchJson("/devices.json"),
-        ]);
-        const nextProjects = readProjectsResponse(projectsPayload);
-        const nextDevices = validateDevicesRegistry(devicesPayload).devices;
-        if (!active) return;
-        setProjects(nextProjects);
-        setDevices(nextDevices);
-        setHasLoaded(true);
-        setLoadError(null);
-      } catch (error) {
-        if (!active) return;
-        setLoadError(
-          error instanceof Error ? error.message : "Could not load your projects.",
-        );
-        setHasLoaded(true);
-      } finally {
-        if (active) setIsLoading(false);
-      }
+    const onPopState = () => {
+      window.clearTimeout(searchTimer.current);
+      setSearchText(new URLSearchParams(window.location.search).get("search") ?? "");
     };
-    void load();
+    window.addEventListener("popstate", onPopState);
     return () => {
-      active = false;
+      window.clearTimeout(searchTimer.current);
+      window.removeEventListener("popstate", onPopState);
     };
-  }, [reloadKey]);
+  }, []);
 
-  const retryLoad = () => {
-    setLoadError(null);
-    setIsLoading(true);
-    setHasLoaded(false);
-    setReloadKey((key) => key + 1);
-  };
+  const retryLoad = useCallback(() => {
+    startTransition(() => router.refresh());
+  }, [router]);
 
-  const featuredProject = useMemo(
-    () =>
-      [...projects].sort(
-        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      )[0] ?? null,
-    [projects],
+  const {
+    pending, feedback, dismissFeedback, openProject, startBlankProject,
+    exportProject, duplicateProject, createFromTemplate, deleteProject, changeProjectVisibility,
+  } = useProjectActions(() => {
+    if (page > 0) navigate(query, sortMode, 0);
+    else retryLoad();
+  }, retryLoad);
+  const isWorking = pending !== null;
+  const creatingBlank = pending?.kind === "blank";
+  const privateCount = projects.filter((p) => p.visibility !== "PUBLIC").length;
+  const publicCount = projects.filter((p) => p.visibility === "PUBLIC").length;
+  const visibleProjects =
+    visibilityFilter === "all"
+      ? projects
+      : projects.filter((p) =>
+          visibilityFilter === "PUBLIC"
+            ? p.visibility === "PUBLIC"
+            : p.visibility !== "PUBLIC",
+        );
+
+  const featuredProject = projects[0];
+  const pagination = (page > 0 || hasMore) && (
+    <nav className="cb-dash-project-filter-controls" aria-label="Project pages">
+      <button className="cb-dash-button subtle" disabled={isLoading || page === 0}
+        onClick={() => navigate(search, sortMode, page - 1)}>Previous</button>
+      <span aria-live="polite">Page {page + 1}</span>
+      <button className="cb-dash-button subtle" disabled={isLoading || !hasMore}
+        onClick={() => navigate(search, sortMode, page + 1)}>Next</button>
+    </nav>
   );
-  const openProject = useCallback(
-    (project: DashboardProject) => {
-      setOpeningProjectId(project.id);
-      router.push(`/editor?projectId=${encodeURIComponent(project.id)}`);
-    },
-    [router],
-  );
-  const visibleProjects = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    return projects
-      .filter((project) => project.name.toLocaleLowerCase().includes(query))
-      .sort((a, b) =>
-        sortMode === "name"
-          ? a.name.localeCompare(b.name)
-          : new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      );
-  }, [projects, search, sortMode]);
-  const recentProjects = useMemo(
-    () =>
-      [...projects]
-        .sort(
-          (a, b) =>
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-        )
-        .filter((project) => project.id !== featuredProject?.id)
-        .slice(0, 4),
-    [projects, featuredProject],
-  );
+  const recentProjects = projects.slice(1, 5);
   const visibleTemplates = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return circuitTemplates.filter((template) =>
@@ -313,158 +210,6 @@ export const DashboardClient: React.FC<{
     [visibleTemplates, templateFilter],
   );
 
-  const exportProject = useCallback((project: DashboardProject) => {
-    downloadProjectJson({
-      version: 1,
-      name: project.name,
-      updatedAt: project.updatedAt,
-      parts: project.parts,
-      wires: project.wires,
-      notes: project.notes,
-      viewport: project.viewport,
-    });
-    setActionNotice("Project exported as JSON.");
-    setActionError(null);
-  }, []);
-
-  const createProject = useCallback(async (
-    source?: Pick<SavedProject, "name" | "parts" | "wires" | "notes" | "viewport">,
-    options: { name?: string; notice?: string } = {},
-  ): Promise<DashboardProject | null> => {
-    setIsWorking(true);
-    setActionError(null);
-    setActionNotice(null);
-    try {
-      const createdPayload = serializeProject({
-        name:
-          options.name ??
-          (source ? `Copy of ${source.name}` : "Untitled Circuit"),
-        parts: source?.parts ?? [],
-        wires: source?.wires ?? [],
-        notes: source?.notes ?? [],
-        viewport: source?.viewport ?? { panX: 0, panY: 0, zoom: 1 },
-      });
-      const response = await fetchJson("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(createdPayload),
-      });
-      const created = readProjectResponse(response);
-      if (!created) throw new Error("The project service did not return the new project.");
-      setProjects((current) =>
-        [created, ...current.filter((item) => item.id !== created.id)].sort(
-          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-        ),
-      );
-      setActionNotice(
-        options.notice ?? (source ? "Project duplicated." : "Project created."),
-      );
-      return created;
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Could not create project.");
-      return null;
-    } finally {
-      setIsWorking(false);
-    }
-  }, []);
-
-  const createFromTemplate = useCallback(
-    async (template: CircuitTemplate) => {
-      setCreatingTemplateId(template.id);
-      try {
-        const created = await createProject(template.project, {
-          name: template.project.name,
-          notice: `Created “${template.title}”.`,
-        });
-        if (created) openProject(created);
-      } finally {
-        setCreatingTemplateId(null);
-      }
-    },
-    [createProject, openProject],
-  );
-
-  const startBlankProject = useCallback(() => {
-    setCreatingBlank(true);
-    router.push("/editor?new=1");
-  }, [router]);
-
-  const duplicateProject = useCallback(
-    async (project: DashboardProject) => {
-      setBusyProjectId(project.id);
-      try {
-        await createProject(project);
-      } finally {
-        setBusyProjectId(null);
-      }
-    },
-    [createProject],
-  );
-
-  const deleteProject = useCallback(async (project: DashboardProject) => {
-    if (!window.confirm(`Delete “${project.name}”? This cannot be undone.`)) return;
-    setIsWorking(true);
-    setBusyProjectId(project.id);
-    setActionError(null);
-    setActionNotice(null);
-    try {
-      await fetchJson(`/api/projects/${encodeURIComponent(project.id)}`, {
-        method: "DELETE",
-      });
-      setProjects((current) => current.filter((item) => item.id !== project.id));
-      setActionNotice(`“${project.name}” deleted.`);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Could not delete project.");
-    } finally {
-      setIsWorking(false);
-      setBusyProjectId(null);
-    }
-  }, []);
-
-  const changeProjectVisibility = useCallback(
-    async (
-      project: DashboardProject,
-      visibility: "PRIVATE" | "PUBLIC",
-    ) => {
-      setIsWorking(true);
-      setBusyProjectId(project.id);
-      setActionError(null);
-      setActionNotice(null);
-      try {
-        const body = await fetchJson(
-          `/api/projects/${encodeURIComponent(project.id)}/visibility`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ visibility }),
-          },
-        );
-        const saved = readProjectResponse(body);
-        if (!saved) {
-          throw new Error("The project service did not return the updated project.");
-        }
-        setProjects((current) =>
-          current.map((item) => (item.id === saved.id ? saved : item)),
-        );
-        setActionNotice(
-          visibility === "PUBLIC"
-            ? "Project published to Community."
-            : "Project made private.",
-        );
-      } catch (error) {
-        setActionError(
-          error instanceof Error
-            ? error.message
-            : "Could not update project visibility.",
-        );
-      } finally {
-        setIsWorking(false);
-        setBusyProjectId(null);
-      }
-    },
-    [],
-  );
-
   const renderProjectCard = (
     project: DashboardProject,
     cardViewMode: ViewMode = viewMode,
@@ -475,10 +220,10 @@ export const DashboardClient: React.FC<{
       devices={devices}
       viewMode={cardViewMode}
       disabled={isWorking}
-      busy={busyProjectId === project.id}
+      busy={pending?.kind === "project" && pending.id === project.id}
       onOpen={openProject}
       onExport={exportProject}
-      onDuplicate={(target) => void duplicateProject(target)}
+      onDuplicate={duplicateProject}
       onDelete={deleteProject}
       onVisibilityChange={changeProjectVisibility}
     />
@@ -528,7 +273,7 @@ export const DashboardClient: React.FC<{
         <span className="cb-home-template-copy">
           <strong>{template.title}</strong>
           <span className="cb-home-template-summary">
-            {creatingTemplateId === template.id ? (
+            {pending?.kind === "template" && pending.id === template.id ? (
               <span
                 style={{
                   display: "inline-flex",
@@ -564,6 +309,8 @@ export const DashboardClient: React.FC<{
             >
               <Search size={16} aria-hidden="true" />
               <Input
+                id="cb-dashboard-search"
+                name="dashboardSearch"
                 type="search"
                 aria-label="Search circuits and templates"
                 placeholder="Search circuits, templates..."
@@ -600,79 +347,38 @@ export const DashboardClient: React.FC<{
               aria-label="Profile and settings"
               title="Profile and settings"
             >
-              {sessionData?.user ? (
-                getInitials(sessionData.user.name, sessionData.user.email)
-              ) : (
-                <UserRound size={17} strokeWidth={1.8} aria-hidden="true" />
-              )}
+              {initials}
             </Link>
           </div>,
           headerActionsTarget,
         )
       : null;
 
-  if (isLoading && !hasLoaded) {
-    return (
-      <>
-        {headerActions}
-        <main className={`cb-app-page${mode === "home" ? " cb-home-page" : ""}`}>
-          <ProjectSkeleton mode={mode} />
-        </main>
-      </>
-    );
-  }
-  if (loadError && projects.length === 0 && devices.length === 0) {
-    return (
-      <>
-        {headerActions}
-        <main className={`cb-app-page${mode === "home" ? " cb-home-page" : ""}`}>
-          <section className="cb-app-state" role="alert">
-            <AlertTriangle size={22} aria-hidden="true" />
-            <h1>Workspace could not be loaded</h1>
-            <p>{loadError}</p>
-            <LoadingButton
-              className="cb-dash-button primary"
-              loading={isLoading}
-              loadingLabel="Retrying workspace…"
-              loaderVariant="inverse"
-              onClick={retryLoad}
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              <span>Retry</span>
-            </LoadingButton>
-          </section>
-        </main>
-      </>
-    );
-  }
-
   return (
     <>
       {headerActions}
-      <main className={`cb-app-page${mode === "home" ? " cb-home-page" : ""}`}>
-        {loadError && (
-          <div className="cb-app-inline-error" role="alert">
-            <AlertTriangle size={15} aria-hidden="true" />
-            <span>Refresh failed: {loadError}</span>
-            <button type="button" onClick={retryLoad} disabled={isLoading}>
-              Retry
-            </button>
+      <main aria-busy={isLoading} className={`cb-app-page${mode === "home" ? " cb-home-page" : ""}`}>
+        <h1 className="sr-only">{mode === "home" ? "Home" : "My Projects"}</h1>
+        {unavailable.length > 0 && (
+          <div className="cb-app-inline-error" role="status">
+            <span>Preview unavailable for {unavailable.join(", ")}. Saved data has been kept.</span>
+            <button type="button" onClick={retryLoad} disabled={isLoading}>Retry</button>
           </div>
         )}
 
-        {actionError && (
+        {feedback?.kind === "error" && (
           <div className="cb-app-inline-error" role="alert">
             <AlertTriangle size={15} aria-hidden="true" />
-            <span>{actionError}</span>
-            <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error">
+            <span>{feedback.message}</span>
+            <button type="button" onClick={dismissFeedback} aria-label="Dismiss error">
               <X size={14} aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {actionNotice && (
+        {feedback?.kind === "success" && (
           <p className="cb-app-action-notice" role="status" aria-live="polite">
-            {actionNotice}
+            {feedback.message}
           </p>
         )}
 
@@ -689,13 +395,14 @@ export const DashboardClient: React.FC<{
                   Clear search
                 </button>
               </div>
-              {visibleProjects.length > 0 && (
+              {(projects.length > 0 || unavailable.length > 0) && (
                 <section className="cb-home-section" aria-labelledby="cb-home-circuit-results">
                   <div className="cb-home-section-heading">
                     <h3 id="cb-home-circuit-results">Your circuits</h3>
+                    {pagination}
                   </div>
                   <div className="cb-home-recent-grid">
-                    {visibleProjects.map((project) =>
+                    {projects.map((project) =>
                       renderProjectCard(project, "grid"),
                     )}
                   </div>
@@ -711,7 +418,7 @@ export const DashboardClient: React.FC<{
                   </div>
                 </section>
               )}
-              {visibleProjects.length === 0 && visibleTemplates.length === 0 && (
+              {projects.length === 0 && !unavailable.length && visibleTemplates.length === 0 && (
                 <div className="cb-app-state cb-app-no-results">
                   <Search size={21} aria-hidden="true" />
                   <h2>No matching circuits or templates</h2>
@@ -739,6 +446,7 @@ export const DashboardClient: React.FC<{
                       <button
                         type="button"
                         className="cb-home-resume-preview"
+                        disabled={isWorking}
                         onClick={() => openProject(featuredProject)}
                         aria-label={`Open ${featuredProject.name} in the editor`}
                       >
@@ -752,9 +460,7 @@ export const DashboardClient: React.FC<{
                         <span className="cb-home-resume-kicker">
                           <Check size={13} aria-hidden="true" />
                           Auto-saved{" "}
-                          <time dateTime={featuredProject.updatedAt}>
-                            {formatSavedTime(featuredProject.updatedAt)}
-                          </time>
+                          <ProjectTime value={featuredProject.updatedAt} format="time" />
                         </span>
                         <h3>{featuredProject.name}</h3>
                         <p>
@@ -762,7 +468,8 @@ export const DashboardClient: React.FC<{
                         </p>
                         <LoadingButton
                           className="cb-dash-button primary"
-                          loading={openingProjectId === featuredProject.id}
+                          disabled={isWorking}
+                          loading={pending?.kind === "open" && pending.id === featuredProject.id}
                           loadingLabel={`Opening ${featuredProject.name}…`}
                           loaderVariant="inverse"
                           onClick={() => openProject(featuredProject)}
@@ -772,7 +479,7 @@ export const DashboardClient: React.FC<{
                         </LoadingButton>
                       </div>
                     </article>
-                  ) : (
+                  ) : unavailable.length ? null : (
                     <div className="cb-home-empty">
                       <CircuitBoard
                         size={26}
@@ -859,7 +566,7 @@ export const DashboardClient: React.FC<{
                         key={filter.id}
                         type="button"
                         aria-pressed={templateFilter === filter.id}
-                        onClick={() => setTemplateFilter(filter.id)}
+                        onClick={() => setPreference("filter", filter.id)}
                       >
                         {filter.label}
                       </button>
@@ -900,6 +607,8 @@ export const DashboardClient: React.FC<{
                   <Search size={16} aria-hidden="true" />
                   <span className="sr-only">Search projects by name</span>
                   <input
+                    id="cb-projects-search"
+                    name="projectSearch"
                     type="search"
                     placeholder="Search projects"
                     value={search}
@@ -918,8 +627,10 @@ export const DashboardClient: React.FC<{
                 <label className="cb-dash-sort">
                   <span className="sr-only">Sort projects</span>
                   <select
+                    id="cb-projects-sort"
+                    name="projectSort"
                     value={sortMode}
-                    onChange={(event) => setSortMode(event.target.value as SortMode)}
+                    onChange={(event) => navigate(search, event.target.value as SortMode, 0)}
                   >
                     <option value="recent">Last edited</option>
                     <option value="name">Name</option>
@@ -930,7 +641,7 @@ export const DashboardClient: React.FC<{
                     type="button"
                     aria-label="Grid view"
                     aria-pressed={viewMode === "grid"}
-                    onClick={() => setViewMode("grid")}
+                    onClick={() => setPreference("view", "grid")}
                   >
                     <LayoutGrid size={17} aria-hidden="true" />
                   </button>
@@ -938,7 +649,7 @@ export const DashboardClient: React.FC<{
                     type="button"
                     aria-label="List view"
                     aria-pressed={viewMode === "list"}
-                    onClick={() => setViewMode("list")}
+                    onClick={() => setPreference("view", "list")}
                   >
                     <List size={17} aria-hidden="true" />
                   </button>
@@ -946,13 +657,58 @@ export const DashboardClient: React.FC<{
               </div>
             </div>
 
+            {projects.length > 0 && (
+              <div className="cb-toolbar-filter-row" aria-label="Filter projects by visibility">
+                <div className="cb-filter-pills" role="group" aria-label="Visibility filter">
+                  <button
+                    type="button"
+                    className={visibilityFilter === "all" ? "is-active" : undefined}
+                    aria-pressed={visibilityFilter === "all"}
+                    onClick={() => setVisibilityFilter("all")}
+                  >
+                    All <span className="cb-filter-pill-count">{projects.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={visibilityFilter === "PRIVATE" ? "is-active" : undefined}
+                    aria-pressed={visibilityFilter === "PRIVATE"}
+                    onClick={() => setVisibilityFilter("PRIVATE")}
+                  >
+                    Private <span className="cb-filter-pill-count">{privateCount}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={visibilityFilter === "PUBLIC" ? "is-active" : undefined}
+                    aria-pressed={visibilityFilter === "PUBLIC"}
+                    onClick={() => setVisibilityFilter("PUBLIC")}
+                  >
+                    Public <span className="cb-filter-pill-count">{publicCount}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {pagination}
             {visibleProjects.length > 0 ? (
               <div className={`cb-dash-project-grid ${viewMode}`}>
                 {visibleProjects.map((project) =>
                   renderProjectCard(project, viewMode),
                 )}
               </div>
-            ) : projects.length > 0 ? (
+            ) : projects.length > 0 && visibilityFilter !== "all" ? (
+              <div className="cb-app-state cb-app-no-results">
+                <Search size={21} aria-hidden="true" />
+                <h2>No {visibilityFilter === "PUBLIC" ? "public" : "private"} projects</h2>
+                <p>Switch back to All to see the rest of your circuits.</p>
+                <button
+                  type="button"
+                  className="cb-dash-button subtle"
+                  onClick={() => setVisibilityFilter("all")}
+                >
+                  Show all projects
+                </button>
+              </div>
+            ) : unavailable.length ? null : query ? (
               <div className="cb-app-state cb-app-no-results">
                 <Search size={21} aria-hidden="true" />
                 <h2>No matching projects</h2>

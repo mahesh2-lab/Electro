@@ -149,7 +149,7 @@ function earthSampler() {
       const bot = at(u0, v0 + 1) + (at(u0 + 1, v0 + 1) - at(u0, v0 + 1)) * fu;
       return (top + (bot - top) * fv) / 255;
     };
-  } catch (_) { earthMask = false; }
+  } catch { earthMask = false; }
   return earthMask;
 }
 
@@ -415,7 +415,7 @@ void main() {
 
 function makeGL(canvas) {
   let gl = null;
-  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false }); } catch (_) { gl = null; }
+  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false }); } catch { gl = null; }
   if (!gl) return null;
   try {
     const sh = (type, src) => {
@@ -440,7 +440,7 @@ function makeGL(canvas) {
     return { gl, prog, buf: gl.createBuffer(), u, n: 0 };
   } catch (err) {
     console.warn('dotted-globe: ' + err.message);
-    try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) { /* gone */ }
+    try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* gone */ }
     return null;
   }
 }
@@ -606,7 +606,7 @@ function mountGlobe(el, { palette, params: given, seed }) {
     if (glDone) { glDone(); glDone = null; }
     if (c) c.removeEventListener('webglcontextlost', onLost);
     if (r && !r.gl.isContextLost()) {
-      try { r.gl.deleteBuffer(r.buf); r.gl.deleteProgram(r.prog); r.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) { /* gone */ }
+      try { r.gl.deleteBuffer(r.buf); r.gl.deleteProgram(r.prog); r.gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* gone */ }
     }
     if (c) c.remove();
   }
@@ -998,10 +998,11 @@ function mountGlobe(el, { palette, params: given, seed }) {
   };
 }
 
-export default {
+const effect = {
   id: 'dotted-globe',
   name: 'Dotted globe',
   family: 'pattern',
   params,
   mount: mountGlobe,
 };
+export default effect;

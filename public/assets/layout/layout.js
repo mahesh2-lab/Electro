@@ -278,4 +278,5 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
-export default { init };
+const layoutApi = { init };
+export default layoutApi;

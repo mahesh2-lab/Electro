@@ -37,9 +37,8 @@ export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
       const devicesById = new Map(devices.map((device) => [device.id, device]));
       const renderedParts = project.parts.map((part) => {
         const source = devicesById.get(part.deviceId) ?? fallbackDevice(part.deviceId);
-        const safeDevice = { ...source, customSvg: undefined };
-        const art = renderDeviceArt(safeDevice.art, {
-          device: safeDevice,
+        const art = renderDeviceArt(source.art, {
+          device: source,
           part,
         });
         return {

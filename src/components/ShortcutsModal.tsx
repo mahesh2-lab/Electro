@@ -83,7 +83,7 @@ export const ShortcutsModal: React.FC = () => {
       open={open}
       onClose={closeModal}
       labelledBy="cb-shortcuts-title"
-      className="cb-shortcuts-modal"
+      className="cb-modal cb-shortcuts-modal"
     >
       <div className="cb-modal-header">
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

@@ -3,7 +3,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Code2, Copy, RotateCw, Trash2, X } from "lucide-react";
 import { microcontrollerRegistry } from "../simulation/microcontrollers/core/MicrocontrollerRegistry";
-import "../simulation/microcontrollers/arduino/boards/ArduinoUno";
+import "../simulation/microcontrollers/boards";
 import { buildPartLabels } from "../simulation/netlist";
 import { useArduinoStore } from "../store/useArduinoStore";
 import { useCircuitStore } from "../store/useCircuitStore";
@@ -443,13 +443,16 @@ export const PropertyInspector: React.FC = React.memo(() => {
                 ) : (
                   <input
                     id={fieldId}
-                    type="text"
+                    type={schema.inputType ?? "text"}
                     className="cb-prop-input"
                     value={String(val ?? "")}
                     onChange={(e) =>
                       updatePartProperty(part.id, schema.id, e.target.value)
                     }
                   />
+                )}
+                {schema.description && (
+                  <small className="cb-prop-help">{schema.description}</small>
                 )}
               </div>
             );

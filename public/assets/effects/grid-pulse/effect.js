@@ -59,7 +59,7 @@ function radialSprite(rgb, a, stops = [[0, 1], [0.25, 0.45], [0.6, 0.1], [1, 0]]
   return sp;
 }
 
-export default {
+const effect = {
   id: 'grid-pulse',
   name: 'Grid pulse',
   family: 'pattern',
@@ -412,3 +412,4 @@ export default {
     };
   },
 };
+export default effect;

@@ -236,7 +236,7 @@ function holdStill(c, read) {
   };
 }
 
-export default {
+const effect = {
   id: 'line-engraving',
   name: 'Line engraving',
   family: 'dither',
@@ -258,3 +258,4 @@ export default {
     return holdStill(c, () => resolveParams(params, given));
   },
 };
+export default effect;

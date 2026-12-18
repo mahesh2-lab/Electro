@@ -13,6 +13,7 @@ import { isEditableTarget } from '../utils/dom';
 import { routeSchematicCircuit } from '../utils/schematicLayout';
 import { downloadSvgAsPdf, downloadSvgFile } from '../utils/pdfExport';
 import { CanvasZoomControls } from './CanvasZoomControls';
+import { BRAND_NAME } from '../lib/brand';
 import {
   CanvasLoadingOverlay,
   LoadingButton,
@@ -89,7 +90,7 @@ export const SchematicView: React.FC = () => {
         fitSheet();
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
-        setZoom((z) => Math.min(3, +(z * 1.15).toFixed(3)));
+        setZoom((z) => Math.min(10, +(z * 1.15).toFixed(3)));
       } else if (e.key === '-' || e.key === '_') {
         e.preventDefault();
         setZoom((z) => Math.max(0.35, +(z / 1.15).toFixed(3)));
@@ -208,7 +209,7 @@ export const SchematicView: React.FC = () => {
       <div className="cb-schematic-bar">
         <div className="cb-schematic-bar-left">
           <Workflow size={15} strokeWidth={1.75} className="cb-schematic-bar-icon" />
-          <span className="cb-schematic-title">Schematic View</span>
+          <h1 className="cb-schematic-title">Schematic View</h1>
           <span className="cb-schematic-meta">
             {parts.length} {parts.length === 1 ? 'component' : 'components'} · {wires.length}{' '}
             {wires.length === 1 ? 'net' : 'nets'}
@@ -255,7 +256,7 @@ export const SchematicView: React.FC = () => {
         onWheel={(e) => {
           e.preventDefault();
           const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-          setZoom((z) => Math.min(3, Math.max(0.35, +(z * factor).toFixed(3))));
+          setZoom((z) => Math.min(10, Math.max(0.35, +(z * factor).toFixed(3))));
         }}
         onMouseDown={(e) => {
           if (e.button !== 0) return;
@@ -592,7 +593,7 @@ export const SchematicView: React.FC = () => {
               fontFamily="Inter, sans-serif"
               fill={FRAME_RED}
             >
-              Made with Cirkit
+              {`Made with ${BRAND_NAME}`}
             </text>
 
             {/* Bottom-right Engineering Title Block */}
@@ -650,7 +651,7 @@ export const SchematicView: React.FC = () => {
           zoom={zoom}
           stopMouseDown
           onZoomOut={() => setZoom((z) => Math.max(0.35, +(z / 1.15).toFixed(3)))}
-          onZoomIn={() => setZoom((z) => Math.min(3, +(z * 1.15).toFixed(3)))}
+          onZoomIn={() => setZoom((z) => Math.min(10, +(z * 1.15).toFixed(3)))}
           onFit={fitSheet}
         />
 

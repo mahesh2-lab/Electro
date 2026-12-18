@@ -1,4 +1,7 @@
+import { getDevicePins } from '../registry/deviceLoader';
+import { findById } from './findById';
 import type {
+  DeviceDefinition,
   DevicePin,
   PlacedPart,
   Point,
@@ -45,6 +48,33 @@ export function getPinWorldPos(
   pin: Pick<DevicePin, 'x' | 'y'>
 ): Point {
   return localToWorld(part, pin.x, pin.y);
+}
+
+// A new immutable part or device definition invalidates the world coordinates.
+type PositionedPin = DevicePin & { pos: Point };
+const positionedPins = new WeakMap<PlacedPart, { device: DeviceDefinition; pins: PositionedPin[] }>();
+
+export function getPositionedPins(part: PlacedPart, device: DeviceDefinition): PositionedPin[] {
+  const cached = positionedPins.get(part);
+  if (cached?.device === device) return cached.pins;
+  const pins = getDevicePins(device, part).map(pin => ({
+    ...pin,
+    pos: getPinWorldPos(part, pin),
+  }));
+  positionedPins.set(part, { device, pins });
+  return pins;
+}
+
+export function getWirePinPosition(
+  parts: readonly PlacedPart[],
+  deviceMap: Record<string, DeviceDefinition>,
+  endpoint: WireEndpoint
+): Point | null {
+  const part = findById(parts, endpoint.partId);
+  if (!part) return null;
+  const device = deviceMap[part.deviceId];
+  if (!device) return null;
+  return findById(getPositionedPins(part, device), endpoint.pinId)?.pos ?? null;
 }
 
 export function getPartSvgTransform(

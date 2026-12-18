@@ -23,7 +23,7 @@ export const ComponentListView: React.FC = () => {
     <div className="cb-bom-view">
       <div className="cb-bom-header">
         <div>
-          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Component List (BOM)</h2>
+          <h1 style={{ margin: '0 0 4px', fontSize: 18 }}>Component List (BOM)</h1>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
             {isBusy
               ? 'Loading component list…'

@@ -160,7 +160,7 @@ function uniforms({ palette, params }) {
   };
 }
 
-export default {
+const effect = {
   id: 'god-rays',
   name: 'God rays',
   family: 'light',
@@ -182,3 +182,4 @@ export default {
     });
   },
 };
+export default effect;
