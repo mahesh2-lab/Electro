@@ -5,20 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Copy, Globe2 } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
+import { ProjectTime } from "./ProjectTime";
 import {
   LoadingButton,
   PanelSkeleton,
   ReadyCheckIcon,
 } from "./ui/CircuitLoader";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
+import { BRAND_NAME } from "../lib/brand";
+import { canRemix, isProjectLicense, licenseLabels, licenseUrls, reportReasons, type ProjectLicense } from "../lib/projectLicensing";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
 
 interface PublicProject extends SavedProject {
   id: string;
   visibility: "PUBLIC";
   publishedAt: string | null;
-  userId: string | null;
   ownerName: string;
+  license: ProjectLicense;
+  forkedFromOwnerName: string | null;
+  forkedFromId: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -35,6 +40,9 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
   const copyTimerRef = useRef<number | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportStatus, setReportStatus] = useState("");
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,11 +87,13 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
           publishedAt:
             typeof raw.publishedAt === "string" ? raw.publishedAt : null,
           visibility: "PUBLIC",
-          userId: typeof raw.userId === "string" ? raw.userId : null,
+          license: isProjectLicense(raw.license) ? raw.license : "ALL_RIGHTS_RESERVED",
+          forkedFromOwnerName: typeof raw.forkedFromOwnerName === "string" ? raw.forkedFromOwnerName : null,
+          forkedFromId: typeof raw.forkedFromId === "string" ? raw.forkedFromId : null,
           ownerName:
             typeof raw.ownerName === "string" && raw.ownerName.trim()
               ? raw.ownerName.trim()
-              : "Cirkit user",
+              : `${BRAND_NAME} user`,
           parts: raw.parts as SavedProject["parts"],
           wires: raw.wires as SavedProject["wires"],
           notes: Array.isArray(raw.notes) ? raw.notes as SavedProject["notes"] : [],
@@ -189,6 +199,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
             </Link>
           </section>
         ) : project ? (
+          <>
           <article className="cb-community-detail">
             <CircuitPreview project={project} devices={devices} />
             <div className="cb-community-detail-copy">
@@ -196,17 +207,26 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
               <h1>{project.name}</h1>
               <p className="cb-community-detail-owner">
                 Circuit by {project.ownerName}
+                {project.updatedAt && (
+                  <>
+                    {" · Updated "}
+                    <ProjectTime value={project.updatedAt} format="relative" />
+                  </>
+                )}
               </p>
+              <p>License: {licenseUrls[project.license] ? <a href={licenseUrls[project.license]}>{licenseLabels[project.license]}</a> : licenseLabels[project.license]}</p>
+              {project.forkedFromOwnerName && <p>Adapted from {project.forkedFromOwnerName}{project.forkedFromId && <>, <Link href={`/gallery/${encodeURIComponent(project.forkedFromId)}`}>original circuit</Link></>}</p>}
               <div className="cb-community-detail-actions">
                 <LoadingButton
                   className="cb-dash-button primary"
                   loading={forking}
                   loadingLabel="Forking circuit…"
                   loaderVariant="inverse"
+                  disabled={!canRemix(project.license)}
                   onClick={() => void forkCircuit()}
                 >
                   <Copy size={16} aria-hidden="true" />
-                  <span>Fork this circuit</span>
+                  <span>{canRemix(project.license) ? "Build on this" : "Remixing disabled"}</span>
                 </LoadingButton>
                 <button
                   type="button"
@@ -220,14 +240,64 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
                   )}
                   <span>{linkCopied ? "Link copied" : "Copy link"}</span>
                 </button>
+                <button type="button" className="cb-dash-button subtle" aria-expanded={reportOpen} onClick={() => setReportOpen(value => !value)}>Report circuit</button>
                 {shareError && (
                   <p className="cb-community-share-error" role="alert">
                     {shareError}
                   </p>
                 )}
               </div>
+              {reportOpen && <form className="cb-community-report" onSubmit={async event => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                setReporting(true); setReportStatus("");
+                try {
+                  const response = await fetch(`/api/community/${encodeURIComponent(projectId)}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: data.get("reason"), details: data.get("details") }) });
+                  const result = await response.json();
+                  setReportStatus(response.ok ? "Report submitted for review." : result.error || "Report failed.");
+                } catch { setReportStatus("Could not submit report."); } finally { setReporting(false); }
+              }}>
+                <label>Reason <select name="reason" required>{reportReasons.map(reason => <option key={reason} value={reason}>{reason.toLowerCase().replace(/_/g, " ")}</option>)}</select></label>
+                <label>Details (optional; do not include secrets)<textarea name="details" maxLength={1000} rows={3} /></label>
+                <button className="cb-dash-button primary" disabled={reporting} type="submit">Submit report</button>
+                <p role="status">{reportStatus}</p>
+              </form>}
             </div>
           </article>
+          {project.parts.length > 0 && (() => {
+            const counts = new Map<string, { label: string; count: number }>();
+            for (const part of project.parts) {
+              const dev = devices.find((item) => item.id === part.deviceId);
+              const label = dev?.name || part.deviceId;
+              const existing = counts.get(part.deviceId);
+              if (existing) {
+                existing.count += 1;
+              } else {
+                counts.set(part.deviceId, { label, count: 1 });
+              }
+            }
+            const rows = Array.from(counts.values()).sort((a, b) => b.count - a.count);
+            return (
+              <section className="cb-community-bom" aria-labelledby="cb-bom-heading">
+                <div className="cb-community-bom-head">
+                  <h2 id="cb-bom-heading">Components used</h2>
+                  <span>
+                    {project.parts.length} {project.parts.length === 1 ? "part" : "parts"} ·{" "}
+                    {project.wires.length} {project.wires.length === 1 ? "wire" : "wires"}
+                  </span>
+                </div>
+                <div className="cb-community-bom-table">
+                  {rows.map((row) => (
+                    <div className="cb-community-bom-row" key={row.label}>
+                      <span>{row.label}</span>
+                      <span className="cb-community-bom-qty">×{row.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+          </>
         ) : null}
     </main>
   );

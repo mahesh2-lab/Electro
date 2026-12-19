@@ -6,7 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { BRAND_NAME } from "../lib/brand";
+import { LEGAL_VERSION } from "../lib/legal";
 import { LoadingButton } from "./ui/CircuitLoader";
+import { clearCirkitBrowserData, notifyCirkitSignOut } from "../utils/browserPrivacy";
 
 type AuthStep = "email" | "password" | "signup";
 
@@ -25,6 +28,8 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [ageBand, setAgeBand] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -50,66 +55,49 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
     }, 30);
   };
 
-  const handleSignInSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!password) {
-      setErrorMsg("Enter your password to sign in.");
-      return;
-    }
-    setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      const { error } = await authClient.signIn.email({
-        email: email.trim(),
-        password,
-      });
-      if (error) {
-        setErrorMsg(error.message || "Invalid email or password.");
-        setSubmitting(false);
-        return;
-      }
-      await refetchSession();
-      router.push("/dashboard");
-      router.refresh();
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Unable to reach authentication server."
-      );
-      setSubmitting(false);
-    }
-  };
-
-  const handleSignupSubmit = async (e: React.FormEvent) => {
+  const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
-    if (!trimmedName) {
+    const signup = step === "signup";
+    if (!signup && !password) {
+      setErrorMsg("Enter your password to sign in.");
+      return;
+    }
+    if (signup && !trimmedName) {
       setErrorMsg("Enter your name so we can label your bench workspace.");
       return;
     }
-    if (!isValidEmail(trimmedEmail)) {
+    if (signup && !isValidEmail(trimmedEmail)) {
       setErrorMsg("Enter a valid email address (e.g. alex@cirkit.io).");
       return;
     }
-    if (password.length < 8) {
+    if (signup && password.length < 8) {
       setErrorMsg("Choose a password with at least 8 characters.");
+      return;
+    }
+    if (signup && ageBand !== "adult") {
+      setErrorMsg("Registration is currently available to users aged 18 or older. Under-18 registration is not yet available.");
+      return;
+    }
+    if (signup && !acceptedTerms) {
+      setErrorMsg("Please accept the Terms of Service before creating your account.");
       return;
     }
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const { error } = await authClient.signUp.email({
-        name: trimmedName,
-        email: trimmedEmail,
-        password,
-      });
+      const credentials = { email: trimmedEmail, password };
+      const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION, ageBand };
+      const { error } = signup
+        ? await authClient.signUp.email(signupData)
+        : await authClient.signIn.email(credentials);
       if (error) {
-        setErrorMsg(error.message || "Could not create account.");
+        setErrorMsg(error.message || (signup ? "Could not create account." : "Invalid email or password."));
         setSubmitting(false);
         return;
       }
+      clearCirkitBrowserData();
       await refetchSession();
       router.push("/dashboard");
       router.refresh();
@@ -127,7 +115,10 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
     setErrorMsg(null);
     setSigningOut(true);
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+      if (result.error) throw new Error(result.error.message || "Could not sign out.");
+      clearCirkitBrowserData();
+      notifyCirkitSignOut();
       await refetchSession();
       setEmail("");
       setPassword("");
@@ -201,7 +192,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
               />
             </svg>
           </span>
-          <span className="cb-login-brand-name">Cirkit</span>
+          <span className="cb-login-brand-name">{BRAND_NAME}</span>
         </Link>
       </header>
 
@@ -241,7 +232,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
             {step === "email" && (
               <form onSubmit={handleEmailContinue} noValidate>
                 <h2 id="cb-login-card-title" className="cb-login-card-title">
-                  Sign into Cirkit
+                  Sign into {BRAND_NAME}
                 </h2>
 
                 <div className="cb-login-field">
@@ -293,7 +284,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
             )}
 
             {step === "password" && (
-              <form onSubmit={(e) => void handleSignInSubmit(e)} noValidate>
+              <form onSubmit={(e) => void handleCredentialsSubmit(e)} noValidate>
                 <button
                   type="button"
                   className="cb-login-back-btn"
@@ -311,7 +302,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   Enter your password
                 </h2>
                 <p className="cb-login-verify-sub">
-                  Signing into Cirkit as <strong>{email.trim()}</strong>.
+                  Signing into {BRAND_NAME} as <strong>{email.trim()}</strong>.
                 </p>
 
                 <div className="cb-login-field">
@@ -357,7 +348,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   loadingLabel="Signing in…"
                   loaderVariant="inverse"
                 >
-                  Sign into Cirkit
+                  Sign into {BRAND_NAME}
                 </LoadingButton>
 
                 <div className="cb-login-card-footer">
@@ -372,11 +363,38 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
             )}
 
             {step === "signup" && (
-              <form onSubmit={(e) => void handleSignupSubmit(e)} noValidate>
+              <form onSubmit={(e) => void handleCredentialsSubmit(e)} noValidate>
                 <h2 id="cb-login-card-title" className="cb-login-card-title">
                   Create your bench account
                 </h2>
 
+                <div className="cb-login-field">
+                  <label htmlFor="cb-signup-age" className="cb-login-label">Age eligibility</label>
+                  <select
+                    id="cb-signup-age"
+                    className="cb-login-input"
+                    value={ageBand}
+                    onChange={(event) => {
+                      setAgeBand(event.target.value);
+                      setFullName("");
+                      setEmail("");
+                      setPassword("");
+                      setAcceptedTerms(false);
+                      setErrorMsg(null);
+                    }}
+                    required
+                    disabled={submitting}
+                  >
+                    <option value="">Select age group</option>
+                    <option value="adult">18 or older</option>
+                    <option value="teen">13–17</option>
+                    <option value="child">Under 13</option>
+                  </select>
+                  {ageBand === "teen" && <p className="cb-login-error" role="status">Registration for ages 13–17 will open after verified parental consent is available. Please do not submit personal information or identity documents.</p>}
+                  {ageBand === "child" && <p className="cb-login-error" role="status">Cirkit is not available to users under 13.</p>}
+                </div>
+
+                {ageBand === "adult" && <>
                 <div className="cb-login-field">
                   <label htmlFor="cb-login-name" className="cb-login-label">
                     Full name
@@ -442,6 +460,13 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   />
                 </div>
 
+                <div className="cb-login-legal">
+                  <label className="cb-login-terms">
+                    <input type="checkbox" checked={acceptedTerms} onChange={(event) => { setAcceptedTerms(event.target.checked); setErrorMsg(null); }} required />
+                    <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span>
+                  </label>
+                </div>
+
                 {errorMsg && (
                   <p
                     id="cb-login-error-text"
@@ -461,6 +486,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                 >
                   Create bench account
                 </LoadingButton>
+                </>}
 
                 <div className="cb-login-card-footer">
                   <p className="cb-login-footer-copy">
@@ -473,6 +499,12 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
               </form>
             )}
           </section>
+          <nav className="cb-login-legal-links" aria-label="Legal and support">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/cookies">Cookies</Link>
+            <Link href="/contact">Support</Link>
+          </nav>
         </div>
 
         <div className="cb-login-mobile-art" aria-hidden="true">

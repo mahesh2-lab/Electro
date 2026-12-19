@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublicProjectFromDb } from "../../../../lib/db";
 import { getCurrentSession } from "../../../../utils/auth";
+import { rateLimit, rateLimitResponse } from "../../../../lib/apiSecurity";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,12 @@ interface RouteContext {
 
 export async function GET(_request: Request, { params }: RouteContext) {
   try {
-    if (!(await getCurrentSession())) {
+    const session = await getCurrentSession();
+    if (!session) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
+    const retry = rateLimit("gallery-read", session.user.id, 90);
+    if (retry) return rateLimitResponse(retry);
     const { projectId } = await params;
     const project = await getPublicProjectFromDb(projectId);
     if (!project) {

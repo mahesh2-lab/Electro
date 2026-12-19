@@ -10,16 +10,44 @@ datasource db {
 model User {
   id            String    @id
   name          String
+  username      String?   @unique
   email         String    @unique
   emailVerified Boolean
-  image         String?
-  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt     DateTime  @default(now()) @db.Timestamptz(6)
-  sessions      Session[]
-  accounts      Account[]
-  projects      Project[]
+  image           String?
+  termsAcceptedAt DateTime?       @map("terms_accepted_at") @db.Timestamptz(6)
+  termsVersion    String?         @map("terms_version")
+  ageConfirmedAt  DateTime?       @map("age_confirmed_at") @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime        @default(now()) @db.Timestamptz(6)
+  sessions        Session[]
+  accounts        Account[]
+  projects        Project[]
+  betaSettings    BetaSettings?
+  consentRecords  ConsentRecord[]
 
   @@map("user")
+}
+
+model BetaSettings {
+  userId   String   @id @map("user_id")
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled  Boolean
+  options  String[]
+
+  @@map("beta_settings")
+}
+
+model ConsentRecord {
+  id            String   @id
+  userId        String   @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose       String
+  policyVersion String   @map("policy_version")
+  granted       Boolean
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "idx_consent_records_user")
+  @@map("consent_records")
 }
 
 model Session {
@@ -90,11 +118,31 @@ model Project {
   wires     Json     @default("[]") @db.JsonB
   notes     Json     @default("[]") @db.JsonB
   viewport  Json     @default("{\"panX\":0,\"panY\":0,\"zoom\":1}") @db.JsonB
-  visibility String  @default("PRIVATE")
-  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  visibility          String    @default("PRIVATE")
+  publishedAt         DateTime? @map("published_at") @db.Timestamptz(6)
+  license             String    @default("ALL_RIGHTS_RESERVED")
+  moderatedAt         DateTime? @map("moderated_at") @db.Timestamptz(6)
+  forkedFromId        String?   @map("forked_from_id")
+  forkedFromOwnerName String?   @map("forked_from_owner_name")
+  updatedAt           DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@index([userId, updatedAt(sort: Desc)], map: "idx_projects_user_updated")
   @@index([visibility, updatedAt(sort: Desc)], map: "idx_projects_visibility_updated")
   @@map("projects")
+}
+
+model ContentReport {
+  id         String    @id
+  projectId  String    @map("project_id")
+  reporterId String?   @map("reporter_id")
+  reason     String
+  details    String?
+  status     String    @default("OPEN")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy String?   @map("resolved_by")
+
+  @@index([status], map: "idx_content_reports_status")
+  @@index([projectId], map: "idx_content_reports_project")
+  @@map("content_reports")
 }

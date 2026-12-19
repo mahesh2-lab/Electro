@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { authClient } from "../lib/auth-client";
 import { LoadingButton } from "./ui/CircuitLoader";
+import { clearCirkitBrowserData, notifyCirkitSignOut } from "../utils/browserPrivacy";
 
 export const SignOutButton: React.FC = () => {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -21,8 +20,9 @@ export const SignOutButton: React.FC = () => {
         setPending(false);
         return;
       }
-      router.replace("/");
-      router.refresh();
+      clearCirkitBrowserData();
+      notifyCirkitSignOut();
+      window.location.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign out.");
       setPending(false);

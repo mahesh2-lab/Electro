@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { CommunityDetailClient } from "../../../../../components/CommunityDetailClient";
 
+import { BRAND_NAME } from "../../../../../lib/brand";
+
 export const metadata: Metadata = {
-  title: "Public circuit — Cirkit",
+  title: `Public circuit — ${BRAND_NAME}`,
 };
 
 interface GalleryDetailPageProps {
