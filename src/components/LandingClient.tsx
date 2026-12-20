@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { BRAND_NAME } from "../lib/brand";
+import { legalLinks } from "../lib/legal";
 import {
   AnimatePresence,
   MotionConfig,
@@ -17,11 +19,11 @@ import {
 } from "motion/react";
 import styles from "../app/landing.module.css";
 import { HeroCircuitArtwork } from "./HeroCircuitArtwork";
-import { LandingScrollStory } from "./LandingScrollStory";
 import {
-  LandingThreeCircuit,
-  type ThreeCircuitFocus,
-} from "./LandingThreeCircuit";
+  InteractiveCircuitLab,
+  type CircuitLabFocus,
+} from "./InteractiveCircuitLab";
+import { LandingScrollStory } from "./LandingScrollStory";
 
 export interface LandingWorkbenchView {
   title: string;
@@ -70,35 +72,31 @@ interface LandingClientProps {
 }
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
-const STAGGER_DELAYS = [0, 0.05, 0.09, 0.12, 0.15] as const;
+const STAGGER_DELAYS = [0, 0.04, 0.07, 0.1, 0.13] as const;
 
 function getStaggerDelay(index: number) {
   return STAGGER_DELAYS[Math.min(index, STAGGER_DELAYS.length - 1)];
 }
 
-const CAPABILITY_THREE_MODES: ThreeCircuitFocus[] = [
+const CAPABILITY_FOCUS_MODES: CircuitLabFocus[] = [
   "live",
   "wiring",
   "alert",
   "export",
 ];
 
-const CATEGORY_THREE_MODES: Record<string, ThreeCircuitFocus> = {
-  Basic: "basic",
-  Output: "output",
+const CATEGORY_FOCUS_MODES: Record<string, CircuitLabFocus> = {
   Power: "power",
+  Basic: "basic",
   Input: "input",
+  Output: "output",
   Instruments: "instruments",
+  Logic: "logic",
+  Microcontrollers: "microcontrollers",
+  "Digital Sensors": "digital-sensors",
+  "Analog Sensors": "analog-sensors",
+  Prototyping: "prototyping",
 };
-
-const CARD_MAT_CLASSES = [
-  styles.stackCardMat0,
-  styles.stackCardMat1,
-  styles.stackCardMat2,
-  styles.stackCardMat3,
-] as const;
-
-const CARD_REST_TILTS = [-0.85, 0.85, -0.55, 0] as const;
 
 interface StackedViewCardProps {
   view: LandingWorkbenchView;
@@ -129,32 +127,25 @@ function StackedViewCard({
     restDelta: 0.001,
   });
 
-  const restTilt = CARD_REST_TILTS[index % CARD_REST_TILTS.length];
-  const enterScale = useTransform(enterProgress, [0, 1], [0.95, 1]);
-  const enterOpacity = useTransform(enterProgress, [0, 0.45, 1], [0.35, 0.9, 1]);
-  const enterRotateZ = useTransform(enterProgress, [0, 1], [restTilt, 0]);
-  const innerImgScale = useTransform(enterProgress, [0, 1], [1.05, 1]);
+  const enterScale = useTransform(enterProgress, [0, 1], [0.96, 1]);
+  const enterOpacity = useTransform(enterProgress, [0, 0.45, 1], [0.4, 0.92, 1]);
+  const innerImgScale = useTransform(enterProgress, [0, 1], [1.04, 1]);
 
   // Recede smoothly as subsequent cards stack on top
   const stackStart = index / Math.max(1, total - 1);
-  const targetStackScale = 1 - (total - 1 - index) * 0.038;
+  const targetStackScale = 1 - (total - 1 - index) * 0.032;
   const stackScale = useTransform(
     deckProgress,
     [Math.min(0.95, stackStart), 1],
     [1, targetStackScale],
   );
-  const stackRotateX = useTransform(
-    deckProgress,
-    [Math.min(0.95, stackStart), 1],
-    [0, (total - 1 - index) * -0.7],
-  );
   const stackScrimOpacity = useTransform(
     deckProgress,
     [Math.min(0.95, stackStart), 1],
-    [0, (total - 1 - index) * 0.045],
+    [0, (total - 1 - index) * 0.04],
   );
 
-  const matClass = CARD_MAT_CLASSES[index % CARD_MAT_CLASSES.length];
+  const isDarkCard = index === total - 1;
 
   return (
     <div
@@ -165,13 +156,15 @@ function StackedViewCard({
         disableStickyStack
           ? undefined
           : {
-              top: `${122 + index * 16}px`,
+              top: `${156 + index * 14}px`,
               zIndex: index + 1,
             }
       }
     >
       <motion.figure
-        className={`${styles.stackCard} ${matClass}`}
+        className={`${styles.stackCard} ${
+          isDarkCard ? styles.stackCardDark : styles.stackCardLight
+        }`}
         style={
           prefersReducedMotion
             ? undefined
@@ -179,8 +172,6 @@ function StackedViewCard({
               ? { scale: enterScale, opacity: enterOpacity }
               : {
                   scale: stackScale,
-                  rotateX: stackRotateX,
-                  rotateZ: enterRotateZ,
                   opacity: enterOpacity,
                   transformOrigin: "center top",
                 }
@@ -194,14 +185,7 @@ function StackedViewCard({
           />
         )}
 
-        <motion.div
-          className={styles.stackCardMedia}
-          style={
-            prefersReducedMotion || disableStickyStack
-              ? undefined
-              : { scale: enterScale }
-          }
-        >
+        <div className={styles.stackCardMedia}>
           <motion.div
             className={styles.stackCardImgWrap}
             style={prefersReducedMotion ? undefined : { scale: innerImgScale }}
@@ -209,21 +193,13 @@ function StackedViewCard({
             <Image
               src={view.src}
               alt={view.alt}
-              width={2880}
-              height={1800}
-              sizes="(max-width: 960px) 100vw, 1020px"
+              width={view.src === "/showcase/circuit-live.png" ? 1919 : 2880}
+              height={view.src === "/showcase/circuit-live.png" ? 992 : 1800}
+              sizes="(max-width: 960px) 100vw, 1080px"
               className={styles.stackCardImage}
             />
           </motion.div>
-        </motion.div>
-
-        {disableStickyStack && (
-          <figcaption className={styles.stackCardCompactCaption}>
-            <span className={styles.specTag}>0{index + 1}</span>
-            <span className={styles.stackCardCompactTitle}>{view.title}</span>
-            <span className={styles.stackCardCompactDesc}>{view.category}</span>
-          </figcaption>
-        )}
+        </div>
       </motion.figure>
     </div>
   );
@@ -247,6 +223,7 @@ export function LandingClient({
   const footerRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const [isCompact, setIsCompact] = useState(false);
+  const [activeViewIndex, setActiveViewIndex] = useState(0);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 960px)");
@@ -256,12 +233,12 @@ export function LandingClient({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const [threeFocus, setThreeFocus] = useState<{
-    mode: ThreeCircuitFocus;
+  const [labFocus, setLabFocus] = useState<{
+    mode: CircuitLabFocus;
     label: string;
   }>({
     mode: "idle",
-    label: "Live board · Hover or tap any row below",
+    label: "",
   });
 
   const { scrollYProgress } = useScroll();
@@ -273,29 +250,40 @@ export function LandingClient({
 
   const disableScrollMotion = Boolean(prefersReducedMotion || isCompact);
 
-  // Hero dissolve as the 3D-tilted editor stage rises
+  // Hero dissolve as the workbench stage rises
   const { scrollYProgress: heroRaw } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const heroProgress = useSpring(heroRaw, { stiffness: 170, damping: 28, restDelta: 0.001 });
-  const heroY = useTransform(heroProgress, [0, 1], [0, -40]);
-  const heroScale = useTransform(heroProgress, [0, 1], [1, 0.965]);
-  const heroOpacity = useTransform(heroProgress, [0, 0.85, 1], [1, 0.45, 0.2]);
-  const heroArtY = useTransform(heroProgress, [0, 1], [0, -64]);
-  const heroArtRotate = useTransform(heroProgress, [0, 1], [0, -2]);
+  const heroProgress = useSpring(heroRaw, {
+    stiffness: 170,
+    damping: 28,
+    restDelta: 0.001,
+  });
+  const heroY = useTransform(heroProgress, [0, 1], [0, -36]);
+  const heroScale = useTransform(heroProgress, [0, 1], [1, 0.97]);
+  const heroOpacity = useTransform(heroProgress, [0, 0.85, 1], [1, 0.5, 0.25]);
+  const heroArtY = useTransform(heroProgress, [0, 1], [0, -56]);
 
-  // Apple-style 3D perspective unfold on the #workbench editor image
+  // Smooth perspective unfold on the #workbench editor image
   const { scrollYProgress: mediaRaw } = useScroll({
     target: mediaSectionRef,
     offset: ["start end", "end start"],
   });
-  const mediaProgress = useSpring(mediaRaw, { stiffness: 150, damping: 26, restDelta: 0.001 });
-  const mediaRotateX = useTransform(mediaProgress, [0, 0.34, 0.66, 1], [16, 0, 0, -5]);
-  const mediaScale = useTransform(mediaProgress, [0, 0.34, 0.54, 0.72, 1], [0.85, 1, 1.02, 1, 0.955]);
-  const mediaY = useTransform(mediaProgress, [0, 0.34, 0.66, 1], [48, 0, 0, -28]);
-  const mediaOpacity = useTransform(mediaProgress, [0, 0.22, 0.78, 1], [0.55, 1, 1, 0.75]);
-  const mediaSheenOpacity = useTransform(mediaProgress, [0.15, 0.42, 0.65], [0.15, 0.6, 0.15]);
+  const mediaProgress = useSpring(mediaRaw, {
+    stiffness: 150,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const mediaRotateX = useTransform(mediaProgress, [0, 0.34, 0.66, 1], [14, 0, 0, -4]);
+  const mediaScale = useTransform(
+    mediaProgress,
+    [0, 0.34, 0.54, 0.72, 1],
+    [0.88, 1, 1.015, 1, 0.96],
+  );
+  const mediaY = useTransform(mediaProgress, [0, 0.34, 0.66, 1], [40, 0, 0, -24]);
+  const mediaOpacity = useTransform(mediaProgress, [0, 0.22, 0.78, 1], [0.6, 1, 1, 0.8]);
+  const mediaSheenOpacity = useTransform(mediaProgress, [0.15, 0.42, 0.65], [0.12, 0.5, 0.12]);
 
   // Sticky stacked-cards scroll progress for #views
   const { scrollYProgress: viewsDeckRaw } = useScroll({
@@ -307,60 +295,107 @@ export function LandingClient({
     damping: 28,
     restDelta: 0.001,
   });
-  const [activeViewIndex, setActiveViewIndex] = useState(0);
 
-  useMotionValueEvent(viewsDeckProgress, "change", (latest) => {
-    const count = workbenchViews.length;
-    if (count <= 1) return;
-    const next = Math.min(
-      count - 1,
-      Math.max(0, Math.round(latest * (count - 1))),
+  useMotionValueEvent(viewsDeckRaw, "change", (latest) => {
+    if (disableScrollMotion) return;
+    const clamped = Math.max(0, Math.min(0.999, latest));
+    const idx = Math.min(
+      workbenchViews.length - 1,
+      Math.floor(clamped * workbenchViews.length),
     );
-    setActiveViewIndex((prev) => (prev === next ? prev : next));
+    setActiveViewIndex((prev) => (prev === idx ? prev : idx));
   });
 
   const handleSelectView = (idx: number) => {
     setActiveViewIndex(idx);
-    const slot = viewsDeckRef.current?.querySelector<HTMLElement>(
-      `[data-stack-card="${idx}"]`,
-    );
-    slot?.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    const deck = viewsDeckRef.current;
+    const card = deck?.querySelector<HTMLElement>(`[data-stack-card="${idx}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
   };
 
-  const activeView = workbenchViews[activeViewIndex] ?? workbenchViews[0];
-
-  // Scroll-driven 3D circuit board orbit + column parallax for #devices
+  // Subtle column parallax for #devices
   const { scrollYProgress: devicesRaw } = useScroll({
     target: devicesSectionRef,
     offset: ["start end", "end start"],
   });
-  const devicesProgress = useSpring(devicesRaw, { stiffness: 160, damping: 28, restDelta: 0.001 });
-  const devicesLeftY = useTransform(devicesProgress, [0, 1], [18, -10]);
-  const devicesRightY = useTransform(devicesProgress, [0, 1], [34, -18]);
+  const devicesProgress = useSpring(devicesRaw, {
+    stiffness: 160,
+    damping: 28,
+    restDelta: 0.001,
+  });
+  const devicesLeftY = useTransform(devicesProgress, [0, 1], [14, -8]);
+  const devicesRightY = useTransform(devicesProgress, [0, 1], [24, -14]);
 
-  // Editorial column parallax for #templates
+  // Subtle column parallax for #templates
   const { scrollYProgress: templatesRaw } = useScroll({
     target: templatesSectionRef,
     offset: ["start end", "end start"],
   });
-  const templatesProgress = useSpring(templatesRaw, { stiffness: 160, damping: 28, restDelta: 0.001 });
-  const templatesLeftY = useTransform(templatesProgress, [0, 1], [18, -8]);
-  const templatesRightY = useTransform(templatesProgress, [0, 1], [36, -14]);
+  const templatesProgress = useSpring(templatesRaw, {
+    stiffness: 160,
+    damping: 28,
+    restDelta: 0.001,
+  });
+  const templatesLeftY = useTransform(templatesProgress, [0, 1], [12, -6]);
+  const templatesRightY = useTransform(templatesProgress, [0, 1], [22, -12]);
 
   // Monumental footer wordmark parallax reveal
   const { scrollYProgress: footerRaw } = useScroll({
     target: footerRef,
     offset: ["start end", "end end"],
   });
-  const footerProgress = useSpring(footerRaw, { stiffness: 160, damping: 28, restDelta: 0.001 });
-  const footerWordmarkY = useTransform(footerProgress, [0.25, 1], [48, 0]);
-  const footerWordmarkScale = useTransform(footerProgress, [0.25, 1], [0.92, 1]);
-  const footerWordmarkOpacity = useTransform(footerProgress, [0.2, 0.85], [0.25, 1]);
+  const footerProgress = useSpring(footerRaw, {
+    stiffness: 160,
+    damping: 28,
+    restDelta: 0.001,
+  });
+  const footerWordmarkY = useTransform(footerProgress, [0.25, 1], [40, 0]);
+  const footerWordmarkScale = useTransform(footerProgress, [0.25, 1], [0.94, 1]);
+  const footerWordmarkOpacity = useTransform(footerProgress, [0.2, 0.85], [0.3, 1]);
 
   const scrollViewport = { once: true, amount: "some" } as const;
+  const activeView = workbenchViews[activeViewIndex];
+
+  function renderSpecRow(
+    { name, tag, detail }: LandingEngineCapability,
+    idx: number,
+    isFocused: boolean,
+    activate: () => void,
+    toggle: () => void,
+  ) {
+    return (
+      <motion.li
+        key={name}
+        className={`${styles.specRow} ${styles.specRowInteractive} ${
+          isFocused ? styles.specRowFocused : ""
+        }`}
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={scrollViewport}
+        transition={{
+          duration: 0.34,
+          delay: getStaggerDelay(idx),
+          ease: EASE_EDITORIAL,
+        }}
+      >
+        <button
+          type="button"
+          className={styles.specRowBtn}
+          onMouseEnter={activate}
+          onFocus={activate}
+          onClick={toggle}
+          aria-pressed={isFocused}
+        >
+          <div className={styles.specRowHeader}>
+            <span className={styles.specName}>{name}</span>
+            <span className={styles.specTag}>{tag}</span>
+          </div>
+          <p className={styles.specDetail}>{detail}</p>
+        </button>
+      </motion.li>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -394,7 +429,7 @@ export function LandingClient({
                 strokeLinecap="round"
               />
             </svg>
-            <span>Cirkit</span>
+            <span>{BRAND_NAME}</span>
           </Link>
 
           <nav className={styles.navLinks} aria-label="Primary navigation">
@@ -414,11 +449,17 @@ export function LandingClient({
 
           <div className={styles.navRight}>
             {isLoggedIn ? (
-              <Link href="/dashboard" className={styles.navActionBtn}>
+              <Link
+                href="/dashboard"
+                className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+              >
                 Open Workspace
               </Link>
             ) : (
-              <Link href="/login" className={styles.navActionBtn}>
+              <Link
+                href="/login"
+                className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+              >
                 Sign In
               </Link>
             )}
@@ -426,6 +467,7 @@ export function LandingClient({
         </header>
 
         <main id="main-content">
+          {/* 1. Hero */}
           <section ref={heroRef} className={styles.hero}>
             <motion.div
               className={styles.heroInner}
@@ -437,46 +479,56 @@ export function LandingClient({
             >
               <div className={styles.heroTextCol}>
                 <div className={`${styles.eyebrowBlock} ${styles.heroEyebrowEnter}`}>
-                  <p className={styles.eyebrowLabel}>Online circuit builder</p>
+                  <p className={styles.eyebrowLabel}>Design and test electronics</p>
                 </div>
 
                 <h1 className={styles.displayHeadline}>
                   <span className={styles.lineMask}>
                     <span className={`${styles.displayLine} ${styles.heroLineOne}`}>
-                      Build &amp;
+                      Online Circuit
                     </span>
-                  </span>
+                  </span>{" "}
                   <span className={styles.lineMask}>
                     <span className={`${styles.displayLine} ${styles.heroLineTwo}`}>
-                      Test Circuits
+                      Simulator
                     </span>
                   </span>
                 </h1>
 
                 <div className={styles.heroBottom}>
                   <p className={styles.heroSummary}>
-                    Pick from {deviceCount} everyday electronics parts, connect them
-                    with wires, and test if everything works before you build it in
-                    real life.
+                    Design, wire, and simulate circuits in your browser with {deviceCount} electronic components. Explore how circuits behave before working with physical hardware.
                   </p>
                   <div className={styles.ghostActions}>
                     {isLoggedIn ? (
                       <>
-                        <Link href="/dashboard" className={styles.ghostLink}>
+                        <Link
+                          href="/dashboard"
+                          className={`${styles.btn} ${styles.btnPrimary}`}
+                        >
                           <span>Open Workspace</span>
-                          <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                          <ArrowRight size={16} strokeWidth={1.6} aria-hidden="true" />
                         </Link>
-                        <Link href="/projects" className={styles.ghostLinkMuted}>
+                        <Link
+                          href="/projects"
+                          className={`${styles.btn} ${styles.btnSecondary}`}
+                        >
                           My Projects
                         </Link>
                       </>
                     ) : (
                       <>
-                        <Link href="/signup" className={styles.ghostLink}>
+                        <Link
+                          href="/signup"
+                          className={`${styles.btn} ${styles.btnPrimary}`}
+                        >
                           <span>Create Free Account</span>
-                          <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                          <ArrowRight size={16} strokeWidth={1.6} aria-hidden="true" />
                         </Link>
-                        <Link href="/login" className={styles.ghostLinkMuted}>
+                        <Link
+                          href="/login"
+                          className={`${styles.btn} ${styles.btnSecondary}`}
+                        >
                           Sign In
                         </Link>
                       </>
@@ -494,11 +546,7 @@ export function LandingClient({
 
               <motion.div
                 className={styles.heroVisualCol}
-                style={
-                  disableScrollMotion
-                    ? undefined
-                    : { y: heroArtY, rotate: heroArtRotate }
-                }
+                style={disableScrollMotion ? undefined : { y: heroArtY }}
               >
                 <div className={styles.heroVisualGlow} aria-hidden="true" />
                 <div className={styles.heroVisualStage}>
@@ -508,65 +556,81 @@ export function LandingClient({
             </motion.div>
           </section>
 
+          {/* 2. Workbench Showcase (Dark Emerald PCB Band) */}
           <section
             ref={mediaSectionRef}
             id="workbench"
             className={styles.mediaBlock}
-            aria-label="Cirkit live circuit workspace"
+            aria-label={`${BRAND_NAME} live circuit workspace`}
           >
             <div className={styles.mediaSticky}>
-              <motion.div
-                className={styles.mediaFrame}
-                style={
-                  disableScrollMotion
-                    ? undefined
-                    : {
-                        rotateX: mediaRotateX,
-                        scale: mediaScale,
-                        y: mediaY,
-                        opacity: mediaOpacity,
-                      }
-                }
-              >
+              <div className={styles.mediaInner}>
                 <motion.div
-                  className={styles.mediaSheen}
-                  aria-hidden="true"
+                  className={styles.mediaFrame}
                   style={
-                    disableScrollMotion ? undefined : { opacity: mediaSheenOpacity }
+                    disableScrollMotion
+                      ? undefined
+                      : {
+                          rotateX: mediaRotateX,
+                          scale: mediaScale,
+                          y: mediaY,
+                          opacity: mediaOpacity,
+                        }
                   }
-                />
-                <Image
-                  src="/showcase/circuit-live.png"
-                  alt="Cirkit workspace showing a live motor and LED circuit"
-                  width={2880}
-                  height={1800}
-                  sizes="(max-width: 1496px) 100vw, 1400px"
-                  priority
-                  className={styles.mediaImage}
-                />
-              </motion.div>
+                >
+                  <motion.div
+                    className={styles.mediaSheen}
+                    aria-hidden="true"
+                    style={
+                      disableScrollMotion ? undefined : { opacity: mediaSheenOpacity }
+                    }
+                  />
+                  <Image
+                    src="/showcase/circuit-live.png"
+                    alt={`${BRAND_NAME} workspace showing a live motor and LED circuit`}
+                    width={1919}
+                    height={992}
+                    sizes="(max-width: 1496px) 100vw, 1400px"
+                    loading="lazy"
+                    className={styles.mediaImage}
+                  />
+                </motion.div>
+                <div className={styles.mediaCaptionRow}>
+                  <span className={styles.mediaCaptionText}>
+                    Real-time browser workspace · Orthogonal routing, live meters, and instant export
+                  </span>
+                  <a href="#views" className={styles.mediaCaptionLink}>
+                    <span>Explore all 4 views</span>
+                    <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
             </div>
           </section>
 
+          {/* 3. Inside the App — Stacked Views */}
           <section id="views" className={styles.viewsSection}>
             <div className={styles.container}>
               <motion.div
                 className={styles.sectionIntro}
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 22 }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={scrollViewport}
-                transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
               >
                 <div className={styles.eyebrowBlock}>
                   <p className={styles.eyebrowLabel}>Inside the app</p>
+                  <h2 className={styles.sectionHeading}>
+                    Four views for every circuit
+                  </h2>
                   <p className={styles.eyebrowLead}>
-                    4 simple ways to view and check every circuit you save.
+                    Switch seamlessly between building, clean diagrams, parts tables, and the component library.
                   </p>
                 </div>
               </motion.div>
 
               <div className={styles.viewsStage}>
-                {/* {activeView && (
+                {activeView && (
                   <div className={styles.viewsToolbar}>
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.div
@@ -575,27 +639,22 @@ export function LandingClient({
                         initial={
                           prefersReducedMotion
                             ? { opacity: 0 }
-                            : { opacity: 0, y: 6 }
+                            : { opacity: 0, y: 4 }
                         }
                         animate={{ opacity: 1, y: 0 }}
                         exit={
                           prefersReducedMotion
                             ? { opacity: 0 }
-                            : { opacity: 0, y: -6 }
+                            : { opacity: 0, y: -4 }
                         }
-                        transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+                        transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
                       >
                         <span className={styles.viewsActiveNum}>
                           0{activeViewIndex + 1} / 0{workbenchViews.length}
                         </span>
-                        <div className={styles.viewsActiveText}>
-                          <span className={styles.viewsActiveTitle}>
-                            {activeView.title}
-                          </span>
-                          <span className={styles.viewsActiveDesc}>
-                            {activeView.category}
-                          </span>
-                        </div>
+                        <span className={styles.viewsActiveTitle}>
+                          {activeView.title}
+                        </span>
                       </motion.div>
                     </AnimatePresence>
 
@@ -613,18 +672,30 @@ export function LandingClient({
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => handleSelectView(idx)}
-                            className={`${styles.viewsTabBtn} ${isActive ? styles.viewsTabBtnActive : ""}`}
+                            className={`${styles.viewsTabBtn} ${
+                              isActive ? styles.viewsTabBtnActive : ""
+                            }`}
                           >
-                            <span className={styles.viewsTabNum}>
-                              0{idx + 1}
+                            {isActive && (
+                              <motion.span
+                                layoutId="viewsTabPill"
+                                className={styles.viewsTabPill}
+                                transition={
+                                  prefersReducedMotion
+                                    ? { duration: 0.01 }
+                                    : { type: "spring", duration: 0.34, bounce: 0.14 }
+                                }
+                              />
+                            )}
+                            <span className={styles.viewsTabText}>
+                              {view.title}
                             </span>
-                            <span>{view.title}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                )} */}
+                )}
 
                 <div ref={viewsDeckRef} className={styles.viewsDeck}>
                   {workbenchViews.map((view, idx) => (
@@ -643,24 +714,44 @@ export function LandingClient({
             </div>
           </section>
 
+          {/* 4. Scroll Story — Step by Step */}
           <LandingScrollStory isLoggedIn={isLoggedIn} />
 
+          {/* 5. Interactive Circuit Lab + Built-in Helpers + 50 Parts */}
           <section
             ref={devicesSectionRef}
             id="devices"
             className={styles.fogSection}
             onMouseLeave={() =>
-              setThreeFocus({
+              setLabFocus({
                 mode: "idle",
-                label: "Live board · Hover or tap any row below",
+                label: "",
               })
             }
           >
             <div className={styles.container}>
-              <LandingThreeCircuit
-                focusMode={threeFocus.mode}
-                focusLabel={threeFocus.label}
-                scrollProgress={disableScrollMotion ? undefined : devicesProgress}
+              <motion.div
+                className={styles.sectionIntro}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={scrollViewport}
+                transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+              >
+                <div className={styles.eyebrowBlock}>
+                  <p className={styles.eyebrowLabel}>Interactive example</p>
+                  <h2 className={styles.sectionHeading}>
+                    Test the math live
+                  </h2>
+                  <p className={styles.eyebrowLead}>
+                    Adjust voltage, swap the resistor, or flip the switch to see current, lens brightness, and safety limits respond.
+                  </p>
+                </div>
+              </motion.div>
+
+              <InteractiveCircuitLab
+                focusMode={labFocus.mode}
+                focusLabel={labFocus.label}
+                isLoggedIn={isLoggedIn}
               />
             </div>
 
@@ -670,7 +761,7 @@ export function LandingClient({
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={scrollViewport}
-                  transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+                  transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
                 >
                   <p className={styles.eyebrowLabel}>Built-in helpers</p>
                   <h3 className={styles.columnHeading}>
@@ -679,41 +770,20 @@ export function LandingClient({
                 </motion.div>
                 <ul className={styles.specList}>
                   {engineCapabilities.map((item, idx) => {
-                    const mode = CAPABILITY_THREE_MODES[idx] ?? "idle";
-                    const isFocused = threeFocus.mode === mode;
+                    const mode = CAPABILITY_FOCUS_MODES[idx] ?? "idle";
+                    const isFocused = labFocus.mode === mode;
                     const activate = () =>
-                      setThreeFocus({ mode, label: item.name });
-                    return (
-                      <motion.li
-                        key={item.name}
-                        className={`${styles.specRow} ${styles.specRowInteractive} ${
-                          isFocused ? styles.specRowFocused : ""
-                        }`}
-                        initial={{ opacity: 0, y: 10 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={scrollViewport}
-                        transition={{
-                          duration: 0.36,
-                          delay: getStaggerDelay(idx),
-                          ease: EASE_EDITORIAL,
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className={styles.specRowBtn}
-                          onMouseEnter={activate}
-                          onFocus={activate}
-                          onClick={activate}
-                          aria-pressed={isFocused}
-                        >
-                          <div className={styles.specRowHeader}>
-                            <span className={styles.specName}>{item.name}</span>
-                            <span className={styles.specTag}>{item.tag}</span>
-                          </div>
-                          <p className={styles.specDetail}>{item.detail}</p>
-                        </button>
-                      </motion.li>
-                    );
+                      setLabFocus({
+                        mode,
+                        label: item.name,
+                      });
+                    const toggle = () =>
+                      setLabFocus((prev) =>
+                        prev.mode === mode
+                          ? { mode: "idle", label: "" }
+                          : { mode, label: item.name },
+                      );
+                    return renderSpecRow(item, idx, isFocused, activate, toggle);
                   })}
                 </ul>
               </motion.div>
@@ -723,7 +793,7 @@ export function LandingClient({
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={scrollViewport}
-                  transition={{ duration: 0.5, delay: 0.08, ease: EASE_EDITORIAL }}
+                  transition={{ duration: 0.45, delay: 0.06, ease: EASE_EDITORIAL }}
                 >
                   <p className={styles.eyebrowLabel}>
                     {deviceCount} ready-to-use parts
@@ -734,49 +804,27 @@ export function LandingClient({
                 </motion.div>
                 <ul className={styles.specList}>
                   {deviceGroups.map((group, idx) => {
-                    const mode = CATEGORY_THREE_MODES[group.category] ?? "idle";
-                    const isFocused = threeFocus.mode === mode;
+                    const mode = CATEGORY_FOCUS_MODES[group.category] ?? "idle";
+                    const isFocused = labFocus.mode === mode;
+                    const tag = `${group.count} ${group.count === 1 ? "part" : "parts"}`;
+                    const previewList = group.names.join(", ");
                     const activate = () =>
-                      setThreeFocus({
+                      setLabFocus({
                         mode,
-                        label: `${group.category} (${group.count} ${
-                          group.count === 1 ? "part" : "parts"
-                        })`,
+                        label: `${group.category} (${tag})`,
                       });
-                    return (
-                      <motion.li
-                        key={group.category}
-                        className={`${styles.specRow} ${styles.specRowInteractive} ${
-                          isFocused ? styles.specRowFocused : ""
-                        }`}
-                        initial={{ opacity: 0, y: 10 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={scrollViewport}
-                        transition={{
-                          duration: 0.36,
-                          delay: getStaggerDelay(idx),
-                          ease: EASE_EDITORIAL,
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className={styles.specRowBtn}
-                          onMouseEnter={activate}
-                          onFocus={activate}
-                          onClick={activate}
-                          aria-pressed={isFocused}
-                        >
-                          <div className={styles.specRowHeader}>
-                            <span className={styles.specName}>{group.category}</span>
-                            <span className={styles.specTag}>
-                              {group.count} {group.count === 1 ? "part" : "parts"}
-                            </span>
-                          </div>
-                          <p className={styles.specDetail}>
-                            {group.names.join(", ")}
-                          </p>
-                        </button>
-                      </motion.li>
+                    const toggle = () =>
+                      setLabFocus((prev) =>
+                        prev.mode === mode
+                          ? { mode: "idle", label: "" }
+                          : { mode, label: `${group.category} (${tag})` },
+                      );
+                    return renderSpecRow(
+                      { name: group.category, tag, detail: previewList },
+                      idx,
+                      isFocused,
+                      activate,
+                      toggle,
                     );
                   })}
                 </ul>
@@ -784,102 +832,156 @@ export function LandingClient({
             </div>
           </section>
 
-          <section ref={templatesSectionRef} id="templates" className={styles.editorialSection}>
+          {/* 6. Starter Circuits & Beginner Lessons */}
+          <section
+            ref={templatesSectionRef}
+            id="templates"
+            className={styles.editorialSection}
+          >
             <div className={styles.container}>
+              <motion.div
+                className={styles.sectionIntro}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={scrollViewport}
+                transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+              >
+                <div className={styles.eyebrowBlock}>
+                  <p className={styles.eyebrowLabel}>Learn by doing</p>
+                  <h2 className={styles.sectionHeading}>
+                    Start from a working example
+                  </h2>
+                  <p className={styles.eyebrowLead}>
+                    Open a pre-wired circuit to experiment right away, or walk through a short hands-on guide.
+                  </p>
+                </div>
+              </motion.div>
+
               <div className={styles.specColumns}>
                 <motion.div style={disableScrollMotion ? undefined : { y: templatesLeftY }}>
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={scrollViewport}
-                    transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-                  >
-                    <p className={styles.eyebrowLabel}>Starter circuits</p>
-                    <h3 className={styles.columnHeading}>
-                      {templates.length} ready-to-try examples
-                    </h3>
-                  </motion.div>
-                  <ul className={styles.specList}>
+                  <div className={styles.columnHeaderRow}>
+                    <div>
+                      <p className={styles.eyebrowLabel}>Starter circuits</p>
+                      <h3 className={styles.columnHeading}>
+                        {templates.length} ready-to-try examples
+                      </h3>
+                    </div>
+                    <Link href="/templates" className={styles.columnMoreLink}>
+                      <span>All examples</span>
+                      <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
+                    </Link>
+                  </div>
+                  <ul className={styles.resourceCardList}>
                     {templates.map((template, idx) => (
                       <motion.li
                         key={template.id}
-                        className={styles.specRow}
                         initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={scrollViewport}
                         transition={{
-                          duration: 0.36,
+                          duration: 0.34,
                           delay: getStaggerDelay(idx),
                           ease: EASE_EDITORIAL,
                         }}
                       >
-                        <div className={styles.specRowHeader}>
-                          <span className={styles.specName}>
-                            {template.title}
-                          </span>
-                          <span className={styles.specTag}>
-                            {template.level}
-                          </span>
-                        </div>
-                        <p className={styles.specDetail}>
-                          {template.summary} ({template.partCount} parts,{" "}
-                          {template.wireCount} wires)
-                        </p>
+                        <Link
+                          href="/templates"
+                          className={styles.resourceCard}
+                        >
+                          <div className={styles.resourceCardHeader}>
+                            <span className={styles.specName}>
+                              {template.title}
+                            </span>
+                            <span className={styles.specTag}>
+                              {template.level}
+                            </span>
+                          </div>
+                          <p className={styles.specDetail}>
+                            {template.summary}
+                          </p>
+                          <div className={styles.resourceCardMeta}>
+                            <span className={styles.resourceMetaText}>
+                              {template.partCount} parts · {template.wireCount} wires
+                            </span>
+                            <ArrowUpRight
+                              size={15}
+                              strokeWidth={1.6}
+                              className={styles.resourceArrow}
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </Link>
                       </motion.li>
                     ))}
                   </ul>
                 </motion.div>
 
                 <motion.div style={disableScrollMotion ? undefined : { y: templatesRightY }}>
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={scrollViewport}
-                    transition={{ duration: 0.5, delay: 0.08, ease: EASE_EDITORIAL }}
-                  >
-                    <p className={styles.eyebrowLabel}>Step-by-step guides</p>
-                    <h3 className={styles.columnHeading}>
-                      {lessons.length} beginner lessons
-                    </h3>
-                  </motion.div>
-                  <ul className={styles.specList}>
+                  <div className={styles.columnHeaderRow}>
+                    <div>
+                      <p className={styles.eyebrowLabel}>Step-by-step guides</p>
+                      <h3 className={styles.columnHeading}>
+                        {lessons.length} beginner lessons
+                      </h3>
+                    </div>
+                    <Link href="/electronics-tutorials" className={styles.columnMoreLink}>
+                      <span>All lessons</span>
+                      <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
+                    </Link>
+                  </div>
+                  <ul className={styles.resourceCardList}>
                     {lessons.map((lesson, idx) => (
                       <motion.li
                         key={lesson.slug}
-                        className={styles.specRow}
                         initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={scrollViewport}
                         transition={{
-                          duration: 0.36,
+                          duration: 0.34,
                           delay: getStaggerDelay(idx),
                           ease: EASE_EDITORIAL,
                         }}
                       >
-                        <div className={styles.specRowHeader}>
-                          <span className={styles.specName}>{lesson.title}</span>
-                          <span className={styles.specTag}>
-                            {lesson.sectionCount} sections
-                          </span>
-                        </div>
-                        <p className={styles.specDetail}>{lesson.summary}</p>
+                        <Link
+                          href={`/electronics-tutorials/${lesson.slug}`}
+                          className={styles.resourceCard}
+                        >
+                          <div className={styles.resourceCardHeader}>
+                            <span className={styles.specName}>{lesson.title}</span>
+                            <span className={styles.specTag}>
+                              {lesson.sectionCount} sections
+                            </span>
+                          </div>
+                          <p className={styles.specDetail}>{lesson.summary}</p>
+                          <div className={styles.resourceCardMeta}>
+                            <span className={styles.resourceMetaText}>
+                              Read guide
+                            </span>
+                            <ArrowUpRight
+                              size={15}
+                              strokeWidth={1.6}
+                              className={styles.resourceArrow}
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </Link>
                       </motion.li>
                     ))}
                   </ul>
                 </motion.div>
               </div>
-
             </div>
           </section>
         </main>
 
+        {/* 7. Footer — Deep Solder-Mask PCB Emerald */}
         <footer ref={footerRef} className={styles.footer}>
           <div className={styles.footerWhiteCap}>
             <div className={styles.footerCardInner}>
               <div className={styles.footerLeft}>
                 <Link
                   href={isLoggedIn ? "/dashboard" : "/signup"}
-                  className={styles.footerPrimaryBtn}
+                  className={`${styles.btn} ${styles.btnPrimary}`}
                 >
                   <span>
                     {isLoggedIn ? "Open Workspace" : "Start Building Free"}
@@ -896,6 +998,9 @@ export function LandingClient({
                   <a href="#devices" className={styles.footerNavLink}>
                     Parts
                   </a>
+                  <Link href="/arduino-simulator" className={styles.footerNavLink}>Arduino simulator</Link>
+                  <Link href="/breadboard-simulator" className={styles.footerNavLink}>Breadboard simulator</Link>
+                  <Link href="/electronics-tutorials" className={styles.footerNavLink}>Electronics tutorials</Link>
                   <a href="#templates" className={styles.footerNavLink}>
                     Examples
                   </a>
@@ -907,6 +1012,11 @@ export function LandingClient({
                   Build circuits with {deviceCount} everyday parts, test live
                   voltage and current, and export clean diagrams anytime.
                 </p>
+                <nav className={styles.legalFooterNav} aria-label="Legal and support">
+                  {legalLinks.map((link) => (
+                    <Link key={link.href} href={link.href} className={styles.footerNavLink}>{link.label}</Link>
+                  ))}
+                </nav>
               </div>
             </div>
           </div>
@@ -928,7 +1038,7 @@ export function LandingClient({
               translate="no"
               aria-hidden="true"
             >
-              Cirkit
+              {BRAND_NAME}
             </span>
           </motion.div>
         </footer>

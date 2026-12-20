@@ -1,0 +1,26 @@
+.page { min-height: 100vh; background: #f7f9f7; color: #17281e; font-family: var(--font-inter), Inter, system-ui, sans-serif; }
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px max(20px, calc((100% - 1100px) / 2)); border-bottom: 1px solid #dce5de; background: white; }
+.header nav, .footer { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.header a, .footer a, .breadcrumbs a { color: #166534; text-decoration: none; }
+.header a:hover, .footer a:hover, .breadcrumbs a:hover { text-decoration: underline; }
+.header .brand { font-size: 24px; font-weight: 750; letter-spacing: -.05em; color: #0b2e22; }
+.main { max-width: 940px; padding: 32px 20px 72px; margin: auto; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; margin-bottom: 32px; color: #415449; }
+.breadcrumbs a::after { content: "/"; color: #718077; padding-left: 10px; }
+.main article { padding: clamp(24px, 5vw, 56px); background: #fff; border: 1px solid #dce5de; }
+.main h1 { margin: 0 0 18px; font-size: clamp(32px, 5vw, 52px); line-height: 1.1; letter-spacing: -.045em; }
+.main h2 { font-size: 22px; line-height: 1.3; margin: 0 0 12px; letter-spacing: -.02em; }
+.main p { font-size: 16px; color: #415449; line-height: 1.8; margin: 0 0 14px; overflow-wrap: anywhere; }
+.main .intro { font-size: 19px; line-height: 1.6; }
+.main article section { margin-top: 32px; }
+.action { border-top: 1px solid #dce5de; margin-top: 32px; padding-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.action span { color: #415449; font-size: 14px; }
+.button { display: inline-block; background: #0b2e22; color: white; font-weight: 650; text-decoration: none; padding: 13px 18px; }
+.button:hover { background: #166534; }
+.related { margin-top: 40px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.cards a { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: white; border: 1px solid #dce5de; color: #0b2e22; text-decoration: none; line-height: 1.5; }
+.cards a:hover { border-color: #166534; }
+.cards span { color: #415449; font-size: 14px; }
+.footer { justify-content: center; padding: 24px 20px; border-top: 1px solid #dce5de; font-size: 14px; background: #fff; }
+.page a:focus-visible { outline: 2px solid #166534; outline-offset: 4px; }

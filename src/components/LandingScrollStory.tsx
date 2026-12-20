@@ -11,6 +11,7 @@ import {
   useScroll,
 } from "motion/react";
 import styles from "../app/landing.module.css";
+import { BRAND_NAME } from "../lib/brand";
 
 interface LandingScrollStoryProps {
   isLoggedIn: boolean;
@@ -36,37 +37,37 @@ interface BuildFrame {
 const BUILD_FRAMES: BuildFrame[] = [
   {
     src: "/showcase/build-01.png",
-    alt: "Cirkit editor showing a 5 V power supply placed on the circuit grid",
+    alt: `${BRAND_NAME} editor showing a 5 V power supply placed on the circuit grid`,
     stepIndex: 0,
     caption: "Place a power supply from the parts library onto the grid",
   },
   {
     src: "/showcase/build-02.png",
-    alt: "Cirkit editor with a power supply, 150 ohm resistor, and green LED arranged in a row",
+    alt: `${BRAND_NAME} editor with a power supply, 150 ohm resistor, and green LED arranged in a row`,
     stepIndex: 0,
     caption: "Add a resistor and an LED next to it in the workspace",
   },
   {
     src: "/showcase/build-03.png",
-    alt: "Cirkit editor showing green wires connecting the power supply positive terminal through the resistor to the LED",
+    alt: `${BRAND_NAME} editor showing green wires connecting the power supply positive terminal through the resistor to the LED`,
     stepIndex: 1,
     caption: "Click any pin to draw clean wires from part to part",
   },
   {
     src: "/showcase/build-04.png",
-    alt: "Cirkit editor showing a complete closed LED circuit loop saved automatically",
+    alt: `${BRAND_NAME} editor showing a complete closed LED circuit loop saved automatically`,
     stepIndex: 1,
     caption: "Close the loop back to the negative terminal and save automatically",
   },
   {
     src: "/showcase/build-05.png",
-    alt: "Cirkit running live simulation with 5.00 V, 0.020 A, and a brightly glowing green LED",
+    alt: `${BRAND_NAME} running live simulation with 5.00 V, 0.020 A, and a brightly glowing green LED`,
     stepIndex: 2,
     caption: "Press Start Simulation to see 5.00 V, 0.020 A, and the lit LED live",
   },
   {
     src: "/showcase/build-06.png",
-    alt: "Cirkit schematic view displaying the finished LED circuit with SVG and PDF download buttons",
+    alt: `${BRAND_NAME} schematic view displaying the finished LED circuit with SVG and PDF download buttons`,
     stepIndex: 2,
     caption: "Switch to Schematic View anytime to download SVG or PDF",
   },
@@ -93,7 +94,7 @@ function StoryFrameLayer({ frame, isActive }: StoryFrameLayerProps) {
         alt={frame.alt}
         fill
         sizes="(max-width: 960px) 100vw, 56vw"
-        priority
+        loading="lazy"
         className={styles.storyFrameImg}
       />
     </div>
@@ -254,10 +255,12 @@ export function LandingScrollStory({
       <section id="engine" className={styles.storySectionStatic}>
         <div className={styles.container}>
           <div className={styles.sectionIntro}>
-            <p className={styles.eyebrowLabel}>How it works</p>
-            <h2 className={styles.storyHeading}>
-              Build and test a circuit step by step
-            </h2>
+            <div className={styles.eyebrowBlock}>
+              <p className={styles.eyebrowLabel}>How it works</p>
+              <h2 className={styles.sectionHeading}>
+                Build and test a circuit step by step
+              </h2>
+            </div>
           </div>
 
           <div className={styles.storyReducedGrid}>
@@ -297,15 +300,17 @@ export function LandingScrollStory({
       ref={sectionRef}
       id="engine"
       className={styles.storySection}
-      aria-label="How Cirkit works"
+      aria-label={`How ${BRAND_NAME} works`}
     >
       <div className={styles.storySticky}>
         <div className={styles.storyLayout}>
           <div className={styles.storyLeftCol}>
-            <p className={styles.eyebrowLabel}>How it works</p>
-            <h2 className={styles.storyHeading}>
-              Build and test a circuit step by step
-            </h2>
+            <div className={styles.eyebrowBlock}>
+              <p className={styles.eyebrowLabel}>How it works</p>
+              <h2 className={styles.sectionHeading}>
+                Build and test a circuit step by step
+              </h2>
+            </div>
 
             <ul className={styles.storyStepList}>
               {steps.map((step, idx) => (
@@ -319,9 +324,12 @@ export function LandingScrollStory({
             </ul>
 
             <div className={styles.storyActionRow}>
-              <Link href={currentStep.ctaHref} className={styles.ghostLink}>
+              <Link
+                href={currentStep.ctaHref}
+                className={`${styles.btn} ${styles.btnPrimary}`}
+              >
                 <span>{currentStep.ctaLabel}</span>
-                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                <ArrowRight size={16} strokeWidth={1.6} aria-hidden="true" />
               </Link>
             </div>
           </div>

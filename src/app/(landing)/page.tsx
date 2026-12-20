@@ -8,7 +8,16 @@ import {
 import { circuitLessons } from "../../content/lessons";
 import { circuitTemplates } from "../../content/templates";
 import { getCurrentSession } from "../../utils/auth";
+import { BRAND_NAME } from "../../lib/brand";
+import type { Metadata } from "next";
+import { homeSeo, homeStructuredData, publicPageMetadata, serializeStructuredData } from "../../lib/seo";
 
+export const dynamic = "force-dynamic";
+export function generateMetadata(): Metadata {
+  const metadata = publicPageMetadata(homeSeo);
+  if (process.env.GOOGLE_SITE_VERIFICATION) metadata.verification = { google: process.env.GOOGLE_SITE_VERIFICATION };
+  return metadata;
+}
 interface RegistryDevice {
   id: string;
   name: string;
@@ -20,25 +29,25 @@ const WORKBENCH_VIEWS: LandingWorkbenchView[] = [
     title: "Circuit Builder",
     category: "Place parts, connect wires, and watch your circuit run live",
     src: "/showcase/circuit-live.png",
-    alt: "Cirkit live workspace showing a working motor and LED circuit",
+    alt: `${BRAND_NAME} live workspace showing a working motor and LED circuit`,
   },
   {
     title: "Clean Diagram",
     category: "A neat wiring diagram you can save or print anytime",
     src: "/showcase/schematic-view.png",
-    alt: "Cirkit clean circuit diagram view with export buttons",
+    alt: `${BRAND_NAME} clean circuit diagram view with export buttons`,
   },
   {
     title: "Parts List",
     category: "Every part and setting organized in one clear table",
     src: "/showcase/component-list.png",
-    alt: "Cirkit parts list table showing each component and its values",
+    alt: `${BRAND_NAME} parts list table showing each component and its values`,
   },
   {
     title: "Parts Library",
     category: `${devicesRegistry.devices.length} ready-to-use components with clear details`,
     src: "/showcase/admin-registry.png",
-    alt: "Cirkit parts library showing available components and pin layouts",
+    alt: `${BRAND_NAME} parts library showing available components and pin layouts`,
   },
 ];
 
@@ -72,7 +81,18 @@ const ENGINE_CAPABILITIES: LandingEngineCapability[] = [
 function groupDevicesByCategory(
   devices: RegistryDevice[],
 ): LandingDeviceGroup[] {
-  const order = ["Basic", "Output", "Power", "Input", "Instruments"];
+  const order = [
+    "Power",
+    "Basic",
+    "Input",
+    "Output",
+    "Instruments",
+    "Logic",
+    "Microcontrollers",
+    "Digital Sensors",
+    "Analog Sensors",
+    "Prototyping",
+  ];
   const grouped = new Map<string, string[]>();
 
   for (const device of devices) {
@@ -107,6 +127,8 @@ export default async function HomePage() {
   const devices = devicesRegistry.devices as RegistryDevice[];
 
   return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData(homeStructuredData()) }} />
     <LandingClient
       isLoggedIn={Boolean(session)}
       userName={session?.user?.name ?? null}
@@ -129,5 +151,6 @@ export default async function HomePage() {
         sectionCount: lesson.sections.length,
       }))}
     />
+    </>
   );
 }
