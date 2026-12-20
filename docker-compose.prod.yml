@@ -1,0 +1,40 @@
+services:
+  electro:
+    build:
+      context: .
+      target: runner
+    container_name: electro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      ENABLE_SEARCH_INDEXING: "${ENABLE_SEARCH_INDEXING:-false}"
+      ENABLE_ESP32: "${ENABLE_ESP32:-false}"
+      ENABLE_RP2040: "${ENABLE_RP2040:-false}"
+      MCU_COMPILER_RUNNER_URL: "${MCU_COMPILER_RUNNER_URL:-}"
+      MCU_COMPILER_AUTH_TOKEN: "${MCU_COMPILER_AUTH_TOKEN:-}"
+    # Restrict the runner's bind address/firewall to the private application network.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:3100:3000"
+    mem_limit: 3g
+    cpus: 2.0
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

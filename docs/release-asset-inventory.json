@@ -1,0 +1,2380 @@
+{
+  "assets": [
+    {
+      "path": "public/art/battery-9v.svg",
+      "sha256": "8ef086c3336b8bcb2ab271174b67676e6f9a34d91c66ee4329b99a14a7995ebc",
+      "bytes": 1866,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/battery-pack.svg",
+      "sha256": "ae55dcd30aacbe0d578a0db27b9d2c11c65444b688a22e302c37b7f98b418e8e",
+      "bytes": 1418,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/capacitor.svg",
+      "sha256": "6ff67f079411fcf78b291a1a6525530696b1cc718f2fdee4da2a43b58c17e9c0",
+      "bytes": 2097,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/dc-motor.svg",
+      "sha256": "be738dd122ad5d354daee39260bcfa8f8aaf7d225f5d0c044992335452486080",
+      "bytes": 2163,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/diode.svg",
+      "sha256": "fd8683ac27a6dc0f70d60d4d86d348c8f5081cc17e17674519a009e6f2947fa4",
+      "bytes": 928,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/esp32-devkit-v1.svg",
+      "sha256": "a7c0fa97482ae422e12f6f8710833d451376f5e969779718ac567e103b866ffa",
+      "bytes": 75512,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/gas-module.svg",
+      "sha256": "de2a1fb43c17192aeeee944bbf0737a48723e77a0c8be4f936e2f717e31db393",
+      "bytes": 18766,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/led-rgb.svg",
+      "sha256": "e3da685338bff4ef0594e76e3be1c1284623878b3bd3881287eabb06ede12039",
+      "bytes": 1529,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/led.svg",
+      "sha256": "c3af760874b5c604952c128c12983c420e8853997c8fae66199fcce529875598",
+      "bytes": 1305,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/login-circuit-raccoon.png",
+      "sha256": "2231a4d391a3ab3ed4f5f618035bc7db72db9e79cb7e9db7276fc112d4debff7",
+      "bytes": 385257,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/mq2-gas-sensor.svg",
+      "sha256": "6c57b2f259ac23e10102530082f067fa56ba1d15ff6cf5152321f0d3cf7f7602",
+      "bytes": 15030,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/multimeter.svg",
+      "sha256": "6ae05a13d4544d57d3395ff2503fe32169652a4d8be83f633152ccbe7038c2c8",
+      "bytes": 1750,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/npn-transistor.svg",
+      "sha256": "596c6cec68593da0b6df33abfd2f6b04167e5cccb7d79cb7112a709b1654d77e",
+      "bytes": 1267,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/positional-servo-horn.svg",
+      "sha256": "3005fc14be4eb251d29391d236088cd95f31d2aae2d793e0bf54791fd30e3cce",
+      "bytes": 1537,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/positional-servo.svg",
+      "sha256": "12c92dfe6420f9b528cd33c763adc01dd3a0402f893c828aa6f7d6624ff5ba39",
+      "bytes": 2833,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/potentiometer.svg",
+      "sha256": "bcc3d03fbffa60deb7acd3681a7378a206642ee4156e8cf80ec3f57838ef1c9f",
+      "bytes": 2327,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/power-supply.svg",
+      "sha256": "dadbd4807625f44be78e1c42be6edee23247ffd65ca01e582ccba5c734a0223f",
+      "bytes": 3970,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/push-button.svg",
+      "sha256": "84e74e792fb1dbc5958190032dc865545102f4402d47f67a0faae1abd395583e",
+      "bytes": 1539,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/resistor.svg",
+      "sha256": "cf0e9fca8b38652764ff98248c12e0f2ac174a76a01f0693e943a461c8bfdc40",
+      "bytes": 1915,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/seven-segment.svg",
+      "sha256": "c5e1e99438b601302f061f0d26aaa9180de50074cb66c699e63b24d58150ebe5",
+      "bytes": 1259,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/smoke-cloud.svg",
+      "sha256": "cc7a24c81aa15ba59f47a771cf22e3cb7ce21e5179e00f54030d1234ae2f6818",
+      "bytes": 3014344,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/soil-moisture-probe.svg",
+      "sha256": "0d3da44ae9b9896e185298c215f667cfff6f745c1da3bc4f2e9eb8ce5711d4bb",
+      "bytes": 2826,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/soil-moisture.svg",
+      "sha256": "1f57c97cc53456604d9c58feb7446fb8363f69b79b9b58e5b3786b91d6c0981e",
+      "bytes": 3288,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/sound-sensor-module.svg",
+      "sha256": "4721a80be04f20b69198ae1c84fad84139e0f6898c48724099daeb369d4804e2",
+      "bytes": 9647,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/switch.svg",
+      "sha256": "4ee72ffe0faa61dce6827ebdb8f35bd02042aa19a21381176b5bfbd3b09ecc9c",
+      "bytes": 1704,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/art/ultrasonic.svg",
+      "sha256": "f2de3e9ee1f1ad4145f5e2de484a3dca01fe4b7bcf7022a8cc6801fd43a92f3c",
+      "bytes": 3867,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/backgrounds.css",
+      "sha256": "c12cf0962f7fcc1c461b9ab8189fe82b6ad95eabff1ce3483efbdae413656259",
+      "bytes": 43022,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/backgrounds.js",
+      "sha256": "ff34c4ee614f635770f82cbee6b903caef92aa7ab19c4274fd37c72cf639b882",
+      "bytes": 9200,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/check.html",
+      "sha256": "7b520d578fa72165216fcbadd7873f8a8fda91b10c980f1801b33866e032e7df",
+      "bytes": 5002,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/check.mjs",
+      "sha256": "7f6d946cfcce8d7af387f2932f22cf1d6206d30188337d538c8d7c2d9988f562",
+      "bytes": 14759,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/demo.html",
+      "sha256": "dab484ad83ddbcf99b55d303b685da36c49cb6d6cd60acb1f382ecf5d09ee9a0",
+      "bytes": 44741,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/index.json",
+      "sha256": "42f026add32f4db7c75a30d8b449ee4a5f48b407690f5bb58fb394b9236655f0",
+      "bytes": 20884,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/backgrounds/pick.mjs",
+      "sha256": "3f628401393b199ca1eb23f783e0f8c7bde27bd7c3ddd0e5f836a15723274f7c",
+      "bytes": 14448,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/demo.html",
+      "sha256": "f859f437c0c4918b28434b469474bc81b26db726ddbcf02eee54eb01dcf4a663",
+      "bytes": 11846,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/diagram.css",
+      "sha256": "4d97783a2cc9a222d66abc13a39aea96cf55540908a9ff6c2b6ba5733c8b33bd",
+      "bytes": 26533,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/diagram.js",
+      "sha256": "0f72140e82bbcf58516baabafd800b9da26cc27fc2753e2c474897158daf96e1",
+      "bytes": 92967,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/lab.html",
+      "sha256": "05083691edfc2c7364e0abc1acd37819086357af7303f0d36d588250a8d40e4e",
+      "bytes": 11617,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/mount.js",
+      "sha256": "245700287070aeaf2a54a6acd73ce319df0a66c4d382338e4517f1c1715b0f73",
+      "bytes": 621,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/diagrams/presets.json",
+      "sha256": "3814d6548ffbe596b00b595dbdb2af09540ca71839b1f576d55f21079769306c",
+      "bytes": 29774,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ascii-shade/effect.js",
+      "sha256": "45bbab6f0c155abea6ad994a1bed952e8dfb1a84cf616bf2cb867cda48231fa6",
+      "bytes": 19132,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ascii-shade/meta.json",
+      "sha256": "24b29c036dd0dc9503dbcccd3800c2af96c4f5477d5d8986da8b6b067835af11",
+      "bytes": 383,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/aurora-curtains/effect.js",
+      "sha256": "c84f7a137aedc61ed0125413aa7dd623cb77acba1d561eb78238b89a6b9034b9",
+      "bytes": 9600,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/aurora-curtains/meta.json",
+      "sha256": "d399883f539d2bb5b3a8a1a3d45ee1eab554f3a86ce1c7cc9575736f3e8f6adf",
+      "bytes": 372,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/bayer-dither/effect.js",
+      "sha256": "d490835fe221904134575be24005faa8302511883a723bbc88b120a6c9ce0257",
+      "bytes": 6231,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/bayer-dither/meta.json",
+      "sha256": "86059de29aabf16e841beebb1cda210fa5fd2a697be893b5e7d7cf9d54d02d08",
+      "bytes": 321,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/caustics/effect.js",
+      "sha256": "f04ff6204ef5ab63301c31cc8bb2bbc7cc1ca12e4b57b247621d87e5892dd247",
+      "bytes": 7632,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/caustics/meta.json",
+      "sha256": "7b5a1a7132e861bed3c4c9c3747ef887d4d864af0c5b506bd6a6e42adcf0addb",
+      "bytes": 368,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/contour-lines/effect.js",
+      "sha256": "205ce1e8577ea798c00647cb26d26b68cc269011e8ab8646df0515e928266d06",
+      "bytes": 8637,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/contour-lines/meta.json",
+      "sha256": "4227a8baef553a534475e23aced9a343f7d49314281ead68e4a532ea50c28e81",
+      "bytes": 368,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/dot-terrain/effect.js",
+      "sha256": "c236b21ae021b0a2777dd228e1f37b262a4c3538fa1e7ddc6da3e50adc277a22",
+      "bytes": 9641,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/dot-terrain/meta.json",
+      "sha256": "3fc824627eeb1ad084127fd9c4c87a7ad9b6427e7adcdea13dbdccb7bd6c1cc6",
+      "bytes": 342,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/dotted-globe/effect.js",
+      "sha256": "d83eb88cc197f03d051877b6f616de4b2ed0ba2940bf7ad1e6b39fc104a44e84",
+      "bytes": 55173,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/dotted-globe/meta.json",
+      "sha256": "492dc2ddb377b8640f65766f3287bb462c929440a082e4edd346e547f88e140c",
+      "bytes": 561,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/duotone-grade/effect.js",
+      "sha256": "1eb611e8c64edbaa6ee0b7807f1bc671385264e4d36fad4f356f14c11dc2c3ce",
+      "bytes": 35173,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/duotone-grade/meta.json",
+      "sha256": "f3eebd4f2f21fbba02472d7d88a8f23a6cf4b872fc136e2965c993d61b534823",
+      "bytes": 407,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/edge-glow/effect.js",
+      "sha256": "63f197a0194ac27d72f8d092a9c7b83cd0355046936e9bde23b2e881f36aa562",
+      "bytes": 11133,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/edge-glow/meta.json",
+      "sha256": "a11d15a3b854a32115d4e08b839cfb9767e057f4a7cefc42fedd7318c294010b",
+      "bytes": 439,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/film-light-leak/effect.js",
+      "sha256": "14c3eb4a28fb9badce649778b0d22cc7a8c235e24649d46d016f480f16bfbf1e",
+      "bytes": 12730,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/film-light-leak/meta.json",
+      "sha256": "f9250b7ec26cefadd6f9519aaf645876ee0a01d025bf62306c291060234a48f7",
+      "bytes": 354,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/fluted-glass/effect.js",
+      "sha256": "cc90c51588caf3f3bbb67ec6c679a491be8d8495cab17deaf34691b2190bcf59",
+      "bytes": 10121,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/fluted-glass/meta.json",
+      "sha256": "c5563d2db68a469c1ddcc08fb4692b011c2b6e1c4eedd0ca1b2b67c7e37224c3",
+      "bytes": 315,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/fx.js",
+      "sha256": "3c4620e7da0e9444219763c877db38a78142d1c3fff80bd45b77886163158c6c",
+      "bytes": 42400,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/gallery.html",
+      "sha256": "8c34a04ad0c189d0dcee10061a53e9b0a896481ac09f73b809149d2868e3c300",
+      "bytes": 38822,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/god-rays/effect.js",
+      "sha256": "fe80e00464b72003070f3dd5918f6c64c3d87ad2ceb40bc8e7da9a684cecf7d2",
+      "bytes": 9554,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/god-rays/meta.json",
+      "sha256": "0af9d2cfe1b0ceb5e476d35dc0272eaba48357c3bdd6a9c6c746b53ed4352fcc",
+      "bytes": 329,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/gradient-mesh/effect.js",
+      "sha256": "a0e503c0025908635c14ede7173bd908a100500809b1d3ce9523e523a56e032d",
+      "bytes": 11503,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/gradient-mesh/meta.json",
+      "sha256": "41f49e700e25be75c497d78cfa03c1d08cc55a31a86670208d5ddda993f4420d",
+      "bytes": 344,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/grain-gradient/effect.js",
+      "sha256": "61827f4146d874ddab6c02c7e8108a82f4b7cf6ba2ebe52250d2120492bd24ff",
+      "bytes": 8501,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/grain-gradient/meta.json",
+      "sha256": "288761882e5ad966f26f55081835688592d3556c53ab03750a25d6c501e7f678",
+      "bytes": 321,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/grid-pulse/effect.js",
+      "sha256": "cbbc0e7b0428057433fa0456ad13470e5f6b4b3effbcadc29bbee1e10c4cc3da",
+      "bytes": 19447,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/grid-pulse/meta.json",
+      "sha256": "80eaf5a69be1dfda60b71a0a4965401618a58887f63dbd023b5edecadcef5a72",
+      "bytes": 353,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/halftone-screen/effect.js",
+      "sha256": "c8c0f29f6afa36dd01cef48085052f60505730ed97c9573cc22748858c7d95fb",
+      "bytes": 13371,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/halftone-screen/meta.json",
+      "sha256": "057b701f76d44a31fba3ecccfca958560fa59c360f1879abe34a20aff6df99f2",
+      "bytes": 352,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/index.json",
+      "sha256": "ce9522adcaaa641b547c442b5386140c808a114404dcefe359a86d6082640d15",
+      "bytes": 39849,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/lab.html",
+      "sha256": "0026115a70b9d445faeada14304199d305b491590e57f36dd053ad79ff61be38",
+      "bytes": 32151,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/line-engraving/effect.js",
+      "sha256": "90c780b67dd75c7c2776ee48c5ecb362945d6d2cacd9da7830a65268ba725a18",
+      "bytes": 13010,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/line-engraving/meta.json",
+      "sha256": "acf43d6aa985c342f3b81467ed6e8c421e57b6a58f580346ce5dcb6c0ae77f16",
+      "bytes": 353,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/orb-sphere/effect.js",
+      "sha256": "fda0c7ab73fca07fa3c9839e41003895133a2817c9506aaea39b3f55609c182b",
+      "bytes": 14876,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/orb-sphere/meta.json",
+      "sha256": "f2fd4c050b2ba2936780ac002d1f15c81e99ab80b2714e6d5f096c4d274c88cc",
+      "bytes": 377,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/painterly-landscape/effect.js",
+      "sha256": "7d592e4310b38f11d3ddc8b9fe86bc3a2b63be3bb602daf1ef10ab8df538c5d0",
+      "bytes": 13427,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/painterly-landscape/meta.json",
+      "sha256": "99fad8bba209cac20582aff82de82136b8e5affc5ec8222f036e0927cb0ca9ff",
+      "bytes": 374,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/pick.js",
+      "sha256": "b60bef1638d9780d7763837538a14b139d24eb34eb4543adefe6d0a931b72f2a",
+      "bytes": 10570,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/prism-dispersion/effect.js",
+      "sha256": "31dada6ce143187259bca00af4b15573eb859d466a792d831bdaad084ba9495a",
+      "bytes": 10017,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/prism-dispersion/meta.json",
+      "sha256": "6188be3ac81e93b0c78f4cbd91e9da30a19846b17ea4cce62ded100fa6d50ac4",
+      "bytes": 342,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/README.md",
+      "sha256": "decd9d34bfd832fd76b54db9120a29918621e4961155729cc7bdce3ec607b5c2",
+      "bytes": 10191,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ridgeline/effect.js",
+      "sha256": "1696fb0797dd04cc6f9a52a2ab50d89fb6b0f9963789bfe0271085519aeeb184",
+      "bytes": 20094,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ridgeline/meta.json",
+      "sha256": "35ddd47bbd837b3db940618e73eca90b7afab906cd337c43798b18f5e974a46b",
+      "bytes": 473,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ruled-grounds/effect.js",
+      "sha256": "ba38dae4724a36d01cc0ff8dcd9cb82014bf7f022ffd84191ebb0e3105a8ac34",
+      "bytes": 11820,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/ruled-grounds/meta.json",
+      "sha256": "1c593c33c346489bbaab82785f5a028e2f040686111e5e31750fe533138a8786",
+      "bytes": 367,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/silk-folds/effect.js",
+      "sha256": "2b44e843d58c49611a2fe99b7aae1c5c9c2961baa314e2e2db069c98afa69faf",
+      "bytes": 10887,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/silk-folds/meta.json",
+      "sha256": "cadd75c4e528cf9ecb323ea0d2ea6a698c6acaa6495bc3bd344ec3762979de8a",
+      "bytes": 358,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/soft-light-bars/effect.js",
+      "sha256": "f22d4f6c4ad106c9994c57bdd789bbd2f8c3d7880b46ad1735b85cea2813e1e7",
+      "bytes": 22015,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/soft-light-bars/meta.json",
+      "sha256": "90c3e0350dd65664bc1a91b93381ef695b21d02696d9509b322f58303d1d3080",
+      "bytes": 402,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/spotlight-cone/effect.js",
+      "sha256": "50eedff3b39d8b36d3c21fb1a1aee34ffd5468cb936aca0840a91d4d75f3ddef",
+      "bytes": 7615,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/effects/spotlight-cone/meta.json",
+      "sha256": "dc8c072fa1d2ff02e82efc7cb51a5a5206694dafaea8832d3be28cded70226a7",
+      "bytes": 360,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/icon.css",
+      "sha256": "9d57b15e78f58daf1d2a4402dabd83b2e246b638dfc626effc226705232d834b",
+      "bytes": 14157,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/icons-credits.json",
+      "sha256": "d6e4d75d5c4ddf2b659abfce5db3a61939d92908295cc134e31f6ab4d0679ccb",
+      "bytes": 1752,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-activity.svg",
+      "sha256": "00d0e776d38ca8d9bd9091818151b9a8f801a34c545450db598989d72433e20c",
+      "bytes": 419,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-cpu.svg",
+      "sha256": "2ce721e4f7bd55bf279042d63cb4bf17a4ca15ce9219217a94c44d837ee26714",
+      "bytes": 483,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-file-text.svg",
+      "sha256": "d3cbec15dbc5a9a5becce9087f47ea714cb72dd02630255157ef9b2821d07383",
+      "bytes": 468,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-git-branch.svg",
+      "sha256": "312d0748b2e465256b563aa71d314e8ccf47f9c7a2c850b8051f0a1302e1ce8b",
+      "bytes": 385,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-triangle-alert.svg",
+      "sha256": "379ecb067fce12a86e9fab5ef77e69f51580ccdb309d91b964dab434aeff14a0",
+      "bytes": 385,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/icons/ui-zap.svg",
+      "sha256": "b6a3373494dce8780dfaa2f76bd2ad89250f26e3bd920ab80d87abba56398ba6",
+      "bytes": 452,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/layout/layout.css",
+      "sha256": "f8aa0069cb9142e6ec3eee6e99c7abf3aa9712fbbf66e379d928702425f8ff29",
+      "bytes": 46058,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/layout/layout.js",
+      "sha256": "57a2ebff4b6b64d50d4cc45fe6263e6ed3a2fcee0f2a07656b55eb63e6bd0be0",
+      "bytes": 15440,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/index.json",
+      "sha256": "65953514e775b5313ef90f3cd0831bb1b340798b7df66510e6ee524334a5c911",
+      "bytes": 22718,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/letters-assemble/demo.html",
+      "sha256": "6999987588a6869890482b2057e7c887181751edfd9deaa0f5fee18224fcc541",
+      "bytes": 4376,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/letters-assemble/meta.json",
+      "sha256": "fc551e0ef8ceab14e7697eacdfe9af7479307d8cae42caa383b96a14eebe97d4",
+      "bytes": 1069,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/letters-assemble/moment.css",
+      "sha256": "cbfe079397c7476b55e69b663b4c9b790664f021d91d2d94358f958a0131e6c4",
+      "bytes": 1095,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/letters-assemble/moment.js",
+      "sha256": "3e9d8063c0a6b507a40ba6d02d1338c0e9e154e8ab7c88e9f35a50a6aa4662c5",
+      "bytes": 3082,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/lib.js",
+      "sha256": "3996d0c693f6468419942b77d2bbdd611cb93ba5d3987275f4019ad80a6a5854",
+      "bytes": 10957,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/moments/moments.js",
+      "sha256": "9f66dcdc827f08c648bdd7cd3aa5c0631a355a6c4d3f0bc8a5d8d1af5aacc277",
+      "bytes": 6242,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/motion/_hover-test.html",
+      "sha256": "9611a7a9ad6555efa91c3db5492648ca235c9dc1295b042b26d3c4968f79aa66",
+      "bytes": 1500,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/motion/demo.html",
+      "sha256": "67c3a532b81f58449a3597998079a00eba7beab689613a21ea99e10b084901a4",
+      "bytes": 35428,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/motion/meta.json",
+      "sha256": "684fa9d62fa64fd76452b4a9c4e335025802f7829ac9e8e2fae5f077360a9067",
+      "bytes": 2821,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/motion/motion.css",
+      "sha256": "aab949eff518c7f799d8d7c34032d8c94cb49d9cef178eebb19a5af0d1d44551",
+      "bytes": 26038,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/motion/motion.js",
+      "sha256": "3c9b0918f13a7292b93741ff409cd58350618e5c063af98e406356bc3d439f8d",
+      "bytes": 23768,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/system.css",
+      "sha256": "85999d756c3c66465f1937f3bea6f629e32abfde2e56f1a8a3d304f18d5bc93b",
+      "bytes": 104274,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/system.js",
+      "sha256": "b1fcea8a933e74550cd812c31887a1c5f6f548d7de51e169a26b5ccd343c1c50",
+      "bytes": 36316,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/base.css",
+      "sha256": "454353be5adc157f3f6562248ba941fbb9500af004e6f506d83581df9e155af6",
+      "bytes": 16378,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/cards.css",
+      "sha256": "81edd1470d338fe45208f90ee79c2f103f812432020ac5bdcc024ebf983519ae",
+      "bytes": 22439,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/checklist/fragment.css",
+      "sha256": "53b65f892fe9831d73d3b57846305de0c7f7c617ef34f346f8ba3a702f2b9bb4",
+      "bytes": 2257,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/checklist/fragment.html",
+      "sha256": "cb678e8c0cd33d6aa80f9d7ed2391e5f929e12a5c1c2c84a48d442e9fc069c43",
+      "bytes": 1341,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/checklist/fragment.js",
+      "sha256": "f30cf0c9dabe956c1f50e6f40e68267f0c8cf082dcb044821b7fbd135bb82cb6",
+      "bytes": 1565,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/checklist/meta.json",
+      "sha256": "c83cf0bb39ddee41984cbd75aba33f35f9abbce8662349c71d267707459da42e",
+      "bytes": 922,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/code/fragment.css",
+      "sha256": "126d15e02c4884411321c8aa343e507ce325f50c9c8d267565e35b7a722f4fd8",
+      "bytes": 2715,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/code/fragment.html",
+      "sha256": "08cbfbd28d5a28eb83028af156b65716dd5b851c3aa8c13cc5c0bedf458dc342",
+      "bytes": 1623,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/code/fragment.js",
+      "sha256": "ac34bb4c42164c909671a0c3c893b0d07c309ec965190c27e27c5e08a46283ff",
+      "bytes": 1824,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/code/meta.json",
+      "sha256": "e91625da6a39b4e5758db7daffe8848711c0e7330f6e9e8bddbc3841231925ad",
+      "bytes": 876,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/Arduino UNO Board Infographic.png",
+      "sha256": "ff2f005874be5913ec3a6c881ce3c6c5936a14de63181a8d515d403c62cf9acb",
+      "bytes": 1444554,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/asana.svg",
+      "sha256": "7b7049e99dd451b986d49f00c0676d5d3d73aeb6e6d748304397926f72e58aba",
+      "bytes": 1006,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/calendly.svg",
+      "sha256": "25b7c24e93204d2637f2c4aba0c233f33e4359946d69aea067cd2d942a5b9942",
+      "bytes": 1894,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/confluence.svg",
+      "sha256": "edaf48c829d608bf08016b97d73173ce4809b20b7403f4de0bde2d903eb66052",
+      "bytes": 2426,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/docker.svg",
+      "sha256": "13d547a146356a4ff429999aad8cf1a9438a33d3b9f68d97f60f3fbf3f10c24f",
+      "bytes": 2227,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/dropbox.svg",
+      "sha256": "44559cd70ccf4983c7c7f307beddc5ae84942b2f58b04720decdd25458ea8386",
+      "bytes": 622,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/figma.svg",
+      "sha256": "7a78d5a161f405e36227f03ef2014c6ceb4abf212de239da6f8bfe8fe36312c8",
+      "bytes": 842,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/git.svg",
+      "sha256": "ac1997ed69827b33ea6710d32f12010825bf7dd7748a58f9318300649281f198",
+      "bytes": 1556,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/github.svg",
+      "sha256": "2a56f2cc6ca91fbe5ab80093824cf913d3a090ddce7801ed6c2c86217012761a",
+      "bytes": 3771,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/gitlab.svg",
+      "sha256": "5d7e3ba5622b858ba4db6e27401e44e9734fee4c1787ea7ab809a9951ec213af",
+      "bytes": 2590,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/gmail.svg",
+      "sha256": "baf8a553ed4357e86187abac3be0ca802f45dddc13e5703b2a827c6766240845",
+      "bytes": 1754,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/google-docs.svg",
+      "sha256": "1af302d7b9941743a752f242724e3eab2ef138414aa16da09b621ea4b9ff1d70",
+      "bytes": 400,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/google-drive.svg",
+      "sha256": "3e8edd5901eb5e2b14d1aaae9e97c045892595f8749e5467705fc3267a75c28f",
+      "bytes": 2132,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/icons-credits.json",
+      "sha256": "d258d3d2d2f0a686f947386afb42fb4952b09fe566e9705a225c6732308f2ebf",
+      "bytes": 11023,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/intercom.svg",
+      "sha256": "416476b5e0995c017ba71cf489d5c1b5523bf159e9917331a52503795ccb4b4a",
+      "bytes": 5313,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/jira.svg",
+      "sha256": "1a4da8e1a5ce22d7468973847afb635e5bb37041825781f4d15772c09871f938",
+      "bytes": 1794,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/kubernetes.svg",
+      "sha256": "313240c7706914d8237b92e1bd191b9c4def1f77e8becfd59fcc0359f1dbdf6f",
+      "bytes": 15248,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/linear.svg",
+      "sha256": "94e9ba50289d52d24a39b92b21e4c9a6e4401da2cd2ffe149b719f776ef7c6dd",
+      "bytes": 1683,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/mastercard.svg",
+      "sha256": "00fe7ae52448e5c8b443c6d41442163aa6205a78861f29776caddf09fd46d99b",
+      "bytes": 8041,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/md.svg",
+      "sha256": "f116c8ab3123ad4727e7a42d50d19b549978da9f466330a01b8a2104a9ee4c51",
+      "bytes": 343,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/messenger.svg",
+      "sha256": "db247f66ca04d90dc1c8deaa0dc45f352f531970c8d6976f018bfd8451384a5d",
+      "bytes": 1673,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/nodejs.svg",
+      "sha256": "492ab889bdf5c789bc4dbb26826521efdccd63d37dadd4e6c7a23852e2325940",
+      "bytes": 3204,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/notion.svg",
+      "sha256": "50cf88e9e1bc8a189da88cb3d859c4d02b579284dfa666c7f24732e43291870e",
+      "bytes": 2881,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/npm.svg",
+      "sha256": "ab2dc7afc1c5f42684c3756adc9aee8f9f6e2e9731fc2778ea821f143e4292ff",
+      "bytes": 284,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/shopify.svg",
+      "sha256": "dbaa1d143297c46f21d00a59f705b33ae4daebe8d01f6a0bfbc9604b6974ff36",
+      "bytes": 3250,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/si-mastercard.svg",
+      "sha256": "1e1066a69da3e4fc33cbdae81ad6fa6206df1eafad47b1c18e80ac9148d74a8c",
+      "bytes": 873,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/slack.svg",
+      "sha256": "023c7c6748ec8962896f48f5bcb9509d65aa7fa36df9076754739ef13fa4398e",
+      "bytes": 2676,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/typescript.svg",
+      "sha256": "8b07ad02f88d0587d62d46e0f4f0e5dc3c303a7e9c0e6f1a57e69eca746d52d2",
+      "bytes": 2429,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/vercel.svg",
+      "sha256": "3e7c6c93fb4fe0a3cb670ddb68905843c477f098df7bbf80e3f75c048ec632f9",
+      "bytes": 214,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/visa.svg",
+      "sha256": "b80e5d563630c4705a418a6cabb90d89ab801ef351ff48e21a24cb784ed3440a",
+      "bytes": 2197,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/whatsapp.svg",
+      "sha256": "460d98ce0c74119f5d63250cb1c42dd0956bbc64ccbab6c7d030a32ed584c594",
+      "bytes": 4138,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/icons/zendesk.svg",
+      "sha256": "7791b0dff1181180c930fe83a031f49596c345f00ec3e05f62a25b936d080c29",
+      "bytes": 642,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/index.json",
+      "sha256": "373a23e996a3f58acd6ce114609b63928f54d2352555d7f00f1876c669b2cc30",
+      "bytes": 32089,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/notify/fragment.css",
+      "sha256": "ec96c09dbef36190017bb5f35b54395660707498ba0b85f387d828b0687a5f83",
+      "bytes": 1984,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/notify/fragment.html",
+      "sha256": "e7b6f938e9319ac330e16397393559ccb287635db92a242d56b96bfc464936df",
+      "bytes": 1036,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/notify/fragment.js",
+      "sha256": "13cc638a343be68fb171da0c26b89f52d2006b1c17e136e1a6c0aefd020442a6",
+      "bytes": 2808,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/notify/meta.json",
+      "sha256": "75cdca3cb4d0eca4e8c69d6bf151bb776cd61d1606973fbd9a4d8cdc77d5bfd7",
+      "bytes": 1120,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/slider/fragment.css",
+      "sha256": "3c66af2d02d813712038f95df32a97bba9979bf4c48d10c04f2cc58b2536d5ae",
+      "bytes": 3176,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/slider/fragment.html",
+      "sha256": "584e531d5eddf7544e4381b634008876f8634f338a58301558620d432c930c2d",
+      "bytes": 1366,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/slider/fragment.js",
+      "sha256": "01889dcd0db9dd9f31fd64ec20cec901a150a36c53fcee58ad89e15f3e9c340d",
+      "bytes": 3029,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/slider/meta.json",
+      "sha256": "4a743d47f9de015f9b0ec286923bcf14070760aee8600c5e8cbc3df8f6555ba0",
+      "bytes": 1521,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/ui.js",
+      "sha256": "07484a033a75b5ac12d1759087fc91d72f2532e6c670de1448e185a5a60e4011",
+      "bytes": 41169,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/window/fragment.css",
+      "sha256": "83351ec1e4c7bab832cb5aed72e5ba61bfcd4539a90c5dcd2820ecf04ceb1705",
+      "bytes": 7284,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/window/fragment.html",
+      "sha256": "cd12a30a6ddf4fd7852231cbb94b390e161632ee640a14710b102f3994adbbd3",
+      "bytes": 4098,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/window/fragment.js",
+      "sha256": "6325220227168b70f2b4cb65d0d4f29046b89a078aaca866ada790b6fe9e6137",
+      "bytes": 2681,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/ui/window/meta.json",
+      "sha256": "97fe4984d7f1ce16db39157a9c34ad96cd386c7e7163c8f41ac7606712d46ee9",
+      "bytes": 1416,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/knob.wav",
+      "sha256": "84d722ae240c3898b4a4838060dc92fb0b6209d99a601b02e1176346a239c09b",
+      "bytes": 5222,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/multimeter.wav",
+      "sha256": "b64ae56b86270798cac1c73336c603f162de1a38af6eddc22eb09a625381a583",
+      "bytes": 58642,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/pa_switch_on.wav",
+      "sha256": "03e0e81d06b338b4ace5614b5a5bfc8733057f694effadc589872c0695444cc4",
+      "bytes": 17926,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/ps_switch_off.wav",
+      "sha256": "ad68017b929b8b7dcaa5f676ac2a317318f8de63e5fa015350b6b7272e0efbf7",
+      "bytes": 30134,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/push_button.wav",
+      "sha256": "633705c43dfc8e9143084b83fc23e34e49a6694f1936bc0eef9d4e0c42dbbcc3",
+      "bytes": 30672,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/slide_switch_off.wav",
+      "sha256": "ae5ca4be84c7a5f67feda1ba3825d44624b34dd01f5fe0ec0a9690903f4d92e1",
+      "bytes": 8858,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/audiofx/slide_switch_on.wav",
+      "sha256": "1e658e5291af1e3c44f888c26d0ffe8de5e87e35d439d14965ff473cdb8fb1ed",
+      "bytes": 12050,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/favicon.svg",
+      "sha256": "e26bd57190e4980c144a25d41fd425b47b1906adfd29205060865aeb074443cb",
+      "bytes": 369,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/admin-registry.png",
+      "sha256": "072843cee60e6435ffbbba3d17cc42ad0751f2b451281248277bfbfdbdb876fd",
+      "bytes": 386234,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-01.png",
+      "sha256": "e9687dd4a1187d91074f445d79921a23a3a656981740a6bb5d93e45fb45fbc24",
+      "bytes": 227394,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-02.png",
+      "sha256": "967831a0e65a1ed5b982e28168e7dd1e4efd67016e8473b1f192de81a95949ca",
+      "bytes": 240532,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-03.png",
+      "sha256": "4624094e5bf7f70baaa225c60c4df899fb53a72929ea6fd7d8b8b774ff1befbd",
+      "bytes": 242345,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-04.png",
+      "sha256": "841ab41d9e61b74e628cd5ceffb34a2f6a12cfd5b4cc27cc965144a8bdfa84e5",
+      "bytes": 243137,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-05.png",
+      "sha256": "686e51fe794f4119a849d0409047d1de93e14ed3b712d6c2ce0470e3ff1800c7",
+      "bytes": 258497,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/build-06.png",
+      "sha256": "3d02f7a359c8551744984452127713a84a3184aa95a95106d4f55f8f4321447d",
+      "bytes": 117074,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/circuit-live.png",
+      "sha256": "b6aa56fe11bbcb2acb113d907a5f4e39623619acf450aabe92a1683060bd9684",
+      "bytes": 165944,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/component-list.png",
+      "sha256": "baf6a44df7ce27943c759f5957bc28cddec68df74370997fd14cd52d38951458",
+      "bytes": 193209,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/showcase/schematic-view.png",
+      "sha256": "4d8d1a558c239945aa1dbf9879fd5ee2e6d6e8b43843bd0ee5517fa50baa93bd",
+      "bytes": 168574,
+      "provenance": "REVIEW_REQUIRED"
+    }
+  ],
+  "productionDependencies": [
+    {
+      "path": "node_modules/@alloc/quick-lru",
+      "version": "5.3.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/core",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/drizzle-adapter",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/kysely-adapter",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/memory-adapter",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/mongo-adapter",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/prisma-adapter",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/telemetry",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-auth/utils",
+      "version": "0.5.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@better-fetch/fetch",
+      "version": "1.3.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@dimforge/rapier3d-compat",
+      "version": "0.12.0",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@emnapi/runtime",
+      "version": "1.11.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@img/colour",
+      "version": "1.1.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@img/sharp-darwin-arm64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-darwin-x64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-freebsd-wasm32",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-darwin-arm64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-darwin-x64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-arm",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-arm64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-ppc64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-riscv64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-s390x",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linux-x64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linuxmusl-arm64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.5",
+      "declaredLicense": "LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-arm",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-arm64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-ppc64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-riscv64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-s390x",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linux-x64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linuxmusl-arm64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-linuxmusl-x64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-wasm32",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
+    },
+    {
+      "path": "node_modules/@img/sharp-webcontainers-wasm32",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@img/sharp-win32-arm64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0 AND LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-win32-ia32",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0 AND LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@img/sharp-win32-x64",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0 AND LGPL-3.0-or-later"
+    },
+    {
+      "path": "node_modules/@jridgewell/gen-mapping",
+      "version": "0.3.13",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@jridgewell/remapping",
+      "version": "2.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@jridgewell/resolve-uri",
+      "version": "3.1.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@jridgewell/sourcemap-codec",
+      "version": "1.6.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@jridgewell/trace-mapping",
+      "version": "0.3.31",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@monaco-editor/loader",
+      "version": "1.7.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@monaco-editor/react",
+      "version": "4.7.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/env",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-darwin-arm64",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-darwin-x64",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-freebsd-wasm",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-linux-arm64-gnu",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-linux-arm64-musl",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-linux-riscv64-gnu",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-linux-x64-gnu",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-linux-x64-musl",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-webcontainers-wasm",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-win32-arm64-msvc",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/safe-image-optimization-win32-x64-msvc",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-darwin-arm64",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-darwin-x64",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-linux-arm64-gnu",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-linux-arm64-musl",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-linux-x64-gnu",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-linux-x64-musl",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-win32-arm64-msvc",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@next/swc-win32-x64-msvc",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@noble/ciphers",
+      "version": "2.5.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@noble/hashes",
+      "version": "2.5.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@opentelemetry/api",
+      "version": "1.9.1",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@oxc-project/types",
+      "version": "0.161.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@prisma/client",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/config",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/debug",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/engines",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/engines-version",
+      "version": "7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/fetch-engine",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@prisma/get-platform",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@radix-ui/react-compose-refs",
+      "version": "1.1.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@radix-ui/react-slot",
+      "version": "1.5.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@radix-ui/utils",
+      "version": "0.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm-eabi",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-android-arm64",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-arm64",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-darwin-x64",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-freebsd-x64",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-gnu",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-arm64-musl",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-ppc64-gnu",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-s390x-gnu",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-gnu",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-linux-x64-musl",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-openharmony-arm64",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-wasm32-wasi",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-arm64-msvc",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/binding-win32-x64-msvc",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@rolldown/pluginutils",
+      "version": "1.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@standard-schema/spec",
+      "version": "1.1.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@swc/helpers",
+      "version": "0.5.24",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/@tailwindcss/node",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-android-arm64",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-darwin-arm64",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-darwin-x64",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-freebsd-x64",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-linux-arm-gnueabihf",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-linux-arm64-gnu",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-linux-arm64-musl",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-linux-x64-gnu",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-linux-x64-musl",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core",
+      "version": "1.11.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime",
+      "version": "1.11.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads",
+      "version": "1.2.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime",
+      "version": "1.2.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util",
+      "version": "0.10.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib",
+      "version": "2.8.1",
+      "declaredLicense": "0BSD"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-win32-arm64-msvc",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/oxide-win32-x64-msvc",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tailwindcss/postcss",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@tweenjs/tween.js",
+      "version": "23.1.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/chai",
+      "version": "5.2.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/deep-eql",
+      "version": "4.0.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/estree",
+      "version": "1.0.11",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/node",
+      "version": "26.6.12",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/react",
+      "version": "19.3.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/react-dom",
+      "version": "19.3.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/stats.js",
+      "version": "0.17.4",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/three",
+      "version": "0.187.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/trusted-types",
+      "version": "2.0.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@types/webxr",
+      "version": "0.5.24",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@vitest/mocker",
+      "version": "5.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@vitest/spy",
+      "version": "5.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/@vscode/diff",
+      "version": "0.0.2-145",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/assertion-error",
+      "version": "2.0.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/avr8js",
+      "version": "0.21.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/baseline-browser-mapping",
+      "version": "2.11.44",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/better-auth",
+      "version": "1.7.30",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/better-call",
+      "version": "1.4.6",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/c12",
+      "version": "3.1.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/caniuse-lite",
+      "version": "1.0.30001833",
+      "declaredLicense": "CC-BY-4.0"
+    },
+    {
+      "path": "node_modules/chai",
+      "version": "6.3.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/chokidar",
+      "version": "4.0.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/citty",
+      "version": "0.1.6",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/class-variance-authority",
+      "version": "0.7.1",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/client-only",
+      "version": "0.0.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/clsx",
+      "version": "2.1.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/confbox",
+      "version": "0.2.4",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/consola",
+      "version": "3.4.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/csstype",
+      "version": "3.2.4",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/deepmerge-ts",
+      "version": "7.1.5",
+      "declaredLicense": "BSD-3-Clause"
+    },
+    {
+      "path": "node_modules/defu",
+      "version": "6.1.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/destr",
+      "version": "2.0.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/detect-libc",
+      "version": "2.1.2",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/dompurify",
+      "version": "3.4.17",
+      "declaredLicense": "(MPL-2.0 OR Apache-2.0)"
+    },
+    {
+      "path": "node_modules/dotenv",
+      "version": "16.6.1",
+      "declaredLicense": "BSD-2-Clause"
+    },
+    {
+      "path": "node_modules/effect",
+      "version": "3.21.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/empathic",
+      "version": "2.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/enhanced-resolve",
+      "version": "5.27.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/es-module-lexer",
+      "version": "2.3.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/estree-walker",
+      "version": "3.0.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/expect-type",
+      "version": "1.4.0",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/exsolve",
+      "version": "1.3.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/fast-check",
+      "version": "3.23.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/fdir",
+      "version": "6.5.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/fflate",
+      "version": "0.8.4",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/framer-motion",
+      "version": "15.0.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/fsevents",
+      "version": "2.3.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/giget",
+      "version": "2.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/graceful-fs",
+      "version": "4.2.12",
+      "declaredLicense": "BlueOak-1.0.0"
+    },
+    {
+      "path": "node_modules/jiti",
+      "version": "2.7.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/jose",
+      "version": "6.3.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/kysely",
+      "version": "0.29.9",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/lightningcss",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-android-arm64",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-darwin-arm64",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-darwin-x64",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-freebsd-x64",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-linux-arm-gnueabihf",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-linux-arm64-gnu",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-linux-arm64-musl",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-linux-x64-gnu",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-linux-x64-musl",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-win32-arm64-msvc",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lightningcss-win32-x64-msvc",
+      "version": "1.33.0",
+      "declaredLicense": "MPL-2.0"
+    },
+    {
+      "path": "node_modules/lucide-react",
+      "version": "1.91.0",
+      "declaredLicense": "ISC"
+    },
+    {
+      "path": "node_modules/magic-string",
+      "version": "1.4.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/marked",
+      "version": "14.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/meshoptimizer",
+      "version": "1.1.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/monaco-editor",
+      "version": "0.58.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/motion",
+      "version": "15.0.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/motion-dom",
+      "version": "15.0.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/motion-utils",
+      "version": "15.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/nanoid",
+      "version": "3.3.20",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/nanostores",
+      "version": "1.5.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/napi-windows-process-start-time",
+      "version": "0.1.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/next",
+      "version": "16.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/next/node_modules/postcss",
+      "version": "8.5.23",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/node-fetch-native",
+      "version": "1.6.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/nypm",
+      "version": "0.6.12",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/nypm/node_modules/citty",
+      "version": "0.2.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/obug",
+      "version": "3.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/ohash",
+      "version": "2.0.12",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/pathe",
+      "version": "2.0.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/perfect-debounce",
+      "version": "1.0.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/picocolors",
+      "version": "1.1.1",
+      "declaredLicense": "ISC"
+    },
+    {
+      "path": "node_modules/picomatch",
+      "version": "4.0.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/pkg-types",
+      "version": "2.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/pkg-types/node_modules/confbox",
+      "version": "0.3.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/postcss",
+      "version": "8.5.35",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/prisma",
+      "version": "6.19.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/pure-rand",
+      "version": "6.1.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/rc9",
+      "version": "2.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/react",
+      "version": "19.3.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/react-dom",
+      "version": "19.3.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/readdirp",
+      "version": "4.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/rolldown",
+      "version": "1.4.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/rou3",
+      "version": "0.9.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/rp2040js",
+      "version": "1.4.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/scheduler",
+      "version": "0.28.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/semver",
+      "version": "7.8.6",
+      "declaredLicense": "ISC"
+    },
+    {
+      "path": "node_modules/set-cookie-parser",
+      "version": "3.2.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/sharp",
+      "version": "0.35.6",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/source-map-js",
+      "version": "1.3.0",
+      "declaredLicense": "BSD-3-Clause"
+    },
+    {
+      "path": "node_modules/state-local",
+      "version": "1.0.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/std-env",
+      "version": "4.3.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/styled-jsx",
+      "version": "5.1.6",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tailwind-merge",
+      "version": "3.7.3",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tailwindcss",
+      "version": "4.3.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tapable",
+      "version": "2.3.6",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/three",
+      "version": "0.187.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tinybench",
+      "version": "6.2.5",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tinyexec",
+      "version": "1.5.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tinyglobby",
+      "version": "0.2.17",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/tslib",
+      "version": "2.9.1",
+      "declaredLicense": "0BSD"
+    },
+    {
+      "path": "node_modules/typescript",
+      "version": "6.0.3",
+      "declaredLicense": "Apache-2.0"
+    },
+    {
+      "path": "node_modules/undici-types",
+      "version": "8.9.0",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/vite",
+      "version": "8.4.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/vitest",
+      "version": "5.1.2",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/why-is-node-running",
+      "version": "3.2.1",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/zod",
+      "version": "4.6.7",
+      "declaredLicense": "MIT"
+    },
+    {
+      "path": "node_modules/zustand",
+      "version": "5.1.0",
+      "declaredLicense": "MIT"
+    }
+  ],
+  "disclaimer": "Metadata only. Confirm source, authorship, redistribution permission, attribution and original license texts independently."
+}

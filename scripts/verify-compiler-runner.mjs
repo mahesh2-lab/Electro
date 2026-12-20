@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+const url = new URL(process.env.CIRKIT_AUDIT_COMPILER_URL || 'http://127.0.0.1:33400/v1/compile');
+assert.equal(url.hostname, '127.0.0.1', 'This test only targets a local audit runner');
+const token = process.env.MCU_COMPILER_AUTH_TOKEN;
+assert.ok(token && token.length >= 32);
+const body = { boardId: 'arduino-uno', toolchainId: 'arduino-cli-avr', fqbn: 'arduino:avr:uno', files: [{ name: 'sketch.ino', content: 'void setup(){pinMode(13,OUTPUT);} void loop(){digitalWrite(13,HIGH);}' }], libraries: [] };
+const request = (payload, authorized = true) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(authorized ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(payload), signal: AbortSignal.timeout(125000), redirect: 'error' });
+assert.equal((await request(body, false)).status, 401);
+const response = await request(body);
+assert.equal(response.status, 200, 'Compiler runner request');
+const result = await response.json();
+assert.equal(result.ok, true, 'Real AVR compilation failed');
+assert.match(result.hex ?? '', /:00000001FF/);
+const denied = await request({ ...body, libraries: ['AuditUninstalledLibrary'] });
+assert.equal(denied.status, 200);
+assert.equal((await denied.json()).ok, false);
+console.log('Runner authorization, real firmware compilation and uninstalled library denial passed.');
