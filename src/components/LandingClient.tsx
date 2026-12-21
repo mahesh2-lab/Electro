@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BRAND_NAME } from "../lib/brand";
+import { siteAssets } from "../lib/siteAssets";
 import { legalLinks } from "../lib/legal";
 import {
   AnimatePresence,
@@ -29,6 +30,8 @@ export interface LandingWorkbenchView {
   title: string;
   category: string;
   src: string;
+  width: number;
+  height: number;
   alt: string;
 }
 
@@ -193,8 +196,8 @@ function StackedViewCard({
             <Image
               src={view.src}
               alt={view.alt}
-              width={view.src === "/showcase/circuit-live.png" ? 1919 : 2880}
-              height={view.src === "/showcase/circuit-live.png" ? 992 : 1800}
+              width={view.width}
+              height={view.height}
               sizes="(max-width: 960px) 100vw, 1080px"
               className={styles.stackCardImage}
             />
@@ -410,25 +413,7 @@ export function LandingClient({
 
         <header className={styles.nav}>
           <Link href="/" className={styles.wordmark} translate="no">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className={styles.wordmarkIcon}
-            >
-              <rect width="24" height="24" rx="5" fill="currentColor" />
-              <circle cx="7" cy="12" r="2.2" stroke="#6EE7B7" strokeWidth="1.9" />
-              <circle cx="17" cy="7.5" r="2.2" stroke="#6EE7B7" strokeWidth="1.9" />
-              <circle cx="17" cy="16.5" r="2.2" stroke="#6EE7B7" strokeWidth="1.9" />
-              <path
-                d="M9.4 12H12.4L14.9 8.6M12.4 12L14.9 15.4"
-                stroke="#6EE7B7"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-              />
-            </svg>
+            <Image src={siteAssets.brand.mark} width={20} height={20} alt="" className={styles.wordmarkIcon} />
             <span>{BRAND_NAME}</span>
           </Link>
 
@@ -586,10 +571,8 @@ export function LandingClient({
                     }
                   />
                   <Image
-                    src="/showcase/circuit-live.png"
+                    {...siteAssets.showcase.circuitLive}
                     alt={`${BRAND_NAME} workspace showing a live motor and LED circuit`}
-                    width={1919}
-                    height={992}
                     sizes="(max-width: 1496px) 100vw, 1400px"
                     loading="lazy"
                     className={styles.mediaImage}

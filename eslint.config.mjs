@@ -11,6 +11,7 @@ const eslintConfig = [
   {
     ignores: [
       '.next/**', 'out/**', 'dist/**', 'next-env.d.ts',
+      'design-assets/**', // Archived design sources are not application code.
       // Arduino packages and the generated WASM bindings ship with their toolchains.
       '.mcu-toolchain-cache/**',
       'src/simulation/microcontrollers/esp32/vendor/esp_emu.js',

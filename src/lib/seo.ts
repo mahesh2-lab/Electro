@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { seoGuides } from "../content/seoGuides";
 import { productionSiteOrigin } from "./siteOrigin";
+import { siteAssets } from "./siteAssets";
 
 export const PUBLIC_SITE_ORIGIN = "https://cirkit.heymahesh.in";
 export const homeSeo = {
@@ -21,7 +22,8 @@ export function siteUrl(path: string) {
 export function publicPageMetadata(page: Pick<typeof homeSeo, "path" | "title" | "description">): Metadata {
   const index = searchIndexingEnabled();
   const url = siteUrl(page.path);
-  const images = [{ url: siteUrl("/showcase/circuit-live.png"), width: 1919, height: 992, alt: "Cirkit electronics circuit simulation workbench" }];
+  const { src, width, height } = siteAssets.showcase.socialPreview;
+  const images = [{ url: siteUrl(src), width, height, alt: "Cirkit electronics circuit simulation workbench" }];
   return {
     title: page.title,
     description: page.description,
@@ -37,7 +39,7 @@ export function homeStructuredData() {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "WebSite", "@id": siteUrl("/#website"), name: "Cirkit", url: siteUrl("/"), inLanguage: "en" },
-      { "@type": "WebApplication", "@id": siteUrl("/#application"), name: "Cirkit", url: siteUrl("/"), description: homeSeo.description, applicationCategory: "EducationalApplication", operatingSystem: "Web browser", browserRequirements: "Requires JavaScript", screenshot: siteUrl("/showcase/circuit-live.png"), isPartOf: { "@id": siteUrl("/#website") } },
+      { "@type": "WebApplication", "@id": siteUrl("/#application"), name: "Cirkit", url: siteUrl("/"), description: homeSeo.description, applicationCategory: "EducationalApplication", operatingSystem: "Web browser", browserRequirements: "Requires JavaScript", screenshot: siteUrl(siteAssets.showcase.socialPreview.src), isPartOf: { "@id": siteUrl("/#website") } },
     ],
   };
 }

@@ -9,6 +9,7 @@ import { circuitLessons } from "../../content/lessons";
 import { circuitTemplates } from "../../content/templates";
 import { getCurrentSession } from "../../utils/auth";
 import { BRAND_NAME } from "../../lib/brand";
+import { siteAssets } from "../../lib/siteAssets";
 import type { Metadata } from "next";
 import { homeSeo, homeStructuredData, publicPageMetadata, serializeStructuredData } from "../../lib/seo";
 
@@ -28,25 +29,25 @@ const WORKBENCH_VIEWS: LandingWorkbenchView[] = [
   {
     title: "Circuit Builder",
     category: "Place parts, connect wires, and watch your circuit run live",
-    src: "/showcase/circuit-live.png",
+    ...siteAssets.showcase.circuitLive,
     alt: `${BRAND_NAME} live workspace showing a working motor and LED circuit`,
   },
   {
     title: "Clean Diagram",
     category: "A neat wiring diagram you can save or print anytime",
-    src: "/showcase/schematic-view.png",
+    ...siteAssets.showcase.schematic,
     alt: `${BRAND_NAME} clean circuit diagram view with export buttons`,
   },
   {
     title: "Parts List",
     category: "Every part and setting organized in one clear table",
-    src: "/showcase/component-list.png",
+    ...siteAssets.showcase.components,
     alt: `${BRAND_NAME} parts list table showing each component and its values`,
   },
   {
     title: "Parts Library",
     category: `${devicesRegistry.devices.length} ready-to-use components with clear details`,
-    src: "/showcase/admin-registry.png",
+    ...siteAssets.showcase.library,
     alt: `${BRAND_NAME} parts library showing available components and pin layouts`,
   },
 ];

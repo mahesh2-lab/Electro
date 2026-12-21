@@ -26,3 +26,16 @@ export const inter = localFont({
   variable: "--font-inter",
   display: "swap",
 });
+
+// Secondary code/measurement font. Load only when used rather than preloading
+// every weight on both root layouts.
+export const jetbrainsMono = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  preload: false,
+});

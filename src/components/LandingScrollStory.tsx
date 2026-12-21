@@ -12,6 +12,7 @@ import {
 } from "motion/react";
 import styles from "../app/landing.module.css";
 import { BRAND_NAME } from "../lib/brand";
+import { siteAssets } from "../lib/siteAssets";
 
 interface LandingScrollStoryProps {
   isLoggedIn: boolean;
@@ -36,37 +37,37 @@ interface BuildFrame {
 
 const BUILD_FRAMES: BuildFrame[] = [
   {
-    src: "/showcase/build-01.png",
+    src: siteAssets.showcase.build[0],
     alt: `${BRAND_NAME} editor showing a 5 V power supply placed on the circuit grid`,
     stepIndex: 0,
     caption: "Place a power supply from the parts library onto the grid",
   },
   {
-    src: "/showcase/build-02.png",
+    src: siteAssets.showcase.build[1],
     alt: `${BRAND_NAME} editor with a power supply, 150 ohm resistor, and green LED arranged in a row`,
     stepIndex: 0,
     caption: "Add a resistor and an LED next to it in the workspace",
   },
   {
-    src: "/showcase/build-03.png",
+    src: siteAssets.showcase.build[2],
     alt: `${BRAND_NAME} editor showing green wires connecting the power supply positive terminal through the resistor to the LED`,
     stepIndex: 1,
     caption: "Click any pin to draw clean wires from part to part",
   },
   {
-    src: "/showcase/build-04.png",
+    src: siteAssets.showcase.build[3],
     alt: `${BRAND_NAME} editor showing a complete closed LED circuit loop saved automatically`,
     stepIndex: 1,
     caption: "Close the loop back to the negative terminal and save automatically",
   },
   {
-    src: "/showcase/build-05.png",
+    src: siteAssets.showcase.build[4],
     alt: `${BRAND_NAME} running live simulation with 5.00 V, 0.020 A, and a brightly glowing green LED`,
     stepIndex: 2,
     caption: "Press Start Simulation to see 5.00 V, 0.020 A, and the lit LED live",
   },
   {
-    src: "/showcase/build-06.png",
+    src: siteAssets.showcase.build[5],
     alt: `${BRAND_NAME} schematic view displaying the finished LED circuit with SVG and PDF download buttons`,
     stepIndex: 2,
     caption: "Switch to Schematic View anytime to download SVG or PDF",

@@ -11,6 +11,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --no-file-parallelism",
+    "assets:check": "node scripts/check-static-assets.mjs",
+    "assets:audit": "node scripts/audit-release-assets.mjs docs/release-asset-inventory.json",
+    "assets:optimize": "node scripts/optimize-static-assets.mjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy"
   },

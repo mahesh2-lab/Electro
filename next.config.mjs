@@ -24,6 +24,16 @@ const nextConfig = {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
+      ...(process.env.NODE_ENV === 'production' ? [
+        {
+          source: '/:folder(art|showcase|audiofx|assets)/:path*',
+          headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }],
+        },
+        {
+          source: '/favicon.svg',
+          headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }],
+        },
+      ] : []),
     ];
   },
   turbopack: {
