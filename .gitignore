@@ -12,7 +12,10 @@ next-env.d.ts
 .env.*
 
 # Agent skills
+/.codemcp/
+/skills/
+/skills-lock.json
 /.taste-skill/
 /.agents/
 /.claude/skills/
-/.cursor/skills/
+/.cursor/skills/-lock.json
