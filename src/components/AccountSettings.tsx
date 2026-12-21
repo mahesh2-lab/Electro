@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check, Copy, Pencil } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { UserAvatar } from "./UserAvatar";
 import {
   updateProfileName,
   updateUsername,
@@ -22,6 +23,7 @@ export function AccountSettings({
   name: initialName,
   username: initialUsername,
   email,
+  image,
   emailVerified,
   memberSince,
   projectCount,
@@ -30,6 +32,7 @@ export function AccountSettings({
   name: string;
   username: string | null;
   email: string;
+  image?: string | null;
   emailVerified: boolean;
   memberSince: string;
   projectCount: number;
@@ -177,7 +180,7 @@ export function AccountSettings({
       <div className="cb-settings-card">
         <div className="cb-settings-profile-row">
           <div className="cb-settings-avatar" aria-hidden="true">
-            {getInitials(name, email)}
+            <UserAvatar image={image} initials={getInitials(name, email)} size={40} />
           </div>
           <div className="cb-settings-profile-meta">
             <p className="cb-settings-profile-name">

@@ -27,11 +27,14 @@ Verify a sending domain in Resend, configure the required DNS records, and creat
 
 ## Verification lifecycle
 
-- Email signups first request a 16-character, single-use verification code. Only an expiring, hashed verification identifier is stored, not the submitted password or user account.
-- The code expires in 10 minutes; the UI supports requesting another code. The server limits issuance and verification attempts. The limiter is per process; add a shared gateway or distributed limiter for a multi-replica deployment.
-- Once the code is consumed, Better Auth creates the verified user and password credential. The client then signs in normally. Existing unverified password users receive a verification link on sign-in.
+- Email signups first request a six-digit, single-use OTP. The server stores only an expiring, keyed verification digest tied to the email and a random signup challenge, not the submitted password or user account.
+- The code expires in 10 minutes; resending replaces the current challenge after delivery succeeds. The server allows up to three sends per email in 15 minutes and five verification attempts per email in 10 minutes, with additional global limits. The limiter is per process; add a shared gateway or distributed limiter for a multi-replica deployment.
+- Once the code is consumed, Better Auth creates the verified user and password credential. The client then signs in normally. Existing unverified password users can finish verification through signup with their original password plus the OTP, without creating a duplicate account or receiving a verification link. Automatic verification-link emails are disabled.
+- If an OTP is verified for an already-verified account, signup returns a conflict without changing its credentials. The UI attempts ordinary password sign-in and offers the original sign-in method if the password does not match.
 - Google and GitHub registrations require a verified provider email and acceptance of the current terms. OAuth users with an unverified provider email are rejected before a user is created.
 - Social-only accounts confirm permanent account deletion with a single-use email code; password accounts retain password-confirmed deletion.
+- Profile photos are refreshed from Google or GitHub on each social sign-in without replacing the local display name. Email sign-ins and provider profiles without photos use a deterministic DiceBear Bottts avatar. Only a keyed, opaque seed is sent to DiceBear, not the email address. Initials remain the fallback if images cannot load.
+- DiceBear's hosted API is intended for non-commercial use. For a commercial or higher-volume deployment, self-host its API and set `NEXT_PUBLIC_DICEBEAR_AVATAR_ENDPOINT` to the HTTPS Bottts SVG endpoint (including its version/style path), then rebuild the app. Users receive the new avatar URL the next time they sign in.
 - The existing Prisma `Verification`, `User`, `Account` and `Session` models are used; no new migration is required.
 
 After configuration, test both providers, email delivery, failed/expired codes, successful registration, and returning sign-in against your environment.

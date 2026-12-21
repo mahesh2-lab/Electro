@@ -48,12 +48,14 @@ import {
   type SortMode,
 } from "../lib/dashboardQuery";
 import { useProjectActions } from "./useProjectActions";
+import { UserAvatar } from "./UserAvatar";
 
 type ViewMode = "grid" | "list";
 type TemplateFilter = "all" | "beginner" | "arduino" | "analog";
 
 export interface InitialDashboardData {
   initials: string;
+  image?: string | null;
   projects: DashboardProject[];
   unavailable: string[];
   hasMore: boolean;
@@ -347,7 +349,7 @@ export const DashboardClient: React.FC<{
               aria-label="Profile and settings"
               title="Profile and settings"
             >
-              {initials}
+              <UserAvatar image={initialData.image} initials={initials} size={36} />
             </Link>
           </div>,
           headerActionsTarget,

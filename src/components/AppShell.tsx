@@ -2,10 +2,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { BRAND_NAME } from "../lib/brand";
+import { siteAssets } from "../lib/siteAssets";
 import {
-  CircuitBoard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,6 +22,7 @@ import { authClient } from "../lib/auth-client";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
 import { SignOutButton } from "./SignOutButton";
 import { listenForCirkitSignOut } from "../utils/browserPrivacy";
+import { UserAvatar } from "./UserAvatar";
 
 function getInitials(name?: string | null, email?: string | null): string {
   const source = name?.trim() || email?.trim() || "";
@@ -173,9 +175,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
               className="cb-editor-brand"
               aria-label={`${BRAND_NAME} home`}
             >
-              <span className="cb-editor-brand-mark">
-                <CircuitBoard size={14} strokeWidth={1.8} aria-hidden="true" />
-              </span>
+              <Image src={siteAssets.brand.mark} width={22} height={22} alt="" className="cb-editor-brand-mark" />
               <span>{BRAND_NAME}</span>
             </Link>
             <span className="cb-editor-header-divider" aria-hidden="true" />
@@ -222,9 +222,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
               title={collapsed ? BRAND_NAME : undefined}
               onClick={() => setMobileOpen(false)}
             >
-              <span className="cb-app-brand-mark">
-                <CircuitBoard size={17} strokeWidth={1.8} aria-hidden="true" />
-              </span>
+              <Image src={siteAssets.brand.mark} width={32} height={32} alt="" className="cb-app-brand-mark" />
               <span className="cb-app-brand-label">{BRAND_NAME}</span>
             </Link>
             <button
@@ -265,7 +263,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
                 onClick={() => setMobileOpen(false)}
               >
                 <span className="cb-app-account-avatar" aria-hidden="true">
-                  {accountInitials}
+                  <UserAvatar image={accountUser?.image} initials={accountInitials} />
                   <span className="cb-app-account-status" />
                 </span>
                 <span className="cb-app-account-meta cb-app-nav-label">

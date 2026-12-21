@@ -18,6 +18,7 @@ import { getInitials } from "../lib/utils";
 import { useCircuitStore } from "../store/useCircuitStore";
 import { navigationConfig } from "../config/navigation";
 import { ReadyCheckIcon, ResistorTraceLoader } from "./ui/CircuitLoader";
+import { UserAvatar } from "./UserAvatar";
 
 export const TopBar: React.FC = () => {
   const pathname = usePathname();
@@ -188,7 +189,7 @@ export const TopBar: React.FC = () => {
         >
           {user ? (
             <span className="cb-avatar-initials">
-              {getInitials(user.name, user.email)}
+              <UserAvatar image={user.image} initials={getInitials(user.name, user.email)} />
             </span>
           ) : (
             <User size={15} strokeWidth={1.75} />

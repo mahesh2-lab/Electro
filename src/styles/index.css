@@ -185,12 +185,8 @@ textarea {
 .cb-editor-brand-mark {
   width: 22px;
   height: 22px;
-  display: grid;
+  display: block;
   flex: 0 0 auto;
-  place-items: center;
-  border-radius: 4px;
-  color: #fff;
-  background: #18181b;
 }
 
 .cb-editor-header-divider {
@@ -441,6 +437,19 @@ textarea {
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
+}
+
+.cb-user-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cb-avatar-initials:has(.cb-user-avatar-image) {
+  width: 100%;
+  height: 100%;
 }
 
 /* Toolbar */
@@ -2485,11 +2494,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-login-brand-badge {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
-  background: var(--login-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   flex-shrink: 0;
 }
 
@@ -2646,6 +2651,16 @@ dialog.cb-arduino-library-backdrop::backdrop {
 
 .cb-login-input::placeholder {
   color: #a1a1aa;
+}
+
+.cb-login-otp-input {
+  height: 52px;
+  text-align: center;
+  font-family: monospace;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  padding-inline-start: calc(12px + 0.4em);
 }
 
 .cb-login-input:hover {
@@ -5770,12 +5785,8 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-app-brand-mark {
   width: 32px;
   height: 32px;
-  display: grid;
+  display: block;
   flex: 0 0 auto;
-  place-items: center;
-  border-radius: 4px;
-  color: #fff;
-  background: #18181b;
 }
 
 .cb-app-brand-label {

@@ -1,14 +1,31 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 export const SIGNUP_CODE_LIFETIME = 10 * 60;
 
 export function generateSignupCode() {
-  return randomBytes(8).toString("hex").toUpperCase();
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
-export function signupCodeIdentifier(email: string, code: string) {
-  return `signup:${createHash("sha256").update(JSON.stringify([email.trim().toLowerCase(), code.trim().toUpperCase()])).digest("hex")}`;
+export function generateSignupChallenge() {
+  return randomBytes(16).toString("hex");
+}
+
+export function isSignupChallenge(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
+}
+
+export function signupCodeIdentifier(email: string, challenge: string, secret: string) {
+  return `signup:${createHmac("sha256", secret).update(JSON.stringify(["signup", email.trim().toLowerCase(), challenge])).digest("hex")}`;
+}
+
+export function signupCodeDigest(identifier: string, code: string, secret: string) {
+  return createHmac("sha256", secret).update(JSON.stringify([identifier, code])).digest("hex");
+}
+
+export function matchesSignupCode(stored: string, identifier: string, code: string, secret: string) {
+  if (!/^[a-f0-9]{64}$/.test(stored)) return false;
+  return timingSafeEqual(Buffer.from(stored, "hex"), Buffer.from(signupCodeDigest(identifier, code, secret), "hex"));
 }
 
 export async function sendAuthEmail(to: string, subject: string, message: string) {

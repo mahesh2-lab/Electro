@@ -49,6 +49,7 @@ export async function loadDashboardInitialData(
   return {
     initialData: {
       initials: getInitials(session.user.name, session.user.email),
+      image: session.user.image ?? null,
       projects: preview.projects,
       unavailable: preview.unavailable.map((item) => item.name),
       hasMore: preview.hasMore,

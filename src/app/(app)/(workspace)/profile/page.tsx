@@ -47,6 +47,7 @@ export default async function ProfilePage() {
           name={user.name || ""}
           username={profile?.username ?? null}
           email={user.email}
+          image={user.image}
           emailVerified={Boolean(user.emailVerified)}
           memberSince={memberSince}
           projectCount={projectCount}
