@@ -19,7 +19,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (context) => {
       if (context.path === "/sign-up/email" && !signupLegalRecord(context.body)) {
         throw new APIError("BAD_REQUEST", {
-          message: "Accept the current terms and confirm you are 18 or older to register. Under-18 registration is not yet available.",
+          message: "Accept the current Terms of Service to register.",
         });
       }
       if (context.path === "/delete-user" &&
@@ -50,7 +50,6 @@ export const auth = betterAuth({
     additionalFields: {
       termsAcceptedAt: { type: "date", required: false, input: false },
       termsVersion: { type: "string", required: false, input: false },
-      ageConfirmedAt: { type: "date", required: false, input: false },
     },
   },
 });

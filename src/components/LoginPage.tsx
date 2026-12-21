@@ -29,7 +29,6 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [ageBand, setAgeBand] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -76,10 +75,6 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
       setErrorMsg("Choose a password with at least 8 characters.");
       return;
     }
-    if (signup && ageBand !== "adult") {
-      setErrorMsg("Registration is currently available to users aged 18 or older. Under-18 registration is not yet available.");
-      return;
-    }
     if (signup && !acceptedTerms) {
       setErrorMsg("Please accept the Terms of Service before creating your account.");
       return;
@@ -88,7 +83,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
     setSubmitting(true);
     try {
       const credentials = { email: trimmedEmail, password };
-      const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION, ageBand };
+      const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION };
       const { error } = signup
         ? await authClient.signUp.email(signupData)
         : await authClient.signIn.email(credentials);
@@ -369,33 +364,6 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                 </h2>
 
                 <div className="cb-login-field">
-                  <label htmlFor="cb-signup-age" className="cb-login-label">Age eligibility</label>
-                  <select
-                    id="cb-signup-age"
-                    className="cb-login-input"
-                    value={ageBand}
-                    onChange={(event) => {
-                      setAgeBand(event.target.value);
-                      setFullName("");
-                      setEmail("");
-                      setPassword("");
-                      setAcceptedTerms(false);
-                      setErrorMsg(null);
-                    }}
-                    required
-                    disabled={submitting}
-                  >
-                    <option value="">Select age group</option>
-                    <option value="adult">18 or older</option>
-                    <option value="teen">13–17</option>
-                    <option value="child">Under 13</option>
-                  </select>
-                  {ageBand === "teen" && <p className="cb-login-error" role="status">Registration for ages 13–17 will open after verified parental consent is available. Please do not submit personal information or identity documents.</p>}
-                  {ageBand === "child" && <p className="cb-login-error" role="status">Cirkit is not available to users under 13.</p>}
-                </div>
-
-                {ageBand === "adult" && <>
-                <div className="cb-login-field">
                   <label htmlFor="cb-login-name" className="cb-login-label">
                     Full name
                   </label>
@@ -486,7 +454,6 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                 >
                   Create bench account
                 </LoadingButton>
-                </>}
 
                 <div className="cb-login-card-footer">
                   <p className="cb-login-footer-copy">

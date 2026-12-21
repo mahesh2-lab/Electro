@@ -1,4 +1,4 @@
-export const LEGAL_VERSION = "2026-12-20-draft.1";
+export const LEGAL_VERSION = "2026-12-21-draft.2";
 export const LEGAL_OWNER = "Mahesh Chopade";
 export const LEGAL_EMAIL = "mahesh.chopade.tech@gmail.com";
 
@@ -18,12 +18,11 @@ export type LegalPath = (typeof legalLinks)[number]["href"];
 export function signupLegalRecord(input: unknown, now = new Date()) {
   if (!input || typeof input !== "object") return null;
   const body = input as Record<string, unknown>;
-  if (body.acceptedTermsVersion !== LEGAL_VERSION || body.ageBand !== "adult") {
+  if (body.acceptedTermsVersion !== LEGAL_VERSION) {
     return null;
   }
   return {
     termsAcceptedAt: now,
     termsVersion: LEGAL_VERSION,
-    ageConfirmedAt: now,
   };
 }

@@ -23,23 +23,24 @@ console.log('Public legal routes, security headers, readiness, private API and s
 if (process.env.CIRKIT_AUDIT_DISPOSABLE_DB === '1') {
   const suffix = randomBytes(8).toString('hex');
   const password = `Audit-${randomBytes(16).toString('hex')}`;
-  const legalVersion = '2026-12-20-draft.1';
+  const legalVersion = '2026-12-21-draft.2';
   const post = (path, data, cookie) => fetch(new URL(path, origin), { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(30000), headers: { Origin: origin.origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(data) });
-  const minor = await post('/api/auth/sign-up/email', { name: 'Synthetic audit minor', email: `minor-${suffix}@example.invalid`, password, ageBand: 'teen', acceptedTermsVersion: legalVersion });
-  assert.equal(minor.status, 400, 'Minor signup must fail before creation');
-  const signup = await post('/api/auth/sign-up/email', { name: 'Synthetic audit adult', email: `adult-${suffix}@example.invalid`, password, ageBand: 'adult', acceptedTermsVersion: legalVersion });
-  assert.equal(signup.ok, true, `Adult signup HTTP ${signup.status}`);
+  const missingTerms = await post('/api/auth/sign-up/email', { name: 'Synthetic missing terms', email: `unaccepted-${suffix}@example.invalid`, password });
+  assert.equal(missingTerms.status, 400, 'Terms acceptance is required');
+  const signup = await post('/api/auth/sign-up/email', { name: 'Synthetic audit account', email: `audit-${suffix}@example.invalid`, password, acceptedTermsVersion: legalVersion });
+  assert.equal(signup.ok, true, `Signup without age information HTTP ${signup.status}`);
   const cookie = signup.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ');
-  assert.ok(cookie, 'Adult signup must issue a session');
+  assert.ok(cookie, 'Signup must issue a session');
   const exportResponse = await fetch(new URL('/api/account/export', origin), { headers: { Cookie: cookie }, redirect: 'manual', signal: AbortSignal.timeout(30000) });
   assert.equal(exportResponse.status, 200, 'Account data export');
   const exported = await exportResponse.json();
-  assert.equal(exported.account.email, `adult-${suffix}@example.invalid`);
+  assert.equal(exported.account.email, `audit-${suffix}@example.invalid`);
+  assert.equal(exported.account.ageConfirmedAt, null, 'New accounts have no age confirmation');
   const wrongPassword = await post('/api/auth/delete-user', { password: `${password}-wrong` }, cookie);
   assert.equal(wrongPassword.ok, false, 'Incorrect password must not delete the account');
   const removed = await post('/api/auth/delete-user', { password }, cookie);
   assert.equal(removed.ok, true, `Account deletion HTTP ${removed.status}`);
   const after = await fetch(new URL('/api/account/export', origin), { headers: { Cookie: cookie }, redirect: 'manual', signal: AbortSignal.timeout(30000) });
   assert.equal(after.status, 401, 'Deleted session cannot export');
-  console.log('Synthetic adult signup, underage denial, data export and password-confirmed account deletion passed.');
+  console.log('Synthetic signup without age information, terms acceptance, data export and password-confirmed account deletion passed.');
 }

@@ -4,8 +4,8 @@ Do not treat this checklist as a legal opinion or an authorization to publish. N
 
 | Phase | Local implementation | Release gate |
 | --- | --- | --- |
-| 1 | Draft policies, signup terms/age confirmation, cookie disclosures | Operator/legal review, confirm processor regions, retention, cookie inventory and required consent using real production network trace. |
-| 2 | Export, password-confirmed deletion, session revocation, browser reset | Test with two disposable staging accounts and verify deletion/backup retention. Under-18 signup stays disabled. |
+| 1 | Draft policies, signup terms acceptance, cookie disclosures | Operator/legal review, confirm processor regions, retention, cookie inventory and required consent using real production network trace. |
+| 2 | Export, password-confirmed deletion, session revocation, browser reset; signup no longer asks for age | Test with two disposable staging accounts and verify deletion/backup retention. Child privacy, consent and contractual capacity review is a release blocker because age and parental consent are not verified. |
 | 3 | Origin checks, security headers, bounded compilation, public data projection | Follow production-compiler-isolation.md; verify actual rootless jobs, HTTPS and strict CSP compatibility. Run dependency audit with registry access. |
 | 4 | License selection, rights confirmation, restricted remix, attribution, reporting and operator removal | Deploy migration; test with disposable accounts, confirm report review and appeals process and third-party asset rights. |
 | 5 | Keyboard skip link, labeled report form, responsive action wrapping and focus styles | Test keyboard-only, screen reader, zoom, touch and 320/375/768/1280px layouts in actual browser. The circuit canvas requires separate accessibility evaluation; no WCAG conformance claim. |

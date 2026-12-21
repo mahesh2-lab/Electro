@@ -24,17 +24,19 @@ describe("legal registration", () => {
     }
   });
 
-  it("rejects missing and old acceptance or under-18 registration", () => {
+  it("rejects missing and old acceptance but does not require age information", () => {
     expect(signupLegalRecord(null)).toBeNull();
-    expect(signupLegalRecord({ acceptedTermsVersion: "old", ageBand: "adult" })).toBeNull();
-    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "teen" })).toBeNull();
-    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "child" })).toBeNull();
+    expect(signupLegalRecord({})).toBeNull();
+    expect(signupLegalRecord({ acceptedTermsVersion: "old" })).toBeNull();
+    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION })).not.toBeNull();
+    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "teen" })).not.toBeNull();
+    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "child" })).not.toBeNull();
   });
 
   it("uses server timestamps instead of client-supplied values", () => {
     const now = new Date("2026-12-20T12:00:00Z");
-    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "adult", termsAcceptedAt: "1900-01-01" }, now))
-      .toEqual({ termsAcceptedAt: now, ageConfirmedAt: now, termsVersion: LEGAL_VERSION });
+    expect(signupLegalRecord({ acceptedTermsVersion: LEGAL_VERSION, termsAcceptedAt: "1900-01-01", ageConfirmedAt: "1900-01-01" }, now))
+      .toEqual({ termsAcceptedAt: now, termsVersion: LEGAL_VERSION });
   });
 
   it("enforces signup agreement and password-confirmed, session-scoped account deletion on Better Auth endpoints", async () => {
@@ -50,17 +52,17 @@ describe("legal registration", () => {
         })
       );
       expect((await signup({})).status).toBe(400);
-      expect((await signup({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "teen" })).status).toBe(400);
+      expect((await signup({ acceptedTermsVersion: "old" })).status).toBe(400);
       expect(memory.user).toHaveLength(0);
-      const response = await signup({ acceptedTermsVersion: LEGAL_VERSION, ageBand: "adult" });
+      const response = await signup({ acceptedTermsVersion: LEGAL_VERSION });
       expect(response.status).toBe(200);
       expect(memory.user).toHaveLength(1);
       expect(memory.user[0].termsVersion).toBe(LEGAL_VERSION);
       expect(memory.user[0].termsAcceptedAt).toBeInstanceOf(Date);
-      expect(memory.user[0].ageConfirmedAt).toBeInstanceOf(Date);
+      expect(memory.user[0].ageConfirmedAt).toBeFalsy();
 
       const cookie = response.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
-      const secondAccount = await signup({ email: "other@example.invalid", acceptedTermsVersion: LEGAL_VERSION, ageBand: "adult" });
+      const secondAccount = await signup({ email: "other@example.invalid", acceptedTermsVersion: LEGAL_VERSION, ageBand: "teen" });
       expect(secondAccount.status).toBe(200);
       const otherId = memory.user.find((user) => user.email === "other@example.invalid")?.id;
       const deleteUser = (data: Record<string, unknown>, authenticated = true) =>
