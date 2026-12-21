@@ -22,12 +22,13 @@ const memberDateFormatter = new Intl.DateTimeFormat("en-US", {
 
 export default async function ProfilePage() {
   const { user, settings } = await getBetaSettings();
-  const [projectCount, profile] = await Promise.all([
+  const [projectCount, profile, credential] = await Promise.all([
     prisma.project.count({ where: { userId: user.id } }),
     prisma.user.findUnique({
       where: { id: user.id },
       select: { username: true },
     }),
+    prisma.account.findFirst({ where: { userId: user.id, providerId: "credential" }, select: { id: true } }),
   ]);
   const memberSince = user.createdAt
     ? memberDateFormatter.format(new Date(user.createdAt))
@@ -55,7 +56,7 @@ export default async function ProfilePage() {
 
         <BetaSettings userId={user.id} settings={settings} disabledBoardIds={getDisabledMcuBoardIds()} />
 
-        <PrivacySettings email={user.email} />
+        <PrivacySettings email={user.email} hasPassword={Boolean(credential)} />
 
         <section className="cb-settings-section" aria-labelledby="cb-legal-heading">
           <div className="cb-settings-section-head"><h2 id="cb-legal-heading">Legal &amp; support</h2></div>

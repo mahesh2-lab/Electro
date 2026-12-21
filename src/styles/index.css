@@ -11480,3 +11480,42 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-skip-workspace:focus { transform: none; }
 .cb-community-report :focus-visible, .cb-community-detail-actions :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .cb-community-report *, .cb-community-detail-actions * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.cb-login-social {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.cb-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--login-muted);
+}
+.cb-login-divider::before, .cb-login-divider::after {
+  content: "";
+  height: 1px;
+  background: var(--login-input-border);
+  flex: 1;
+}
+.cb-login-social-btn {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--login-input-border);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--login-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cb-login-social-btn .cb-loading-btn-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.cb-login-social-btn:hover:not(:disabled) { background: #f6f6f7; }
+.cb-login-social-btn:disabled { opacity: .55; cursor: not-allowed; }
+.cb-login-social-btn:focus-visible { outline: 2px solid var(--login-primary); outline-offset: 2px; }

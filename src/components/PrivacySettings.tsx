@@ -8,7 +8,7 @@ import { triggerBlobDownload } from "../utils/dom";
 import { Modal } from "./ui/modal";
 import { LoadingButton } from "./ui/CircuitLoader";
 
-export function PrivacySettings({ email }: { email: string }) {
+export function PrivacySettings({ email, hasPassword }: { email: string; hasPassword: boolean }) {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [open, setOpen] = useState(false);
@@ -16,6 +16,8 @@ export function PrivacySettings({ email }: { email: string }) {
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [deleteCode, setDeleteCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [sessionMessage, setSessionMessage] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
@@ -53,15 +55,17 @@ export function PrivacySettings({ email }: { email: string }) {
     setPassword("");
     setConfirmation("");
     setDeleteError("");
+    setDeleteCode("");
+    setCodeSent(false);
   }
 
   async function deleteAccount(event: React.FormEvent) {
     event.preventDefault();
-    if (confirmation !== "DELETE" || !password || deleting) return;
+    if (confirmation !== "DELETE" || (hasPassword ? !password : !deleteCode) || deleting) return;
     setDeleting(true);
     setDeleteError("");
     try {
-      const result = await authClient.deleteUser({ password });
+      const result = await authClient.deleteUser(hasPassword ? { password } : { token: deleteCode.trim().toLowerCase() });
       if (result.error || !result.data?.success || result.data.message !== "User deleted") {
         setDeleteError(result.error?.message || "Could not delete your account. Try again.");
         setDeleting(false);
@@ -135,14 +139,28 @@ export function PrivacySettings({ email }: { email: string }) {
         <div className="cb-modal-header"><h2 className="cb-modal-title" id="cb-privacy-delete-title">Permanently delete account?</h2></div>
         <form className="cb-modal-body cb-privacy-dialog" onSubmit={(event) => void deleteAccount(event)}>
           <p>You are deleting <strong>{email}</strong>. This cannot be undone. Download your data first if you need a copy.</p>
-          <label htmlFor="cb-delete-password">Current password</label>
-          <input id="cb-delete-password" data-initial-focus type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={deleting} required />
+          {hasPassword ? <><label htmlFor="cb-delete-password">Current password</label>
+          <input id="cb-delete-password" data-initial-focus type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={deleting} required /></> : <>
+            <LoadingButton className="cb-privacy-button" loading={deleting} onClick={async () => {
+              setDeleting(true); setDeleteError("");
+              try {
+                const response = await fetch("/api/account/social-delete", { method: "POST" });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || "Could not send email.");
+                setCodeSent(true);
+              } catch (error) { setDeleteError(error instanceof Error ? error.message : "Could not send email."); }
+              finally { setDeleting(false); }
+            }}>{codeSent ? "Resend confirmation code" : "Send confirmation code"}</LoadingButton>
+            {codeSent && <p role="status">Check your verified email for the deletion code.</p>}
+            <label htmlFor="cb-delete-code">Email confirmation code</label>
+            <input id="cb-delete-code" autoComplete="one-time-code" value={deleteCode} onChange={(event) => setDeleteCode(event.target.value)} disabled={deleting} required />
+          </>}
           <label htmlFor="cb-delete-confirm">Type DELETE to confirm</label>
           <input id="cb-delete-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={deleting} autoComplete="off" required />
           {deleteError && <p className="cb-signout-error" role="alert">{deleteError}</p>}
           <div className="cb-privacy-actions">
             <button type="button" className="cb-privacy-button" disabled={deleting} onClick={closeDeletion}>Cancel</button>
-            <LoadingButton type="submit" className="cb-privacy-button cb-privacy-danger" loading={deleting} loadingLabel="Deleting account" disabled={confirmation !== "DELETE" || !password}>Delete permanently</LoadingButton>
+            <LoadingButton type="submit" className="cb-privacy-button cb-privacy-danger" loading={deleting} loadingLabel="Deleting account" disabled={confirmation !== "DELETE" || (hasPassword ? !password : !deleteCode)}>Delete permanently</LoadingButton>
           </div>
         </form>
       </Modal>

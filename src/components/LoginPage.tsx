@@ -11,14 +11,17 @@ import { LEGAL_VERSION } from "../lib/legal";
 import { LoadingButton } from "./ui/CircuitLoader";
 import { clearCirkitBrowserData, notifyCirkitSignOut } from "../utils/browserPrivacy";
 
-type AuthStep = "email" | "password" | "signup";
+type AuthStep = "email" | "password" | "signup" | "verify";
+type SocialProvider = "google" | "github";
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
+export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record<SocialProvider, boolean>; oauthError?: boolean }> = ({
   initialStep = "email",
+  socialEnabled,
+  oauthError,
 }) => {
   const router = useRouter();
   const { data: sessionData, refetch: refetchSession } =
@@ -29,11 +32,43 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(oauthError ? "Could not sign in with that provider. Make sure your provider email is verified and try again." : null);
   const [submitting, setSubmitting] = useState(false);
+  const [socialLoading, setSocialLoading] = useState<SocialProvider | null>(null);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
   const [signingOut, setSigningOut] = useState(false);
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
+
+  async function sendSignupCode() {
+    const response = await fetch("/api/signup-verification", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim(), acceptedTermsVersion: LEGAL_VERSION }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not send verification email.");
+    setVerificationCode("");
+    setVerificationMessage("Verification code sent. Check your inbox and spam folder.");
+    setStep("verify");
+  }
+
+  async function signInSocial(provider: SocialProvider) {
+    if (step === "signup" && !acceptedTerms) {
+      setErrorMsg("Accept the Terms of Service before continuing.");
+      return;
+    }
+    setSocialLoading(provider);
+    setErrorMsg(null);
+    try {
+      clearCirkitBrowserData();
+      const { error } = await authClient.signIn.social({ provider, callbackURL: "/dashboard", errorCallbackURL: step === "signup" ? "/signup" : "/login", additionalData: { acceptedTermsVersion: LEGAL_VERSION } });
+      if (error) throw new Error(error.message || "Could not connect to the provider.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Could not connect to the provider.");
+      setSocialLoading(null);
+    }
+  }
 
   const handleEmailContinue = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +93,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
     e.preventDefault();
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
-    const signup = step === "signup";
+    const signup = step === "signup" || step === "verify";
     if (!signup && !password) {
       setErrorMsg("Enter your password to sign in.");
       return;
@@ -83,13 +118,19 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
     setSubmitting(true);
     try {
       const credentials = { email: trimmedEmail, password };
-      const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION };
-      const { error } = signup
-        ? await authClient.signUp.email(signupData)
-        : await authClient.signIn.email(credentials);
+      if (step === "signup") {
+        await sendSignupCode();
+        return;
+      }
+      if (step === "verify") {
+        const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION, verificationCode: verificationCode.trim() };
+        const result = await authClient.signUp.email(signupData);
+        if (result.error) throw new Error(result.error.message || "Could not verify your email.");
+      }
+      const { error } = await authClient.signIn.email(credentials);
       if (error) {
-        setErrorMsg(error.message || (signup ? "Could not create account." : "Invalid email or password."));
-        setSubmitting(false);
+        setErrorMsg(error.code === "EMAIL_NOT_VERIFIED" ? "Check your email for a verification link, then sign in again." : error.message || "Invalid email or password.");
+        if (step === "verify") { setStep("password"); setVerificationCode(""); }
         return;
       }
       clearCirkitBrowserData();
@@ -102,6 +143,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
           ? err.message
           : "Unable to reach authentication server."
       );
+    } finally {
       setSubmitting(false);
     }
   };
@@ -129,7 +171,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
   };
 
   const heroHeading =
-    step === "signup"
+    step === "verify" ? "Check your inbox!" : step === "signup"
       ? "Join the bench!"
       : step === "password"
         ? "Verify your pass"
@@ -263,7 +305,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   </p>
                 )}
 
-                <button type="submit" className="cb-login-primary-btn">
+                <button type="submit" className="cb-login-primary-btn" disabled={Boolean(socialLoading)}>
                   Continue with email
                 </button>
 
@@ -449,10 +491,11 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   type="submit"
                   className="cb-login-primary-btn"
                   loading={submitting}
-                  loadingLabel="Creating account…"
+                  loadingLabel="Sending verification code…"
+                  disabled={Boolean(socialLoading)}
                   loaderVariant="inverse"
                 >
-                  Create bench account
+                  Send verification code
                 </LoadingButton>
 
                 <div className="cb-login-card-footer">
@@ -464,6 +507,38 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep }> = ({
                   </p>
                 </div>
               </form>
+            )}
+            {step === "verify" && (
+              <form onSubmit={(e) => void handleCredentialsSubmit(e)}>
+                <button type="button" className="cb-login-back-btn" disabled={submitting} onClick={() => { setStep("signup"); setVerificationCode(""); setErrorMsg(null); }}>
+                  <ArrowLeft size={14} /> Change details
+                </button>
+                <h2 id="cb-login-card-title" className="cb-login-card-title">Verify your email</h2>
+                <p className="cb-login-verify-sub">Enter the code sent to <strong>{email.trim()}</strong>. Your account will be created only after verification.</p>
+                <div className="cb-login-field">
+                  <label htmlFor="cb-signup-code" className="cb-login-label">Verification code</label>
+                  <input id="cb-signup-code" className="cb-login-input" autoComplete="one-time-code" autoFocus autoCapitalize="characters" spellCheck={false} value={verificationCode} onChange={(e) => { setVerificationCode(e.target.value.toUpperCase()); setErrorMsg(null); }} maxLength={16} pattern="[A-Fa-f0-9]{16}" required placeholder="16-character code" />
+                </div>
+                {verificationMessage && <p className="cb-login-verify-sub" role="status">{verificationMessage}</p>}
+                {errorMsg && <p className="cb-login-error" role="alert">{errorMsg}</p>}
+                <LoadingButton type="submit" className="cb-login-primary-btn" loading={submitting} loaderVariant="inverse" loadingLabel="Verifying email.">Verify and create account</LoadingButton>
+                <div className="cb-login-card-footer">
+                  <button type="button" className="cb-login-inline-link" disabled={submitting} onClick={async () => { setSubmitting(true); setErrorMsg(null); setVerificationMessage(""); try { await sendSignupCode(); } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not resend code."); } finally { setSubmitting(false); } }}>Resend code</button>
+                  <span className="cb-login-footer-copy">Expires in 10 minutes</span>
+                </div>
+              </form>
+            )}
+            {(step === "email" || step === "signup") && (
+              <div className="cb-login-social">
+                <div className="cb-login-divider"><span>or continue with</span></div>
+                {(["google", "github"] as const).map((provider) => (
+                  <LoadingButton key={provider} className="cb-login-social-btn" loading={socialLoading === provider} disabled={submitting || Boolean(socialLoading) || !socialEnabled[provider]} onClick={() => void signInSocial(provider)} title={!socialEnabled[provider] ? "Not configured" : undefined}>
+                    {provider === "github" ? <Image src="/assets/ui/icons/github.svg" width={18} height={18} alt="" /> : <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.5l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20.4 20.4 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.3H5.8a20 20 0 0 0 0 18.4z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3l5.8-5.8A19.4 19.4 0 0 0 24 4 20.4 20.4 0 0 0 5.8 14.8l6.8 5.3c1.6-4.9 6.1-8.4 11.4-8.4z"/></svg>}
+                    Continue with {provider === "google" ? "Google" : "GitHub"}
+                  </LoadingButton>
+                ))}
+                {step === "email" && <p className="cb-login-footer-copy">By continuing with a provider, you agree to the <Link className="cb-login-inline-link" href="/terms">Terms</Link> and acknowledge the <Link className="cb-login-inline-link" href="/privacy">Privacy Policy</Link>.</p>}
+              </div>
             )}
           </section>
           <nav className="cb-login-legal-links" aria-label="Legal and support">

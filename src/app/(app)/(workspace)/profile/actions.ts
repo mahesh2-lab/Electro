@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { betaOptions, isBetaOption, type BetaPreferences } from "../../../../components/betaOptions";
 import { prisma } from "../../../../lib/db";
 import { getCurrentSession } from "../../../../utils/auth";
+import { USERNAME_PATTERN } from "../../../../lib/username";
 
 export async function saveBetaSettings(accountId: string, input: BetaPreferences | null) {
   const session = await getCurrentSession();
@@ -63,8 +64,6 @@ export async function updateProfileName(accountId: string, rawName: string) {
   revalidatePath("/profile");
   return { error: null, name };
 }
-
-const USERNAME_PATTERN = /^[a-z0-9](?:[a-z0-9_-]{1,22}[a-z0-9])?$/;
 
 export async function updateUsername(accountId: string, rawUsername: string) {
   const session = await getCurrentSession();
