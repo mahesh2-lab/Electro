@@ -2,8 +2,9 @@ import { auth } from "../../../utils/auth";
 import { rateLimit, rateLimitResponse, trustedRequestOrigin } from "../../../lib/apiSecurity";
 import { generateSignupChallenge, generateSignupCode, isSignupChallenge, sendAuthEmail, signupCodeDigest, signupCodeIdentifier, SIGNUP_CODE_LIFETIME } from "../../../lib/auth-email";
 import { signupLegalRecord } from "../../../lib/legal";
+import { withApiFailure } from "../../../lib/apiFailure";
 
-export async function POST(request: Request) {
+async function sendVerification(request: Request) {
   if (!trustedRequestOrigin(request.headers.get("origin"), new URL(request.url).origin, process.env.BETTER_AUTH_URL, process.env.NODE_ENV === "production")) {
     return Response.json({ error: "Request origin is not allowed." }, { status: 403 });
   }
@@ -33,3 +34,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "Could not send your verification email. Please try again later." }, { status: 503 });
   }
 }
+
+export const POST = withApiFailure(sendVerification, "Could not send your verification email. Please try again later.");

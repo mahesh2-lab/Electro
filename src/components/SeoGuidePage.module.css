@@ -24,3 +24,10 @@
 .cards span { color: #415449; font-size: 14px; }
 .footer { justify-content: center; padding: 24px 20px; border-top: 1px solid #dce5de; font-size: 14px; background: #fff; }
 .page a:focus-visible { outline: 2px solid #166534; outline-offset: 4px; }
+.skipLink { position: absolute; top: 8px; left: 8px; z-index: 10; padding: 12px 16px; background: white; color: #0b2e22; transform: translateY(-150%); }
+.skipLink:focus { transform: translateY(0); }
+.main article p a { color: #166534; text-decoration: underline; text-underline-offset: 3px; }
+.main .review { color: #52665a; font-size: 14px; }
+.illustration { margin: 32px 0 0; }
+.illustration img { display: block; width: 100%; height: auto; border: 1px solid #dce5de; }
+.illustration figcaption { color: #415449; font-size: 14px; margin-top: 8px; }

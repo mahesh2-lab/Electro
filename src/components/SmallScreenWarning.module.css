@@ -1,0 +1,96 @@
+.dialog:global(.cb-modal) {
+  max-width: 390px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  color: var(--text-primary);
+}
+
+.content {
+  padding: clamp(18px, 5vw, 26px);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f2d48c;
+  border-radius: var(--radius-lg);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.close:hover { background: var(--bg-hover); }
+
+.content h2 {
+  margin: 0 0 10px;
+  font-size: clamp(21px, 6vw, 25px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.content p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.advice {
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px 10px;
+  align-items: start;
+  padding: 14px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.actions { display: grid; gap: 8px; }
+
+.primary, .secondary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid;
+  border-radius: var(--radius-md);
+}
+
+.primary { background: #166534; border-color: #166534; color: #fff; }
+.primary:hover { background: #14532d; border-color: #14532d; }
+.secondary { background: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary); }
+.secondary:hover { background: var(--bg-hover); }
+.content :is(button, a):focus-visible { outline: 2px solid #166534; outline-offset: 3px; }

@@ -1,3 +1,7 @@
 "use client";
 
-export { default } from "../../components/ui/RouteError";
+import { RouteFailure, type RouteErrorProps } from "../../components/ui/RouteError";
+
+export default function AppError(props: RouteErrorProps) {
+  return <RouteFailure {...props} fullPage />;
+}

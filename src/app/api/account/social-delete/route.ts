@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { auth } from "../../../../utils/auth";
 import { rateLimit, rateLimitResponse, trustedRequestOrigin } from "../../../../lib/apiSecurity";
 import { sendAuthEmail } from "../../../../lib/auth-email";
+import { withApiFailure } from "../../../../lib/apiFailure";
 
-export async function POST(request: Request) {
+async function sendDeletionCode(request: Request) {
   if (!trustedRequestOrigin(request.headers.get("origin"), new URL(request.url).origin, process.env.BETTER_AUTH_URL, process.env.NODE_ENV === "production")) {
     return Response.json({ error: "Request origin is not allowed." }, { status: 403 });
   }
@@ -24,3 +25,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "Could not send confirmation email." }, { status: 503 });
   }
 }
+
+export const POST = withApiFailure(sendDeletionCode, "Could not send confirmation email. Please try again later.");

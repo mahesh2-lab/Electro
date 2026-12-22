@@ -1,26 +1,25 @@
 "use client";
 
+import { friendlyError, responseError, RequestError } from "../lib/requestError";
+
+import { ErrorState, ErrorNotice } from "./ui/ErrorState";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, BookOpen, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Search, X } from "lucide-react";
 import { circuitTemplates, type CircuitTemplate } from "../content/templates";
 import { validateDevicesRegistry } from "../registry/deviceLoader";
 import type { DeviceDefinition } from "../types/circuit";
 import { serializeProject } from "../utils/storage";
 import { CircuitPreview } from "./CircuitPreview";
-import { LoadingButton, PanelSkeleton, ResistorTraceLoader } from "./ui/CircuitLoader";
+import { PanelSkeleton, ResistorTraceLoader } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function responseError(payload: unknown, status: number, statusText: string) {
-  return isRecord(payload) && typeof payload.error === "string"
-    ? payload.error
-    : `${status} ${statusText}`.trim();
-}
 
 function TemplateSkeleton() {
   return (
@@ -91,7 +90,7 @@ export function TemplatesClient() {
         const response = await fetch("/devices.json", { cache: "no-store" });
         const payload: unknown = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(responseError(payload, response.status, response.statusText));
+          throw responseError(response.status, payload, "Could not complete the template request.");
         }
         const registry = validateDevicesRegistry(payload);
         if (!active) return;
@@ -100,7 +99,7 @@ export function TemplatesClient() {
       } catch (error) {
         if (!active) return;
         setLoadError(
-          error instanceof Error ? error.message : "Could not load the device library.",
+          friendlyError(error, "Could not load the device library. Try again."),
         );
       } finally {
         if (active) setIsLoading(false);
@@ -134,19 +133,19 @@ export function TemplatesClient() {
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(responseError(payload, response.status, response.statusText));
+        throw responseError(response.status, payload, "Could not complete the template request.");
       }
       if (
         !isRecord(payload) ||
         !isRecord(payload.project) ||
         typeof payload.project.id !== "string"
       ) {
-        throw new Error("The project service returned an unexpected response.");
+        throw new RequestError("Could not confirm project creation. Check My Projects before trying again.");
       }
       router.push(`/editor?projectId=${encodeURIComponent(payload.project.id)}`);
     } catch (error) {
       setActionError(
-        error instanceof Error ? error.message : "Could not create a project from this template.",
+        friendlyError(error, "Could not create a project from this template. Check My Projects before retrying."),
       );
       setCreatingId(null);
     }
@@ -203,35 +202,13 @@ export function TemplatesClient() {
       </div>
 
       {actionError && (
-        <div className="cb-app-inline-error" role="alert">
-          <AlertTriangle size={15} aria-hidden="true" />
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error">
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
+        <ErrorNotice message={actionError} onDismiss={() => setActionError(null)} />
       )}
 
         {isLoading ? (
           <TemplateSkeleton />
         ) : loadError ? (
-          <section className="cb-app-state" role="alert">
-            <AlertTriangle size={22} aria-hidden="true" />
-            <h2>Templates could not be loaded</h2>
-            <p>{loadError}</p>
-            <LoadingButton
-              className="cb-dash-button primary"
-              loading={isLoading}
-              loadingLabel="Retrying templates…"
-              loaderVariant="inverse"
-              onClick={() => {
-                setIsLoading(true);
-                setReloadKey((key) => key + 1);
-              }}
-            >
-              Retry
-            </LoadingButton>
-          </section>
+          <ErrorState title="Templates could not be loaded" message={loadError} onRetry={() => { setIsLoading(true); setReloadKey(key => key + 1); }} />
         ) : visibleTemplates.length ? (
           <div className="cb-content-card-grid">
             {visibleTemplates.map((template) => (

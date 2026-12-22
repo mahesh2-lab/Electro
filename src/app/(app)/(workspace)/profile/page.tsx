@@ -59,17 +59,6 @@ export default async function ProfilePage() {
 
         <PrivacySettings email={user.email} hasPassword={Boolean(credential)} />
 
-        <section className="cb-settings-section" aria-labelledby="cb-legal-heading">
-          <div className="cb-settings-section-head"><h2 id="cb-legal-heading">Legal &amp; support</h2></div>
-          <div className="cb-settings-card">
-            {legalLinks.map((link) => (
-              <div className="cb-settings-row" key={link.href}>
-                <Link className="cb-settings-row-label" href={link.href}>{link.label}</Link>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <section className="cb-settings-section" aria-labelledby="cb-session-heading">
           <div className="cb-settings-section-head">
             <h2 id="cb-session-heading">Session</h2>
@@ -88,6 +77,14 @@ export default async function ProfilePage() {
             </div>
           </div>
         </section>
+
+        <footer className="cb-settings-legal-footer">
+          <nav aria-label="Legal and support">
+            {legalLinks.map((link) => (
+              <Link key={link.href} href={link.href} prefetch={false}>{link.label}</Link>
+            ))}
+          </nav>
+        </footer>
       </div>
     </main>
   );

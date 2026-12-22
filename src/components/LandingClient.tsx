@@ -19,7 +19,6 @@ import {
   type MotionValue,
 } from "motion/react";
 import styles from "../app/landing.module.css";
-import { HeroCircuitArtwork } from "./HeroCircuitArtwork";
 import {
   InteractiveCircuitLab,
   type CircuitLabFocus,
@@ -64,6 +63,7 @@ export interface LandingLessonSummary {
 }
 
 interface LandingClientProps {
+  heroArtwork: React.ReactNode;
   isLoggedIn: boolean;
   userName: string | null;
   deviceCount: number;
@@ -209,6 +209,7 @@ function StackedViewCard({
 }
 
 export function LandingClient({
+  heroArtwork,
   isLoggedIn,
   userName,
   deviceCount,
@@ -370,6 +371,7 @@ export function LandingClient({
     return (
       <motion.li
         key={name}
+        data-scroll-reveal=""
         className={`${styles.specRow} ${styles.specRowInteractive} ${
           isFocused ? styles.specRowFocused : ""
         }`}
@@ -403,6 +405,7 @@ export function LandingClient({
   return (
     <MotionConfig reducedMotion="user">
       <div className={styles.page}>
+        <noscript><style>{`.${styles.page} [data-scroll-reveal] { opacity: 1 !important; transform: none !important; }`}</style></noscript>
         <a href="#main-content" className={styles.skipLink}>
           Skip to content
         </a>
@@ -535,7 +538,7 @@ export function LandingClient({
               >
                 <div className={styles.heroVisualGlow} aria-hidden="true" />
                 <div className={styles.heroVisualStage}>
-                  <HeroCircuitArtwork />
+                  {heroArtwork}
                 </div>
               </motion.div>
             </motion.div>
@@ -596,6 +599,7 @@ export function LandingClient({
             <div className={styles.container}>
               <motion.div
                 className={styles.sectionIntro}
+                data-scroll-reveal=""
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={scrollViewport}
@@ -715,6 +719,7 @@ export function LandingClient({
             <div className={styles.container}>
               <motion.div
                 className={styles.sectionIntro}
+                data-scroll-reveal=""
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={scrollViewport}
@@ -741,6 +746,7 @@ export function LandingClient({
             <div className={`${styles.container} ${styles.specColumns}`}>
               <motion.div style={disableScrollMotion ? undefined : { y: devicesLeftY }}>
                 <motion.div
+                  data-scroll-reveal=""
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={scrollViewport}
@@ -773,6 +779,7 @@ export function LandingClient({
 
               <motion.div style={disableScrollMotion ? undefined : { y: devicesRightY }}>
                 <motion.div
+                  data-scroll-reveal=""
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={scrollViewport}
@@ -824,6 +831,7 @@ export function LandingClient({
             <div className={styles.container}>
               <motion.div
                 className={styles.sectionIntro}
+                data-scroll-reveal=""
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={scrollViewport}
@@ -849,7 +857,7 @@ export function LandingClient({
                         {templates.length} ready-to-try examples
                       </h3>
                     </div>
-                    <Link href="/templates" className={styles.columnMoreLink}>
+                    <Link href="/templates" prefetch={isLoggedIn ? undefined : false} className={styles.columnMoreLink}>
                       <span>All examples</span>
                       <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
                     </Link>
@@ -858,6 +866,7 @@ export function LandingClient({
                     {templates.map((template, idx) => (
                       <motion.li
                         key={template.id}
+                        data-scroll-reveal=""
                         initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={scrollViewport}
@@ -869,6 +878,7 @@ export function LandingClient({
                       >
                         <Link
                           href="/templates"
+                          prefetch={isLoggedIn ? undefined : false}
                           className={styles.resourceCard}
                         >
                           <div className={styles.resourceCardHeader}>
@@ -916,6 +926,7 @@ export function LandingClient({
                     {lessons.map((lesson, idx) => (
                       <motion.li
                         key={lesson.slug}
+                        data-scroll-reveal=""
                         initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={scrollViewport}
@@ -984,6 +995,9 @@ export function LandingClient({
                   <Link href="/arduino-simulator" className={styles.footerNavLink}>Arduino simulator</Link>
                   <Link href="/breadboard-simulator" className={styles.footerNavLink}>Breadboard simulator</Link>
                   <Link href="/electronics-tutorials" className={styles.footerNavLink}>Electronics tutorials</Link>
+                  <Link href="/circuit-design-software" className={styles.footerNavLink}>Circuit design software</Link>
+                  <Link href="/logic-gate-simulator" className={styles.footerNavLink}>Logic gate simulator</Link>
+                  <Link href="/schematic-editor" className={styles.footerNavLink}>Schematic editor</Link>
                   <a href="#templates" className={styles.footerNavLink}>
                     Examples
                   </a>
@@ -996,6 +1010,7 @@ export function LandingClient({
                   voltage and current, and export clean diagrams anytime.
                 </p>
                 <nav className={styles.legalFooterNav} aria-label="Legal and support">
+                  <Link href="/about" className={styles.footerNavLink}>About Cirkit</Link>
                   {legalLinks.map((link) => (
                     <Link key={link.href} href={link.href} className={styles.footerNavLink}>{link.label}</Link>
                   ))}

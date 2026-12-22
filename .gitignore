@@ -2,6 +2,10 @@
 /.next/
 /.mcu-toolchain-cache/
 /.*
+!/.github/
+/.github/*
+!/.github/workflows/
+!/.github/workflows/**
 /data
 /out/
 /dist/

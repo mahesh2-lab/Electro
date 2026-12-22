@@ -327,6 +327,7 @@ export function LandingScrollStory({
             <div className={styles.storyActionRow}>
               <Link
                 href={currentStep.ctaHref}
+                prefetch={isLoggedIn || currentStep.ctaHref === "/signup" ? undefined : false}
                 className={`${styles.btn} ${styles.btnPrimary}`}
               >
                 <span>{currentStep.ctaLabel}</span>
@@ -337,7 +338,7 @@ export function LandingScrollStory({
 
           <div className={styles.storyRightCol}>
             <div className={styles.storyMediaBox}>
-              {BUILD_FRAMES.map((frame, idx) => (
+              {BUILD_FRAMES.map((frame, idx) => Math.abs(idx - activeFrame) <= 1 && (
                 <StoryFrameLayer
                   key={frame.src}
                   frame={frame}

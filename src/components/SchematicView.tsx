@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "./ui/ErrorState";
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileCode2,
@@ -57,6 +59,7 @@ export const SchematicView: React.FC = () => {
     origY: number;
   } | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const fitSheet = () => {
     const rect = stageRef.current?.getBoundingClientRect();
@@ -188,12 +191,12 @@ export const SchematicView: React.FC = () => {
 
   const handleDownloadPdf = async () => {
     if (!sheetSvgRef.current || exportingPdf) return;
+    setExportError(null);
     setExportingPdf(true);
     try {
       await downloadSvgAsPdf(sheetSvgRef.current, `${safeFileSlug}-schematic.pdf`);
-    } catch (err) {
-      console.error(err);
-      window.print();
+    } catch {
+      setExportError("PDF export failed. Try again or download the SVG instead.");
     } finally {
       setExportingPdf(false);
     }
@@ -201,11 +204,14 @@ export const SchematicView: React.FC = () => {
 
   const handleDownloadSvg = () => {
     if (!sheetSvgRef.current) return;
-    downloadSvgFile(sheetSvgRef.current, `${safeFileSlug}-schematic.svg`);
+    setExportError(null);
+    try { downloadSvgFile(sheetSvgRef.current, `${safeFileSlug}-schematic.svg`); }
+    catch { setExportError("SVG export failed. Try again."); }
   };
 
   return (
     <section className="cb-schematic-view" aria-label="Schematic View">
+      {exportError && <ErrorNotice title="Export failed" message={exportError} onDismiss={() => setExportError(null)} />}
       <div className="cb-schematic-bar">
         <div className="cb-schematic-bar-left">
           <Workflow size={15} strokeWidth={1.75} className="cb-schematic-bar-icon" />

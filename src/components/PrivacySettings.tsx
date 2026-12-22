@@ -1,5 +1,9 @@
 "use client";
 
+import { friendlyError, responseError } from "../lib/requestError";
+
+import { ErrorNotice } from "./ui/ErrorState";
+
 import { useState } from "react";
 import { Download, Shield, Trash2 } from "lucide-react";
 import { authClient } from "../lib/auth-client";
@@ -27,10 +31,10 @@ export function PrivacySettings({ email, hasPassword }: { email: string; hasPass
     setExportError("");
     try {
       const response = await fetch("/api/account/export", { cache: "no-store" });
-      if (!response.ok) throw new Error("Could not download account data. Please sign in and retry.");
+      if (!response.ok) throw responseError(response.status, await response.json().catch(() => null), "Could not download account data.");
       triggerBlobDownload(await response.blob(), "cirkit-account-data.json");
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "Could not download account data.");
+      setExportError(friendlyError(error, "Could not download account data. Try again."));
     } finally {
       setExporting(false);
     }
@@ -90,7 +94,7 @@ export function PrivacySettings({ email, hasPassword }: { email: string; hasPass
           <div className="cb-settings-row-info">
             <span className="cb-settings-row-label">Download your data</span>
             <p className="cb-settings-row-desc">Export your account, circuits, preferences and session information as JSON. Keep the file private; circuits may contain credentials or confidential code.</p>
-            {exportError && <p className="cb-signout-error" role="alert">{exportError}</p>}
+            {exportError && <ErrorNotice message={exportError} compact />}
           </div>
           <LoadingButton className="cb-privacy-button" loading={exporting} loadingLabel="Preparing export" onClick={() => void downloadData()}>
             <Download size={15} aria-hidden="true" /> Download
@@ -145,10 +149,10 @@ export function PrivacySettings({ email, hasPassword }: { email: string; hasPass
               setDeleting(true); setDeleteError("");
               try {
                 const response = await fetch("/api/account/social-delete", { method: "POST" });
-                const result = await response.json();
-                if (!response.ok) throw new Error(result.error || "Could not send email.");
+                const result: unknown = await response.json().catch(() => null);
+                if (!response.ok) throw responseError(response.status, result, "Could not send email.");
                 setCodeSent(true);
-              } catch (error) { setDeleteError(error instanceof Error ? error.message : "Could not send email."); }
+              } catch (error) { setDeleteError(friendlyError(error, "Could not send email. Try again.")); }
               finally { setDeleting(false); }
             }}>{codeSent ? "Resend confirmation code" : "Send confirmation code"}</LoadingButton>
             {codeSent && <p role="status">Check your verified email for the deletion code.</p>}
@@ -157,7 +161,7 @@ export function PrivacySettings({ email, hasPassword }: { email: string; hasPass
           </>}
           <label htmlFor="cb-delete-confirm">Type DELETE to confirm</label>
           <input id="cb-delete-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={deleting} autoComplete="off" required />
-          {deleteError && <p className="cb-signout-error" role="alert">{deleteError}</p>}
+          {deleteError && <ErrorNotice message={deleteError} compact />}
           <div className="cb-privacy-actions">
             <button type="button" className="cb-privacy-button" disabled={deleting} onClick={closeDeletion}>Cancel</button>
             <LoadingButton type="submit" className="cb-privacy-button cb-privacy-danger" loading={deleting} loadingLabel="Deleting account" disabled={confirmation !== "DELETE" || (hasPassword ? !password : !deleteCode)}>Delete permanently</LoadingButton>

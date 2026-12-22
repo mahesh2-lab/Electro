@@ -2,7 +2,6 @@
 
 import { ControlPopover } from "./ui/ControlPopover";
 import React, { useState, useRef, useEffect } from "react";
-import Link from "next/link";
 import {
   Cable,
   Check,
@@ -399,7 +398,6 @@ export const Toolbar: React.FC<{ simulationBlocked?: boolean }> = React.memo(({ 
             <span>{isSimPaused ? "Simulation paused." : "Simulation running."}</span>
           </span>
         )}
-        <Link href="/disclaimer" target="_blank" rel="noopener noreferrer" className="cb-simulation-disclaimer" title="Simulation results are not a safety certification">Simulation limitations</Link>
         <LoadingButton
           className={`cb-sim-btn ${isSimulating ? "running" : ""}`}
           loading={simulationPending}

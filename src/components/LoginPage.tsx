@@ -1,5 +1,9 @@
 "use client";
 
+import { friendlyError, responseError, RequestError } from "../lib/requestError";
+
+import { ErrorNotice } from "./ui/ErrorState";
+
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -48,9 +52,9 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim(), acceptedTermsVersion: LEGAL_VERSION, previousChallenge: verificationChallenge || undefined }),
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not send verification email.");
-    if (typeof result.challenge !== "string") throw new Error("Could not start verification. Please try again.");
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw responseError(response.status, result, "Could not send verification email.");
+    if (typeof result?.challenge !== "string") throw new RequestError("Could not start verification. Please try again.");
     setVerificationChallenge(result.challenge);
     setVerificationCode("");
     setVerificationMessage("Check your inbox and spam folder.");
@@ -67,9 +71,9 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
     try {
       clearCirkitBrowserData();
       const { error } = await authClient.signIn.social({ provider, callbackURL: "/dashboard", errorCallbackURL: step === "signup" ? "/signup" : "/login", additionalData: { acceptedTermsVersion: LEGAL_VERSION } });
-      if (error) throw new Error(error.message || "Could not connect to the provider.");
+      if (error) throw new RequestError("Could not connect to the provider. Try again.");
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Could not connect to the provider.");
+      setErrorMsg(friendlyError(error, "Could not connect to the provider. Try again."));
       setSocialLoading(null);
     }
   }
@@ -136,7 +140,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
         const signupData = { ...credentials, name: trimmedName, acceptedTermsVersion: LEGAL_VERSION, verificationCode, verificationChallenge };
         const result = await authClient.signUp.email(signupData);
         if (result.error) {
-          if (result.error.code !== "VERIFIED_ACCOUNT_EXISTS") throw new Error(result.error.message || "Could not verify your email.");
+          if (result.error.code !== "VERIFIED_ACCOUNT_EXISTS") throw new RequestError(result.error.message || "Could not verify your email.");
           existingAccount = true;
         }
         setVerificationCode("");
@@ -164,9 +168,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
       router.refresh();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Unable to reach authentication server."
+        friendlyError(err, "Unable to reach authentication server. Try again.")
       );
     } finally {
       setSubmitting(false);
@@ -178,7 +180,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
     setSigningOut(true);
     try {
       const result = await authClient.signOut();
-      if (result.error) throw new Error(result.error.message || "Could not sign out.");
+      if (result.error) throw new RequestError("Could not sign out. Try again.");
       clearCirkitBrowserData();
       notifyCirkitSignOut();
       await refetchSession();
@@ -188,7 +190,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
       setStep("email");
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to sign out."
+        friendlyError(err, "Failed to sign out. Try again.")
       );
     } finally {
       setSigningOut(false);
@@ -288,13 +290,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
                 </div>
 
                 {errorMsg && (
-                  <p
-                    id="cb-login-error-text"
-                    className="cb-login-error"
-                    role="alert"
-                  >
-                    {errorMsg}
-                  </p>
+                  <ErrorNotice id="cb-login-error-text" message={errorMsg} compact />
                 )}
 
                 <button type="submit" className="cb-login-primary-btn" disabled={Boolean(socialLoading)}>
@@ -363,13 +359,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
                 </div>
 
                 {errorMsg && (
-                  <p
-                    id="cb-login-error-text"
-                    className="cb-login-error"
-                    role="alert"
-                  >
-                    {errorMsg}
-                  </p>
+                  <ErrorNotice id="cb-login-error-text" message={errorMsg} compact />
                 )}
 
                 <LoadingButton
@@ -475,13 +465,7 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
                 </div>
 
                 {errorMsg && (
-                  <p
-                    id="cb-login-error-text"
-                    className="cb-login-error"
-                    role="alert"
-                  >
-                    {errorMsg}
-                  </p>
+                  <ErrorNotice id="cb-login-error-text" message={errorMsg} compact />
                 )}
 
                 <LoadingButton
@@ -517,10 +501,10 @@ export const LoginPage: React.FC<{ initialStep?: AuthStep; socialEnabled: Record
                   <input id="cb-signup-code" className={`cb-login-input cb-login-otp-input ${errorMsg ? "has-error" : ""}`} type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus spellCheck={false} disabled={submitting} value={verificationCode} onChange={(e) => { setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setErrorMsg(null); }} maxLength={6} pattern="[0-9]{6}" required placeholder="000000" aria-invalid={Boolean(errorMsg)} />
                 </div>
                 {verificationMessage && <p className="cb-login-verify-sub" role="status">{verificationMessage}</p>}
-                {errorMsg && <p className="cb-login-error" role="alert">{errorMsg}</p>}
+                {errorMsg && <ErrorNotice message={errorMsg} compact />}
                 <LoadingButton type="submit" className="cb-login-primary-btn" loading={submitting} disabled={verificationCode.length !== 6} loaderVariant="inverse" loadingLabel="Verifying email.">Verify and create account</LoadingButton>
                 <div className="cb-login-card-footer">
-                  <button type="button" className="cb-login-inline-link" disabled={submitting} onClick={async () => { setSubmitting(true); setErrorMsg(null); setVerificationMessage(""); try { await sendSignupCode(); } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not resend code."); } finally { setSubmitting(false); } }}>Resend code</button>
+                  <button type="button" className="cb-login-inline-link" disabled={submitting} onClick={async () => { setSubmitting(true); setErrorMsg(null); setVerificationMessage(""); try { await sendSignupCode(); } catch (error) { setErrorMsg(friendlyError(error, "Could not resend code. Try again.")); } finally { setSubmitting(false); } }}>Resend code</button>
                   <span className="cb-login-footer-copy">Expires in 10 minutes</span>
                 </div>
                 <p className="cb-login-footer-copy">Already have an account? <Link className="cb-login-inline-link" href="/login">Sign in.</Link></p>

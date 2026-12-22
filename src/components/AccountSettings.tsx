@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "./ui/ErrorState";
+
 import Link from "next/link";
 import { Check, Copy, Pencil } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -255,9 +257,7 @@ export function AccountSettings({
         </div>
 
         {error && (
-          <p className="cb-settings-inline-error" role="alert">
-            {error}
-          </p>
+          <ErrorNotice message={error} compact />
         )}
 
         <div className="cb-settings-row">
@@ -334,9 +334,7 @@ export function AccountSettings({
         </div>
 
         {usernameError && (
-          <p className="cb-settings-inline-error" role="alert">
-            {usernameError}
-          </p>
+          <ErrorNotice message={usernameError} compact />
         )}
 
         <div className="cb-settings-row">

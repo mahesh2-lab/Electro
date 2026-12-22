@@ -1,0 +1,129 @@
+/* Content failures occupy the same region as the existing empty states. */
+.state {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  padding: clamp(20px, 4vw, 40px);
+  font-family: var(--font-sans);
+}
+
+.state.fullPage {
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  justify-content: safe center;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-app);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  width: min(100%, 410px);
+  text-align: start;
+}
+
+.symbol {
+  margin-top: 1px;
+  color: var(--text-muted);
+}
+
+.copy { min-width: 0; }
+
+.state .title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.fullPage .title { font-size: 23px; }
+
+.state .message {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.state .reference {
+  margin: var(--space-3) 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.reference code { font-family: var(--font-mono); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.state .actions :global(.cb-dash-button) {
+  min-height: 36px;
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Action failures stay next to the affected control. */
+.notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--border-subtle));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 4%, var(--bg-surface));
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.noticeIcon { flex: none; color: var(--danger); }
+.noticeText { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.noticeText strong { display: block; color: var(--danger); font-weight: 600; }
+.noticeText span { display: block; }
+
+.notice .noticeButton {
+  min-height: 32px;
+  padding: 0 10px;
+  flex: none;
+  font-size: 12px;
+}
+
+.notice .dismiss {
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.notice .dismiss:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: transparent;
+}
+
+.compact { padding: 7px 9px; font-size: 12px; }
+
+@media (max-width: 480px) {
+  .content { grid-template-columns: 1fr; gap: var(--space-3); }
+  .state .actions :global(.cb-dash-button) { min-height: 44px; }
+  .notice .noticeButton { min-height: 36px; }
+}

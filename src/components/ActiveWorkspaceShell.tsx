@@ -1,13 +1,13 @@
 "use client";
 
+import { ErrorState, ErrorNotice } from "./ui/ErrorState";
+
 import React, { useState, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { OctagonAlert, RefreshCw } from "lucide-react";
 import { Toolbar } from "./Toolbar";
 import { ShortcutsModal } from "./ShortcutsModal";
 import {
   CanvasLoadingOverlay,
-  LoadingButton,
 } from "./ui/CircuitLoader";
 import { useWorkbenchLayoutStore } from "../store/useWorkbenchLayoutStore";
 import { useCircuitStore } from "../store/useCircuitStore";
@@ -49,6 +49,7 @@ export const ActiveWorkspaceShell: React.FC<{
   const manualSave = useRef<(() => void) | null>(null);
   const [failedId, setFailedId] = useState<string | null>();
   const [retry, setRetry] = useState(0);
+  const [simulationError, setSimulationError] = useState<string | null>(null);
   const justCreatedProjectIdRef = useRef<string | null>(null);
 
   const devicesError = useCircuitStore((s) => s.devicesError);
@@ -131,6 +132,7 @@ export const ActiveWorkspaceShell: React.FC<{
             const latest = useCircuitStore.getState();
             if (runToken !== startRunToken || !latest.isSimulating) return;
             if (!compiledOk) {
+              setSimulationError("Compilation failed. Review the compiler diagnostics before restarting simulation.");
               useWorkbenchLayoutStore.getState().setTerminalPaneVisible(true);
               latest.setSimulationPending(false);
               useCircuitStore.setState({ isSimulating: false });
@@ -175,6 +177,7 @@ export const ActiveWorkspaceShell: React.FC<{
           })
           .catch((error: unknown) => {
             if (runToken !== startRunToken) return;
+            setSimulationError("Simulation could not start. Review diagnostics and try starting it again.");
             // The store subscription disposes this scheduler when simulation stops.
             useCircuitStore.setState({ isSimulating: false });
             const message = error instanceof Error ? error.message : "Could not start simulation.";
@@ -211,7 +214,13 @@ export const ActiveWorkspaceShell: React.FC<{
       state.setSimulationPending(isAsync);
     };
 
-    syncSimulation();
+    const safeSyncSimulation = () => {
+      try { syncSimulation(); } catch {
+        setSimulationError("Simulation stopped unexpectedly. Check the circuit and try starting again.");
+        useCircuitStore.setState({ isSimulating: false, simulationPending: false });
+      }
+    };
+    safeSyncSimulation();
     let prev = useCircuitStore.getState();
     const unsubscribe = useCircuitStore.subscribe((next) => {
       if (
@@ -222,8 +231,10 @@ export const ActiveWorkspaceShell: React.FC<{
             next.wires !== prev.wires ||
             next.deviceMap !== prev.deviceMap))
       ) {
+        const starting = next.isSimulating && !prev.isSimulating;
         prev = next;
-        syncSimulation();
+        if (starting) setSimulationError(null);
+        safeSyncSimulation();
         return;
       }
       prev = next;
@@ -567,10 +578,7 @@ export const ActiveWorkspaceShell: React.FC<{
   }, []);
 
   if (!isNewProject && failedId === requestedProjectId) {
-    return <div role="alert" className="cb-app">
-      <p>Unable to open this project. Saving is disabled until it loads.</p>
-      <button type="button" className="cb-file-btn" onClick={() => { setFailedId(undefined); setRetry(n => n + 1); }}>Retry</button>
-    </div>;
+    return <div className="cb-app"><ErrorState title="Project could not be opened" message="Saving is disabled until the project loads. Try again or return to your projects." onRetry={() => { setFailedId(undefined); setRetry(n => n + 1); }} backHref="/projects" backLabel="My projects" /></div>;
   }
 
   return (
@@ -582,45 +590,8 @@ export const ActiveWorkspaceShell: React.FC<{
           You can edit and save it, but simulation requires removing the unavailable board or enabling its toolchain.
         </div>
       )}
-      {devicesError && (
-        <div
-          role="alert"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            padding: "10px 16px",
-            background: "#fef6f5",
-            borderBottom: "1px solid #f5c2be",
-            color: "#7f1d1d",
-            fontSize: 13,
-            fontWeight: 500,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <OctagonAlert size={16} style={{ flexShrink: 0 }} />
-            <span>
-              Failed to load device registry (/devices.json): {devicesError}
-            </span>
-          </div>
-          <LoadingButton
-            className="cb-file-btn"
-            style={{
-              color: "#7f1d1d",
-              borderColor: "#f5c2be",
-              background: "#ffffff",
-            }}
-            loading={devicesLoading}
-            loadingLabel="Retrying component registry…"
-            loaderVariant="ink"
-            onClick={() => void loadDevices()}
-          >
-            <RefreshCw size={13} aria-hidden="true" />
-            <span>Retry</span>
-          </LoadingButton>
-        </div>
-      )}
+      {simulationError && <ErrorNotice title="Simulation stopped" message={simulationError} onDismiss={() => setSimulationError(null)} />}
+      {devicesError && <ErrorNotice title="Component library unavailable" message="The component library could not be loaded. Retry before placing new parts." onRetry={() => void loadDevices()} retrying={devicesLoading} />}
       <main className="cb-main">
         {children}
         {viewMode !== "components" &&

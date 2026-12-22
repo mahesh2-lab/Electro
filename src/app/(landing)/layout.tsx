@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { inter, jetbrainsMono } from "../fonts";
 import { BRAND_NAME, BRAND_TAGLINE } from "../../lib/brand";
 import { siteAssets } from "../../lib/siteAssets";
 import "./landing.css";
 import { PUBLIC_SITE_ORIGIN } from "../../lib/seo";
+
+export const viewport: Viewport = { themeColor: "#0B2E22" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_ORIGIN),
@@ -11,7 +13,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
   description: `${BRAND_NAME} — Build, wire, and test simple electronics circuits right in your browser`,
-  icons: { icon: [{ url: siteAssets.brand.mark, type: "image/svg+xml", sizes: "any" }] },
+  manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: siteAssets.brand.mark, type: "image/svg+xml", sizes: "any" }, { url: "/assets/brand/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/assets/brand/icon-180.png" },
 };
 
 export default function LandingLayout({

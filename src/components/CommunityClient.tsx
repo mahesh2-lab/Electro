@@ -1,8 +1,12 @@
 "use client";
 
+import { friendlyError, responseError, RequestError } from "../lib/requestError";
+
+import { ErrorState } from "./ui/ErrorState";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Globe2, Search, X } from "lucide-react";
+import { ArrowRight, Globe2, Search, X } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
 import { ProjectTime } from "./ProjectTime";
 import { LoadingButton, PanelSkeleton } from "./ui/CircuitLoader";
@@ -124,18 +128,17 @@ export function CommunityClient() {
         const payload: unknown = await response.json().catch(() => null);
         if (signal.aborted) return;
         if (!response.ok) {
-          throw new Error(
-            isRecord(payload) && typeof payload.error === "string"
-              ? payload.error
-              : "Could not load Gallery circuits.",
-          );
+          if (response.status >= 500) {
+            throw new RequestError("The Gallery is temporarily unavailable. Try again in a moment.", response.status);
+          }
+          throw responseError(response.status, payload, "Check your connection and try again.");
         }
         if (
           !isRecord(payload) ||
           !Array.isArray(payload.projects) ||
           (payload.nextCursor !== null && typeof payload.nextCursor !== "string")
         ) {
-          throw new Error("Gallery returned an unexpected response.");
+          throw new RequestError("Gallery returned an unexpected response. Try again.");
         }
         const page = payload.projects
           .map(parseProjectSummary)
@@ -149,7 +152,7 @@ export function CommunityClient() {
         setError(null);
       } catch (err) {
         if (!signal.aborted) {
-          setError(err instanceof Error ? err.message : "Could not load Gallery circuits.");
+          setError(friendlyError(err, "Could not load Gallery circuits. Try again."));
         }
       } finally {
         if (!signal.aborted) {
@@ -252,23 +255,7 @@ export function CommunityClient() {
           className="cb-gallery-grid"
         />
       ) : error ? (
-        <section className="cb-app-state" role="alert">
-          <AlertTriangle size={22} aria-hidden="true" />
-          <h2>Gallery could not be loaded</h2>
-          <p>{error}</p>
-          <LoadingButton
-            className="cb-dash-button primary"
-            loading={loading}
-            loadingLabel="Retrying Gallery…"
-            loaderVariant="inverse"
-            onClick={() => {
-              setLoading(true);
-              setRequest({});
-            }}
-          >
-            Retry
-          </LoadingButton>
-        </section>
+        <ErrorState title="Gallery could not be loaded" message={error} onRetry={() => { setLoading(true); setRequest({}); }} />
       ) : visibleProjects.length ? (
         <>
           <div className="cb-gallery-grid">

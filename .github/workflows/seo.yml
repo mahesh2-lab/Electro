@@ -1,0 +1,41 @@
+name: SEO regression checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BETTER_AUTH_URL: https://cirkit.heymahesh.in
+      BETTER_AUTH_SECRET: local-seo-test-not-a-production-secret-only
+      DATABASE_URL: postgresql://seo:seo@127.0.0.1:5432/seo_test
+      ENABLE_SEARCH_INDEXING: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run seo:test
+      - run: npm run build -- --webpack
+      - run: npm run seo:local
+      - name: Lighthouse accessibility and performance (advisory)
+        continue-on-error: true
+        run: npx --yes --package=@lhci/cli@0.15.1 lhci autorun --config=./lighthouserc.cjs
+      - name: Store Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-lighthouse-reports
+          path: .next/lighthouse
+          if-no-files-found: ignore
+          include-hidden-files: true

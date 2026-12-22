@@ -1,5 +1,9 @@
 "use client";
 
+import { friendlyError, responseError, RequestError } from "../lib/requestError";
+
+import { ErrorNotice } from "./ui/ErrorState";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, CheckCircle2, Play } from "lucide-react";
@@ -245,12 +249,11 @@ export function LessonActions({
         | { project?: { id?: string }; id?: string; error?: string }
         | null;
       const id = payload?.project?.id ?? payload?.id;
-      if (!response.ok || typeof id !== "string") {
-        throw new Error(payload?.error || "Could not create starter circuit.");
-      }
-      router.push(`/editor?project=${encodeURIComponent(id)}`);
+      if (!response.ok) throw responseError(response.status, payload, "Could not create starter circuit.");
+      if (typeof id !== "string") throw new RequestError("Could not confirm starter circuit creation. Check My Projects before retrying.");
+      router.push(`/editor?projectId=${encodeURIComponent(id)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open starter circuit.");
+      setError(friendlyError(err, "Could not open starter circuit. Check My Projects before retrying."));
       setOpening(false);
     }
   }
@@ -285,9 +288,7 @@ export function LessonActions({
         )}
       </div>
       {error && (
-        <p className="cb-settings-inline-error" role="alert">
-          {error}
-        </p>
+        <ErrorNotice message={error} onDismiss={() => setError(null)} />
       )}
     </div>
   );

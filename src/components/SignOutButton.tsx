@@ -1,5 +1,9 @@
 "use client";
 
+import { friendlyError } from "../lib/requestError";
+
+import { ErrorNotice } from "./ui/ErrorState";
+
 import React, { useState } from "react";
 import { LogOut } from "lucide-react";
 import { authClient } from "../lib/auth-client";
@@ -16,7 +20,7 @@ export const SignOutButton: React.FC = () => {
     try {
       const result = await authClient.signOut();
       if (result.error) {
-        setError(result.error.message || "Could not sign out.");
+        setError("Could not sign out. Try again.");
         setPending(false);
         return;
       }
@@ -24,7 +28,7 @@ export const SignOutButton: React.FC = () => {
       notifyCirkitSignOut();
       window.location.replace("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign out.");
+      setError(friendlyError(err, "Could not sign out. Try again."));
       setPending(false);
     }
   };
@@ -43,9 +47,7 @@ export const SignOutButton: React.FC = () => {
         <span>Sign out</span>
       </LoadingButton>
       {error && (
-        <span className="cb-signout-error" role="alert">
-          {error}
-        </span>
+        <ErrorNotice message={error} compact />
       )}
     </div>
   );

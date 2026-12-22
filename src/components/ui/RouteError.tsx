@@ -1,26 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
-import Link from "next/link";
+import { useTransition } from "react";
+import { ErrorState } from "./ErrorState";
 
 export interface RouteErrorProps {
   error: unknown;
   retry: () => void;
 }
 
-export default function RouteError({ error, retry }: RouteErrorProps) {
-  useEffect(() => {
-    console.error("Cirkit could not render this page", error);
-  }, [error]);
+export function RouteFailure({ error, retry, publicPage = false, fullPage = false }: RouteErrorProps & { publicPage?: boolean; fullPage?: boolean }) {
+  const [retrying, startTransition] = useTransition();
+  const digest = error && typeof error === "object" && "digest" in error ? error.digest : undefined;
+  const reference = typeof digest === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(digest) ? digest : undefined;
+  return <ErrorState heading="h1" title="Something went wrong" message={publicPage ? "We couldn't load this page. Try again or return to the website." : "We couldn't load this section. Try again to recover. Unsaved changes may be lost."} reference={reference} fullPage={fullPage} onRetry={() => startTransition(() => retry())} retrying={retrying} backHref={publicPage ? "/" : "/dashboard"} backLabel={publicPage ? "Back to website" : "Dashboard"} />;
+}
 
-  return (
-    <section role="alert" className="cb-app-state">
-      <h1>This page could not be displayed</h1>
-      <p>Try again to reload this section. Unsaved changes may be lost.</p>
-      <button type="button" className="cb-dash-button primary" onClick={() => retry()}>
-        Try again
-      </button>
-      <Link href="/dashboard">Go to dashboard</Link>
-    </section>
-  );
+export default function RouteError(props: RouteErrorProps) {
+  return <RouteFailure {...props} />;
 }

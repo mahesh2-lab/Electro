@@ -106,7 +106,7 @@ retry action.
 
 ## Visual tokens
 
-The editor's shared visual tokens are defined in `src/styles/index.css`.
+The editor's shared visual tokens are defined in `src/styles/ui-primitives.css`.
 Maintain these values when extending editor controls.
 
 | Token | Value | Use |

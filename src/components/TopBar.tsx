@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Check,
+  CircleHelp,
   User,
   Volume2,
   VolumeX,
@@ -158,6 +159,16 @@ export const TopBar: React.FC = () => {
           })}
         </nav>
         {pathname === "/editor" && <WorkspaceViewMenu />}
+        <Link
+          href="/disclaimer"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cb-file-btn cb-simulation-help"
+          title="Simulation limitations"
+          aria-label="Simulation limitations (opens in a new tab)"
+        >
+          <CircleHelp size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
         <button
           type="button"
           className="cb-file-btn"

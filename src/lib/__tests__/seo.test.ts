@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "../../app/robots";
 import sitemap from "../../app/sitemap";
 import { circuitLessons } from "../../content/lessons";
-import { tutorialGuides } from "../../content/seoGuides";
-import { PUBLIC_SITE_ORIGIN, homeSeo, homeStructuredData, publicPageMetadata, publicSeoPages, searchIndexingEnabled, serializeStructuredData, siteUrl } from "../seo";
+import { interactiveTutorialGuides, tutorialGuides } from "../../content/seoGuides";
+import { PUBLIC_SITE_ORIGIN, guideIllustration, guideStructuredData, homeSeo, homeStructuredData, publicPageMetadata, publicSeoPages, searchIndexingEnabled, serializeStructuredData, shareSlug, siteUrl, SEO_REVIEW_DATE } from "../seo";
+import manifest from "../../app/manifest";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -26,7 +27,13 @@ describe("SEO launch controls", () => {
     vi.stubEnv("ENABLE_SEARCH_INDEXING", "true");
     expect(searchIndexingEnabled()).toBe(true);
     expect(sitemap().map((page) => page.url)).toEqual(publicSeoPages.map((page) => siteUrl(page.path)));
-    expect(sitemap()).toHaveLength(7);
+    expect(sitemap()).toHaveLength(15);
+    expect(sitemap()[0].images).toHaveLength(10);
+    for (const page of publicSeoPages.slice(1)) {
+      const illustration = guideIllustration(page.path);
+      expect(sitemap().find((entry) => entry.url === siteUrl(page.path))?.images).toEqual(illustration ? [siteUrl(illustration.image.src)] : undefined);
+    }
+    expect(sitemap().every((entry) => entry.lastModified === SEO_REVIEW_DATE)).toBe(true);
     expect(robots().sitemap).toBe(siteUrl("/sitemap.xml"));
     expect(publicPageMetadata(homeSeo).robots).toEqual({ index: true, follow: true });
   });
@@ -34,6 +41,7 @@ describe("SEO launch controls", () => {
   it("provides unique, concise metadata and canonical URLs", () => {
     expect(new Set(publicSeoPages.map((page) => page.title)).size).toBe(publicSeoPages.length);
     expect(new Set(publicSeoPages.map((page) => page.description)).size).toBe(publicSeoPages.length);
+    expect(new Set(publicSeoPages.map((page) => shareSlug(page.path))).size).toBe(publicSeoPages.length);
     for (const page of publicSeoPages) {
       expect(page.title.length).toBeLessThanOrEqual(60);
       expect(page.description.length).toBeLessThanOrEqual(155);
@@ -42,7 +50,16 @@ describe("SEO launch controls", () => {
   });
 
   it("maps every public lesson to an existing interactive lesson", () => {
-    expect(tutorialGuides.map((guide) => guide.path.split("/").pop())).toEqual(circuitLessons.map((lesson) => lesson.slug));
+    expect(interactiveTutorialGuides.map((guide) => guide.path.split("/").pop())).toEqual(circuitLessons.map((lesson) => lesson.slug));
+  });
+
+  it("provides article metadata only for tutorial articles and valid app icons", () => {
+    for (const guide of tutorialGuides) {
+      expect(publicPageMetadata(guide).openGraph).toMatchObject({ type: "article" });
+      expect(guideStructuredData(guide)).toMatchObject({ url: siteUrl(guide.path), mainEntity: { "@type": "Article", headline: guide.heading } });
+    }
+    expect(publicPageMetadata(homeSeo).openGraph).toMatchObject({ type: "website" });
+    expect(manifest().icons?.map((icon) => icon.sizes)).toEqual(["192x192", "512x512"]);
   });
 
   it("serializes structured data without allowing script breakout", () => {

@@ -9,7 +9,7 @@ CircuitBench is a web-based circuit design and simulation platform built for hob
 
 ## Colors
 
-The palette mirrors `src/styles/index.css` from the CircuitBench Editor: neutral zinc surfaces (`#f4f4f5`, `#ffffff`, `#fafafa`), crisp `#18181b` primary controls, `#1e5a8a` blue for interactive and selected states, and `#166534` simulation green for positive confirmation and live traces.
+The palette mirrors the shared tokens in `src/styles/ui-primitives.css` from the CircuitBench Editor: neutral zinc surfaces (`#f4f4f5`, `#ffffff`, `#fafafa`), crisp `#18181b` primary controls, `#1e5a8a` blue for interactive and selected states, and `#166534` simulation green for positive confirmation and live traces.
 
 - **Primary & Primary Container:** `#18181B` (`--text-primary`) for primary CTAs (`+ New project`, `Resume project`, `Start Simulation`) and the CircuitBench brand mark.
 - **Secondary (Interactive Accent):** `#1E5A8A` (`--accent`) with `#E7EEF4` (`--bg-active`) soft surface for focus outlines, active navigation, and selected states.

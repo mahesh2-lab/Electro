@@ -1,15 +1,12 @@
 "use client";
 
-import type { RouteErrorProps } from "../components/ui/RouteError";
+import { RouteFailure, type RouteErrorProps } from "../components/ui/RouteError";
 
-export default function GlobalError({ retry }: RouteErrorProps) {
+export default function GlobalError(props: RouteErrorProps) {
   return (
     <html lang="en">
-      <body>
-        <main role="alert">
-          <h1>Cirkit could not load</h1>
-          <button type="button" onClick={() => retry()}>Try again</button>
-        </main>
+      <body style={{ margin: 0 }}>
+        <RouteFailure {...props} publicPage fullPage />
       </body>
     </html>
   );

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import type { CircuitTemplate } from "../content/templates";
 import type { DashboardProject } from "../types/dashboard-project";
 import * as projects from "../lib/dashboardProjects";
+import { friendlyError, RequestError } from "../lib/requestError";
 import { downloadProjectJson } from "../utils/storage";
 import { PROJECT_LICENSES, licenseLabels, type ProjectLicense } from "../lib/projectLicensing";
 
@@ -37,7 +38,7 @@ export function useProjectActions(onDuplicate: () => void, refresh: () => void) 
     } catch (error) {
       setFeedback({
         kind: "error",
-        message: error instanceof Error ? error.message : "Could not complete the project action.",
+        message: friendlyError(error, "Could not complete the project action. Check your projects before retrying."),
       });
     } finally {
       setAction(current => current === target ? null : current);
@@ -85,7 +86,7 @@ export function useProjectActions(onDuplicate: () => void, refresh: () => void) 
         const choice = window.prompt(`Choose a license by number:\n${choices.map((item, index) => `${index + 1}. ${licenseLabels[item]}`).join("\n")}\nOpen licenses allow copying and cannot be revoked for existing recipients.`, "1");
         if (choice === null) return;
         license = choices[Number(choice) - 1];
-        if (!license) throw new Error("Invalid license selection.");
+        if (!license) throw new RequestError("Invalid license selection.");
         if (!window.confirm(`Publish under ${licenseLabels[license]}? Confirm you own or have permission to share this circuit. Its name, author name, wiring and supported electrical settings will be public; firmware, notes and network settings are excluded.`)) return;
       }
       await projects.changeVisibility(id, visibility, license);

@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: { globalNotFound: true },
   async headers() {
     return [
       {
@@ -22,8 +23,9 @@ const nextConfig = {
       },
       {
         source: '/api/:path*',
-        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'X-Robots-Tag', value: 'noindex' }],
       },
+      { source: '/devices.json', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       ...(process.env.NODE_ENV === 'production' ? [
         {
           source: '/:folder(art|showcase|audiofx|assets)/:path*',

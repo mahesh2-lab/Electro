@@ -1,15 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { inter, jetbrainsMono } from "../fonts";
 import { BRAND_NAME, BRAND_TAGLINE } from "../../lib/brand";
 import { siteAssets } from "../../lib/siteAssets";
+import "../../styles/ui-primitives.css";
+import "../../styles/loaders.css";
 import "../../styles/index.css";
 import "../../styles/tailwind.css";
+
+export const viewport: Viewport = { themeColor: "#f4f4f5" };
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
   description: `${BRAND_NAME} — Browser-based electronics design and simulation tool`,
-  icons: { icon: [{ url: siteAssets.brand.mark, type: "image/svg+xml", sizes: "any" }] },
+  manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: siteAssets.brand.mark, type: "image/svg+xml", sizes: "any" }, { url: "/assets/brand/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/assets/brand/icon-180.png" },
 };
 
 export default function RootLayout({

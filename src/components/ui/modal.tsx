@@ -6,6 +6,7 @@ interface ModalProps {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
+  describedBy?: string;
   className?: string;
   backdropClassName?: string;
   children: React.ReactNode;
@@ -15,6 +16,7 @@ export function Modal({
   open,
   onClose,
   labelledBy,
+  describedBy,
   className = "cb-modal",
   backdropClassName = "cb-modal-backdrop",
   children,
@@ -41,6 +43,7 @@ export function Modal({
       ref={ref}
       className={backdropClassName}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       onKeyDown={event => event.stopPropagation()}
       onCancel={event => {
         event.preventDefault();

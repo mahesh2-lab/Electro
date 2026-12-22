@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "./ui/ErrorState";
+
 import { useState, useTransition } from "react";
 import { saveBetaSettings } from "../app/(app)/(workspace)/profile/actions";
 import { BETA_DEVICES, betaOptions, defaultBeta, type BetaPreferences } from "./betaOptions";
@@ -128,9 +130,7 @@ export function BetaSettings({
                 </span>
               )}
               {error && (
-                <span className="cb-settings-error-text" role="alert">
-                  {error}
-                </span>
+                <ErrorNotice message={error} compact />
               )}
             </div>
 

@@ -467,6 +467,7 @@ export const WorkspaceCanvas: React.FC = () => {
           )}
         </g>
       </svg>
+      <span className="cb-canvas-focus-indicator" aria-hidden="true">Canvas focused</span>
 
       {activeTooltipPin && (
         <div

@@ -1,4 +1,5 @@
 import devicesRegistry from "../../../devices.json";
+import { HeroCircuitArtwork } from "../../components/HeroCircuitArtwork";
 import {
   LandingClient,
   type LandingDeviceGroup,
@@ -16,7 +17,10 @@ import { homeSeo, homeStructuredData, publicPageMetadata, serializeStructuredDat
 export const dynamic = "force-dynamic";
 export function generateMetadata(): Metadata {
   const metadata = publicPageMetadata(homeSeo);
-  if (process.env.GOOGLE_SITE_VERIFICATION) metadata.verification = { google: process.env.GOOGLE_SITE_VERIFICATION };
+  metadata.verification = {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  };
   return metadata;
 }
 interface RegistryDevice {
@@ -131,6 +135,7 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData(homeStructuredData()) }} />
     <LandingClient
+      heroArtwork={<HeroCircuitArtwork />}
       isLoggedIn={Boolean(session)}
       userName={session?.user?.name ?? null}
       deviceCount={devices.length}

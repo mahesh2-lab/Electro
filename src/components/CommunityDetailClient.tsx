@@ -1,9 +1,13 @@
 "use client";
 
+import { friendlyError, responseError, RequestError } from "../lib/requestError";
+
+import { ErrorState, ErrorNotice } from "./ui/ErrorState";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Copy, Globe2 } from "lucide-react";
+import { ArrowLeft, Copy, Globe2 } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
 import { ProjectTime } from "./ProjectTime";
 import {
@@ -35,6 +39,9 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
   const [project, setProject] = useState<PublicProject | null>(null);
   const [devices, setDevices] = useState<DeviceDefinition[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [forkError, setForkError] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [forking, setForking] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -57,17 +64,13 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
           devicesResponse.json().catch(() => null),
         ]);
         if (!projectResponse.ok) {
-          throw new Error(
-            isRecord(projectPayload) && typeof projectPayload.error === "string"
-              ? projectPayload.error
-              : "Public project could not be loaded.",
-          );
+          throw responseError(projectResponse.status, projectPayload, "Public project could not be loaded.");
         }
         if (
           !isRecord(projectPayload) ||
           !isRecord(projectPayload.project)
         ) {
-          throw new Error("Gallery returned an unexpected response.");
+          throw new RequestError("Gallery returned an unexpected response.");
         }
         const raw = projectPayload.project;
         if (
@@ -76,7 +79,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
           !Array.isArray(raw.parts) ||
           !Array.isArray(raw.wires)
         ) {
-          throw new Error("Public project data is incomplete.");
+          throw new RequestError("Public project data is incomplete.");
         }
         if (!active) return;
         setProject({
@@ -107,9 +110,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
       } catch (loadError) {
         if (!active) return;
         setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "Public project could not be loaded.",
+          friendlyError(loadError, "Public project could not be loaded. Try again."),
         );
       } finally {
         if (active) setLoading(false);
@@ -119,11 +120,11 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
     return () => {
       active = false;
     };
-  }, [projectId]);
+  }, [projectId, reload]);
 
   const forkCircuit = async () => {
     setForking(true);
-    setError(null);
+    setForkError(null);
     try {
       const response = await fetch(
         `/api/gallery/${encodeURIComponent(projectId)}/fork`,
@@ -131,28 +132,20 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
       );
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(
-          isRecord(payload) && typeof payload.error === "string"
-            ? payload.error
-            : "Could not fork this circuit.",
-        );
+        throw responseError(response.status, payload, "Could not fork this circuit.");
       }
       if (
         !isRecord(payload) ||
         !isRecord(payload.project) ||
         typeof payload.project.id !== "string"
       ) {
-        throw new Error("The fork service returned an unexpected response.");
+        throw new RequestError("The fork service returned an unexpected response.");
       }
       router.push(
         `/editor?projectId=${encodeURIComponent(payload.project.id)}`,
       );
     } catch (forkError) {
-      setError(
-        forkError instanceof Error
-          ? forkError.message
-          : "Could not fork this circuit.",
-      );
+      setForkError(friendlyError(forkError, "Could not fork this circuit. Check My Projects before retrying."));
       setForking(false);
     }
   };
@@ -190,14 +183,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
         {loading ? (
           <PanelSkeleton variant="detail" label="Loading public circuit" />
         ) : error ? (
-          <section className="cb-app-state" role="alert">
-            <AlertTriangle size={22} aria-hidden="true" />
-            <h2>Project could not be loaded</h2>
-            <p>{error}</p>
-            <Link className="cb-dash-button subtle" href="/gallery">
-              Back to Gallery
-            </Link>
-          </section>
+          <ErrorState title="Project could not be loaded" message={error} onRetry={() => { setLoading(true); setError(null); setReload(n => n + 1); }} backHref="/gallery" backLabel="Back to Gallery" />
         ) : project ? (
           <>
           <article className="cb-community-detail">
@@ -241,26 +227,25 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
                   <span>{linkCopied ? "Link copied" : "Copy link"}</span>
                 </button>
                 <button type="button" className="cb-dash-button subtle" aria-expanded={reportOpen} onClick={() => setReportOpen(value => !value)}>Report circuit</button>
-                {shareError && (
-                  <p className="cb-community-share-error" role="alert">
-                    {shareError}
-                  </p>
-                )}
+                {shareError && <ErrorNotice message={shareError} compact onDismiss={() => setShareError(null)} />}
               </div>
+              {forkError && <ErrorNotice message={forkError} onDismiss={() => setForkError(null)} />}
               {reportOpen && <form className="cb-community-report" onSubmit={async event => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                setReporting(true); setReportStatus("");
+                setReporting(true); setReportStatus(""); setReportError(null);
                 try {
                   const response = await fetch(`/api/community/${encodeURIComponent(projectId)}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: data.get("reason"), details: data.get("details") }) });
-                  const result = await response.json();
-                  setReportStatus(response.ok ? "Report submitted for review." : result.error || "Report failed.");
-                } catch { setReportStatus("Could not submit report."); } finally { setReporting(false); }
+                  const result: unknown = await response.json().catch(() => null);
+                  if (!response.ok) throw responseError(response.status, result, "Could not submit your report.");
+                  setReportStatus("Report submitted for review.");
+                } catch (error) { setReportError(friendlyError(error, "Could not submit report. Try again.")); } finally { setReporting(false); }
               }}>
                 <label>Reason <select name="reason" required>{reportReasons.map(reason => <option key={reason} value={reason}>{reason.toLowerCase().replace(/_/g, " ")}</option>)}</select></label>
                 <label>Details (optional; do not include secrets)<textarea name="details" maxLength={1000} rows={3} /></label>
                 <button className="cb-dash-button primary" disabled={reporting} type="submit">Submit report</button>
-                <p role="status">{reportStatus}</p>
+                {reportError && <ErrorNotice message={reportError} compact />}
+                {reportStatus && <p role="status">{reportStatus}</p>}
               </form>}
             </div>
           </article>

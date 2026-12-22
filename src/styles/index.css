@@ -1,47 +1,3 @@
-@import "./loaders.css";
-
-:root {
-  --bg-app: #f4f4f5;
-  --bg-surface: #ffffff;
-  --bg-sidebar: #fafafa;
-  --bg-hover: #ececef;
-  --bg-active: #e7eef4;
-  --border-subtle: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --accent: #1e5a8a;
-  --accent-hover: #17476e;
-  --accent-soft: #eef4f8;
-  --sim-green: #166534;
-  --sim-green-hover: #14532d;
-  --danger: #b42318;
-  --danger-hover: #912018;
-  --warning: #a16207;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --font-sans:
-    var(--font-inter), "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono:
-    var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.14);
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 90ms;
-  --dur-base: 140ms;
-  --dur-sim: 180ms;
-}
 
 :where(.cb-ui-card) {
   border: 1px solid var(--border-subtle);
@@ -601,9 +557,28 @@ textarea {
   outline-offset: 1px;
 }
 
-.cb-canvas-svg:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.cb-canvas-svg:focus {
+  outline: none;
+}
+
+.cb-canvas-focus-indicator {
+  display: none;
+  position: absolute;
+  bottom: 52px;
+  left: 12px;
+  padding: 4px 8px;
+  color: var(--accent);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.cb-canvas-svg:focus-visible + .cb-canvas-focus-indicator {
+  display: inline-block;
 }
 
 .cb-color-picker-wrap {
@@ -3642,61 +3617,6 @@ dialog.cb-arduino-library-backdrop::backdrop {
   font-size: 13px;
 }
 
-.cb-dash-button {
-  min-height: 36px;
-  padding: 0 13px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease,
-    opacity 120ms ease;
-}
-
-.cb-dash-button.primary {
-  border-color: #18181b;
-  color: #ffffff !important;
-  background: #18181b;
-}
-
-.cb-dash-button.primary:hover:not(:disabled) {
-  border-color: #3f3f46;
-  background: #3f3f46;
-}
-
-.cb-dash-button.subtle:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--bg-hover);
-}
-
-.cb-dash-button.subtle.confirmed {
-  color: var(--sim-green);
-  border-color: rgba(22, 101, 52, 0.32);
-  background: #f2f8f5;
-}
-
-.cb-dash-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.cb-dash-button:disabled {
-  opacity: 0.58;
-  cursor: not-allowed;
-}
-
-.cb-dash-button:focus-visible,
 .cb-dash-icon-button:focus-visible,
 .cb-dash-project-controls button:focus-visible,
 .cb-dash-project-controls input:focus-visible,
@@ -4568,17 +4488,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   outline-offset: 2px;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
+
 
 @keyframes cb-dash-pulse {
   50% {
@@ -6480,42 +6390,6 @@ dialog.cb-arduino-library-backdrop::backdrop {
   pointer-events: auto;
 }
 
-.cb-app-state {
-  min-height: 280px;
-  padding: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  text-align: center;
-}
-
-.cb-app-state h1,
-.cb-app-state h2 {
-  margin: 14px 0 0;
-  color: var(--text-primary);
-  font-size: 19px;
-  font-weight: 610;
-  letter-spacing: -0.025em;
-}
-
-.cb-app-state p {
-  max-width: 540px;
-  margin: 8px 0 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.cb-app-state .cb-dash-button {
-  min-height: 44px;
-  margin-top: 18px;
-}
-
 .cb-app-inline-error {
   min-height: 44px;
   margin: 0 0 18px;
@@ -6573,6 +6447,37 @@ dialog.cb-arduino-library-backdrop::backdrop {
   margin: 0 auto;
   display: grid;
   gap: 28px;
+}
+
+.cb-settings-legal-footer {
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cb-settings-legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+}
+
+.cb-settings-legal-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cb-settings-legal-footer a:hover {
+  color: var(--text-primary);
+}
+
+.cb-settings-legal-footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .cb-settings-header {
@@ -8887,48 +8792,40 @@ dialog.cb-arduino-library-backdrop::backdrop {
 
 .cb-home-template-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 14px;
+  gap: 16px;
 }
 
 .cb-home-template-card {
+  position: relative;
   min-width: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  color: var(--text-primary);
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
-.cb-home-template-card:hover:not(:disabled) {
+.cb-home-template-card[data-disabled="false"]:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
 }
 
-.cb-home-template-card:focus-visible {
+.cb-home-template-card:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.cb-home-template-card:disabled {
-  opacity: 0.62;
-  cursor: wait;
+.cb-home-template-card[data-disabled="true"] {
+  opacity: 0.65;
 }
 
 .cb-home-template-preview {
-  position: relative;
   width: 100%;
-  height: 128px;
-  display: block;
+  height: clamp(140px, 14vw, 172px);
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-sidebar);
@@ -8944,57 +8841,106 @@ dialog.cb-arduino-library-backdrop::backdrop {
   background-size: 18px 18px;
 }
 
+.cb-home-template-preview .cb-dash-preview > svg {
+  padding: 12px 20px;
+}
+
 .cb-home-template-copy {
   min-width: 0;
-  min-height: 164px;
-  padding: 14px;
+  padding: 14px 16px 12px;
   display: flex;
   flex: 1;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
+  gap: 5px;
 }
 
 .cb-home-template-category {
   color: var(--text-muted);
   font-size: 11px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .cb-home-template-copy > strong {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.35;
 }
 
 .cb-home-template-summary {
+  margin: 0 0 10px;
   color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .cb-home-template-footer {
   width: 100%;
-  min-height: 30px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 10px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 12px;
   border-top: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-size: 11px;
 }
 
-.cb-home-template-footer > span:last-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--accent);
+.cb-home-template-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-home-template-specs > span + span {
+  border-left: 1px solid var(--border-strong);
+  padding-left: 8px;
+}
+
+.cb-home-template-card .cb-home-template-action {
+  position: static;
+  min-height: 32px;
+  padding: 0 9px;
   font-size: 12px;
-  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cb-home-template-action::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+}
+
+.cb-home-template-card .cb-home-template-action:active:not(:disabled) {
+  transform: none;
+}
+
+.cb-home-template-card[data-disabled="false"]:hover .cb-home-template-action {
+  background: var(--bg-hover);
+}
+
+.cb-home-template-card .cb-home-template-action:focus-visible {
+  outline: none;
+}
+
+.cb-home-template-action svg {
+  transition: transform var(--dur-base) ease;
+}
+
+.cb-home-template-card[data-disabled="false"]:hover .cb-home-template-action svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-home-template-action svg { transition: none; }
+  .cb-home-template-card[data-disabled="false"]:hover .cb-home-template-action svg { transform: none; }
 }
 
 .cb-home-search-results {
@@ -9208,12 +9154,9 @@ dialog.cb-arduino-library-backdrop::backdrop {
     height: 152px;
   }
 
-  .cb-home-template-copy {
-    min-height: 150px;
-  }
-
   .cb-home-section-heading {
     align-items: flex-start;
+    flex-wrap: wrap;
   }
 }
 
@@ -9449,56 +9392,6 @@ dialog.cb-arduino-library-backdrop::backdrop {
   background: var(--bg-surface);
 }
 
-.cb-home-template-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 16px;
-}
-
-.cb-home-template-card {
-  min-height: 138px;
-  padding: 16px;
-  justify-content: space-between;
-  gap: 20px;
-  border-radius: 6px;
-  text-align: left;
-}
-
-.cb-home-template-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  color: var(--text-muted);
-}
-
-.cb-home-template-icon {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-}
-
-.cb-home-template-copy {
-  min-height: 0;
-  padding: 0;
-  flex: 0 0 auto;
-  gap: 4px;
-}
-
-.cb-home-template-copy strong {
-  font-size: 16px;
-  line-height: 1.375;
-}
-
-.cb-home-template-summary {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
 .cb-home-template-filters {
   padding: 2px;
   display: inline-flex;
@@ -9510,8 +9403,8 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-template-filters button {
-  min-height: 26px;
-  padding: 4px 9px;
+  min-height: 30px;
+  padding: 4px 10px;
   border: 0;
   border-radius: 3px;
   color: var(--text-secondary);
@@ -9535,7 +9428,13 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-home-template-empty {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 20px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   color: var(--text-muted);
@@ -11455,7 +11354,8 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-login-terms input { margin: 3px 0 0; accent-color: #166534; flex: 0 0 auto; }
 .cb-login-terms a, .cb-login-legal-links a { color: #166534; text-decoration: underline; text-underline-offset: 2px; }
 .cb-login-legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding: 16px 0; font-size: 12px; }
-.cb-simulation-disclaimer { color: var(--text-secondary); font-size: 11px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.cb-simulation-help { width: 32px; padding: 0; justify-content: center; flex-shrink: 0; text-decoration: none; }
+.cb-simulation-help:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .cb-privacy-button {
   display: inline-flex;

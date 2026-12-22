@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "./ui/ErrorState";
+
 import React, {
   useCallback,
   useContext,
@@ -13,31 +15,27 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
-  AlertTriangle,
-  Activity,
   ArrowRight,
   Check,
   CircuitBoard,
   LayoutGrid,
-  Lightbulb,
   List,
   BookOpen,
   FolderOpen,
   Plus,
   Search,
-  SlidersHorizontal,
   X,
   Play,
 } from "lucide-react";
 import { circuitTemplates, type CircuitTemplate } from "../content/templates";
 import { CircuitPreview } from "./CircuitPreview";
+import { StarterTemplateCard } from "./StarterTemplateCard";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
 import { ProjectTime } from "./ProjectTime";
 import { ProjectCard } from "./ProjectCard";
 import { Button } from "./ui/button";
 import {
   LoadingButton,
-  ResistorTraceLoader,
 } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
 import type { DeviceDefinition, SavedProject } from "../types/circuit";
@@ -230,75 +228,16 @@ export const DashboardClient: React.FC<{
       onVisibilityChange={changeProjectVisibility}
     />
   );
-  const renderTemplateCard = (template: CircuitTemplate) => {
-    const Icon =
-      template.id === "led-current-limiter"
-        ? Lightbulb
-        : template.id === "measure-a-voltage-divider"
-          ? Activity
-          : SlidersHorizontal;
-    const voltagePart = template.project.parts.find(
-      (part) => typeof part.properties.voltage === "number",
-    );
-    const voltage =
-      typeof voltagePart?.properties.voltage === "number"
-        ? voltagePart.properties.voltage
-        : null;
-    const audience =
-      template.level === "Getting started"
-        ? "Beginner"
-        : template.category === "Voltage and resistance"
-          ? "Analog"
-          : "Intermediate";
-    const detail = [
-      audience,
-      voltage ? `${voltage}V DC` : null,
-      `${template.project.parts.length} parts`,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-
-    return (
-      <button
-        key={template.id}
-        type="button"
-        className="cb-home-template-card"
-        disabled={isWorking}
-        onClick={() => void createFromTemplate(template)}
-      >
-        <span className="cb-home-template-top">
-          <span className="cb-home-template-icon" aria-hidden="true">
-            <Icon size={17} strokeWidth={1.8} />
-          </span>
-          <ArrowRight size={15} aria-hidden="true" />
-        </span>
-        <span className="cb-home-template-copy">
-          <strong>{template.title}</strong>
-          <span className="cb-home-template-summary">
-            {pending?.kind === "template" && pending.id === template.id ? (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <ResistorTraceLoader
-                  decorative
-                  variant="interactive"
-                  width={22}
-                  height={10}
-                />
-                <span>Opening project…</span>
-              </span>
-            ) : (
-              detail
-            )}
-          </span>
-        </span>
-      </button>
-    );
-  };
+  const renderTemplateCard = (template: CircuitTemplate) => (
+    <StarterTemplateCard
+      key={template.id}
+      template={template}
+      devices={devices}
+      disabled={isWorking}
+      busy={pending?.kind === "template" && pending.id === template.id}
+      onUse={(selected) => void createFromTemplate(selected)}
+    />
+  );
 
   const headerActions =
     mode === "home" && headerActionsTarget
@@ -369,13 +308,7 @@ export const DashboardClient: React.FC<{
         )}
 
         {feedback?.kind === "error" && (
-          <div className="cb-app-inline-error" role="alert">
-            <AlertTriangle size={15} aria-hidden="true" />
-            <span>{feedback.message}</span>
-            <button type="button" onClick={dismissFeedback} aria-label="Dismiss error">
-              <X size={14} aria-hidden="true" />
-            </button>
-          </div>
+          <ErrorNotice message={feedback.message} onDismiss={dismissFeedback} />
         )}
 
         {feedback?.kind === "success" && (
@@ -579,9 +512,13 @@ export const DashboardClient: React.FC<{
                   {starterTemplates.length > 0 ? (
                     starterTemplates.map(renderTemplateCard)
                   ) : (
-                    <p className="cb-home-template-empty">
-                      No templates in this category yet.
-                    </p>
+                    <div className="cb-home-template-empty">
+                      <span>No templates in this category yet.</span>
+                      <Button type="button" variant="circuitbench" size="auto"
+                        className="cb-dash-button subtle" onClick={() => setPreference("filter", "all")}>
+                        Show all templates
+                      </Button>
+                    </div>
                   )}
                 </div>
               </section>
