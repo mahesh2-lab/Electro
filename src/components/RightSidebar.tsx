@@ -204,7 +204,7 @@ export const RightSidebar = React.memo(({ betaOptions = [] }: { betaOptions: str
       e.preventDefault();
       return;
     }
-    e.dataTransfer.setData("application/x-circuitbench-component", deviceId);
+    e.dataTransfer.setData("application/x-cirkit-component", deviceId);
     e.dataTransfer.setData("text/plain", deviceId);
     e.dataTransfer.effectAllowed = "copy";
   };

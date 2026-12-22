@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, Minus } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AlertTriangle, Check, Minus, RotateCcw } from "lucide-react";
+import Image from "next/image";
+import { CartoonSmokeCloud } from "./landing/SketchDoodles";
 import styles from "../app/landing.module.css";
 
 export type CircuitLabFocus =
@@ -27,6 +28,7 @@ interface InteractiveCircuitLabProps {
   focusMode: CircuitLabFocus;
   focusLabel: string;
   isLoggedIn: boolean;
+  reducedMotion?: boolean;
 }
 
 const RESISTOR_OPTIONS = [
@@ -83,8 +85,9 @@ export function InteractiveCircuitLab({
   focusMode,
   focusLabel,
   isLoggedIn,
+  reducedMotion = false,
 }: InteractiveCircuitLabProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = reducedMotion;
   const [switchClosed, setSwitchClosed] = useState(true);
   const [voltage, setVoltage] = useState(5);
   const [resistance, setResistance] = useState<number>(150);
@@ -170,6 +173,13 @@ export function InteractiveCircuitLab({
     : 0;
 
   const toggleSwitch = () => setSwitchClosed((prev) => !prev);
+  const resetLab = () => {
+    setVoltage(5);
+    setResistance(150);
+    setSwitchClosed(true);
+    setManualView("board");
+  };
+  const isSmoking = effectiveSwitchClosed && (isOvercurrent || isResistorHot);
 
   return (
     <div className={styles.benchShell}>
@@ -215,14 +225,9 @@ export function InteractiveCircuitLab({
                   }`}
                 >
                   {selected && (
-                    <motion.span
-                      layoutId="benchModePill"
+                    <span
                       className={styles.benchSegPill}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0.01 }
-                          : { type: "spring", duration: 0.3, bounce: 0.1 }
-                      }
+                      aria-hidden="true"
                     />
                   )}
                   <span className={styles.benchSegLabel}>
@@ -240,8 +245,33 @@ export function InteractiveCircuitLab({
         <div
           className={`${styles.benchCanvas} ${
             isSchematic ? styles.benchCanvasSchematic : styles.benchCanvasBoard
-          }`}
+          } ${isSmoking ? styles.benchCanvasSmoking : ""}`}
         >
+          {isSmoking && (
+            <div className={styles.benchSmokeOverlay} aria-live="polite">
+              <CartoonSmokeCloud active />
+              <div className={styles.benchSmokeMascotWrap}>
+                <Image
+                  src="/landing/sketch/mascot-smoke.webp"
+                  alt="Startled LED mascot reacting to too much power"
+                  width={112}
+                  height={112}
+                  className={styles.benchSmokeMascot}
+                />
+                  <span className={styles.benchSmokeTag}>
+                  Too much power — magic smoke escaping
+                </span>
+                <button
+                  type="button"
+                  onClick={resetLab}
+                  className={styles.benchResetBtn}
+                >
+                  <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Reset circuit</span>
+                </button>
+              </div>
+            </div>
+          )}
           {isSchematic ? (
             /* =====================================================
                SCHEMATIC VIEW — crisp white blueprint & IEC symbols
@@ -1249,13 +1279,22 @@ export function InteractiveCircuitLab({
             <span>{statusText}</span>
           </div>
 
-          <Link
-            href={isLoggedIn ? "/editor" : "/signup"}
-            className={styles.benchOpenLink}
-          >
-            <span>{isLoggedIn ? "Open in editor" : "Open this in the editor"}</span>
-            <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
+          <div className={styles.benchFooterActions}>
+            <button
+              type="button"
+              onClick={resetLab}
+              className={styles.benchResetInlineBtn}
+            >
+              <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+            <Link
+              href={isLoggedIn ? "/editor" : "/signup"}
+              className={styles.benchOpenLink}
+            >
+              {isLoggedIn ? "Open in editor" : "Open this in the editor"}
+            </Link>
+          </div>
         </aside>
       </div>
     </div>

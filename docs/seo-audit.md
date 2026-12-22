@@ -4,7 +4,7 @@
 
 | Fact | Evidence |
 |---|---|
-| Brand: Cirkit; legacy package name CircuitBench | `src/lib/brand.ts`, `package.json` |
+| Brand: Cirkit | `src/lib/brand.ts`, `package.json` |
 | Canonical production origin: https://cirkit.heymahesh.in (configured; live DNS/TLS not verified) | `src/lib/seo.ts`, `docs/seo-launch.md` |
 | Browser electronics workbench, circuit wiring, simulation, schematics, parts list, firmware and saved projects | `PRODUCT.md`, `src/app/(landing)/page.tsx`, `src/components/LandingClient.tsx` |
 | Audience: hobbyists, students and makers; international English audience is an inference | `PRODUCT.md`, both root layouts (lang=en) |

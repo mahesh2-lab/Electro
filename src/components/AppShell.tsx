@@ -22,6 +22,7 @@ import { authClient } from "../lib/auth-client";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
 import { SignOutButton } from "./SignOutButton";
 import { listenForCirkitSignOut } from "../utils/browserPrivacy";
+import { installGlobalButtonSfx } from "../utils/sfx";
 import { UserAvatar } from "./UserAvatar";
 
 function getInitials(name?: string | null, email?: string | null): string {
@@ -59,6 +60,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => listenForCirkitSignOut(() => window.location.replace("/")), []);
+  useEffect(() => installGlobalButtonSfx(), []);
 
   useEffect(() => {
     const root = document.documentElement;

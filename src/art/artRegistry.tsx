@@ -1952,7 +1952,7 @@ function renderLogicGateArt(
           strokeWidth={0.65}
         />
 
-        {/* Crisp IEEE gate symbol in CircuitBench ink / sim-green */}
+        {/* Crisp IEEE gate symbol in Cirkit ink / sim-green */}
         <g transform="translate(0, -2.5)" stroke={symbolStroke}>
           {meta.singleInput ? (
             <line x1={-15} y1={0} x2={-8.5} y2={0} strokeWidth={1.2} />

@@ -18,7 +18,9 @@ export type SfxId =
   | 'noteStick'
   | 'notePeel'
   | 'noteDelete'
-  | 'noteFlip';
+  | 'noteFlip'
+  | 'uiClick'
+  | 'uiTap';
 
 type FileSampleKey =
   | 'knob'
@@ -240,9 +242,31 @@ const SFX_RECIPES: Record<SfxId, SfxRecipe> = {
     jitter: 0.04,
     cooldownMs: 45,
   },
+  uiClick: {
+    sample: 'push',
+    gain: 0.1,
+    rate: 1.22,
+    jitter: 0.04,
+    cooldownMs: 38,
+    maxDurationSec: 0.03,
+    filterType: 'lowpass',
+    filterFreq: 2100,
+    filterQ: 0.7,
+  },
+  uiTap: {
+    sample: 'slideOff',
+    gain: 0.06,
+    rate: 1.35,
+    jitter: 0.05,
+    cooldownMs: 38,
+    maxDurationSec: 0.022,
+    filterType: 'bandpass',
+    filterFreq: 1450,
+    filterQ: 0.85,
+  },
 };
 
-export const SFX_STORAGE_KEY = 'circuitbench:sfx-enabled:v1';
+export const SFX_STORAGE_KEY = 'cirkit:sfx-enabled:v1';
 
 export function readStoredSfxEnabled(): boolean {
   try {
@@ -633,9 +657,77 @@ export function playSfx(id: SfxId): void {
     return;
   }
 
+  if (id === 'uiClick' || id === 'uiTap') {
+    playTactileTransient(ctx, id === 'uiClick');
+    void loadSample(recipe.sample);
+    return;
+  }
+
   void loadSample(recipe.sample).then((loaded) => {
     if (loaded && sfxEnabled) {
       playBuffer(ctx, loaded, recipe);
     }
   });
+}
+
+function playTactileTransient(ctx: AudioContext, primary: boolean): void {
+  if (!masterGain) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  const startFreq = primary ? 280 : 340;
+  const endFreq = primary ? 95 : 135;
+  osc.frequency.setValueAtTime(startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.026);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(primary ? 0.065 : 0.04, now + 0.003);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.036);
+}
+
+const BUTTON_SFX_SELECTOR =
+  'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[class*="btn"], a[class*="Btn"], a.cb-app-nav-link, a.cb-home-shortcut';
+const SKIP_SFX_SELECTOR =
+  '[data-sfx="off"], [data-no-sfx], .cb-canvas-part, [data-part-id], .cb-part-node, .cb-workspace-canvas svg';
+const PRIMARY_SFX_SELECTOR =
+  '.primary, [class*="Primary"], [class*="Mint"], [type="submit"], .cb-sim-btn, .cb-dashboard-primary, .cb-login-submit';
+
+function resolveButtonSfx(target: EventTarget | null): SfxId | null {
+  if (!(target instanceof Element)) return null;
+  const control = target.closest(BUTTON_SFX_SELECTOR);
+  if (!control) return null;
+  if (control.closest(SKIP_SFX_SELECTOR)) return null;
+  if (control.matches(':disabled') || control.getAttribute('aria-disabled') === 'true') {
+    return null;
+  }
+  return control.matches(PRIMARY_SFX_SELECTOR) ? 'uiClick' : 'uiTap';
+}
+
+export function installGlobalButtonSfx(): () => void {
+  if (typeof document === 'undefined') return () => {};
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const sfx = resolveButtonSfx(event.target);
+    if (sfx) playSfx(sfx);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.repeat) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const sfx = resolveButtonSfx(event.target);
+    if (sfx) playSfx(sfx);
+  };
+
+  document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+  document.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
+
+  return () => {
+    document.removeEventListener('pointerdown', onPointerDown, { capture: true });
+    document.removeEventListener('keydown', onKeyDown, { capture: true });
+  };
 }

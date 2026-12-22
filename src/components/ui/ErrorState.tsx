@@ -35,12 +35,12 @@ export function ErrorState({
           {(onRetry || backHref || children) && (
             <div className={styles.actions}>
               {onRetry && (
-                <Button type="button" variant="circuitbench" size="auto" className="cb-dash-button primary" loading={retrying} loadingLabel="Trying again" loaderVariant="inverse" onClick={onRetry}>
+                <Button type="button" variant="cirkit" size="auto" className="cb-dash-button primary" loading={retrying} loadingLabel="Trying again" loaderVariant="inverse" onClick={onRetry}>
                   <RefreshCw size={15} aria-hidden="true" />Try again
                 </Button>
               )}
               {backHref && (
-                <Button asChild variant="circuitbench" size="auto" className={`cb-dash-button ${onRetry ? "subtle" : "primary"}`}>
+                <Button asChild variant="cirkit" size="auto" className={`cb-dash-button ${onRetry ? "subtle" : "primary"}`}>
                   <Link href={backHref} prefetch={false}><ArrowLeft size={15} aria-hidden="true" />{backLabel}</Link>
                 </Button>
               )}
@@ -70,10 +70,10 @@ export function ErrorNotice({ message, title, id, onRetry, retrying, onDismiss, 
       <CircleAlert className={styles.noticeIcon} size={16} aria-hidden="true" />
       <div className={styles.noticeText}>{title && <strong>{title}</strong>}<span>{message}</span></div>
       {onRetry && (
-        <Button type="button" variant="circuitbench" size="auto" className={`cb-dash-button subtle ${styles.noticeButton}`} onClick={onRetry} loading={retrying} loadingLabel="Retrying">Retry</Button>
+        <Button type="button" variant="cirkit" size="auto" className={`cb-dash-button subtle ${styles.noticeButton}`} onClick={onRetry} loading={retrying} loadingLabel="Retrying">Retry</Button>
       )}
       {onDismiss && (
-        <Button type="button" variant="circuitbench" size="auto" className={`cb-dash-button subtle ${styles.noticeButton} ${styles.dismiss}`} onClick={onDismiss} aria-label="Dismiss error"><X size={15} aria-hidden="true" /></Button>
+        <Button type="button" variant="cirkit" size="auto" className={`cb-dash-button subtle ${styles.noticeButton} ${styles.dismiss}`} onClick={onDismiss} aria-label="Dismiss error"><X size={15} aria-hidden="true" /></Button>
       )}
     </div>
   );

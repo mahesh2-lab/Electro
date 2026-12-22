@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { inter, jetbrainsMono } from "../fonts";
+import { inter, jetbrainsMono, fredoka } from "../fonts";
 import { BRAND_NAME, BRAND_TAGLINE } from "../../lib/brand";
 import { siteAssets } from "../../lib/siteAssets";
+import "../../styles/tokens.css";
 import "./landing.css";
 import { PUBLIC_SITE_ORIGIN } from "../../lib/seo";
 
@@ -23,7 +24,7 @@ export default function LandingLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${fredoka.variable}`}>
       <body>{children}</body>
     </html>
   );

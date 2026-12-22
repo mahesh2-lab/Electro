@@ -2,7 +2,7 @@ import { AVRADC, adcConfig, type CPU } from 'avr8js';
 import type { McuPinDefinition } from '../../core/types';
 
 /**
- * Bridges CircuitBench analog pin node voltages (A0..A5, 5V/AVCC, AREF)
+ * Bridges Cirkit analog pin node voltages (A0..A5, 5V/AVCC, AREF)
  * into avr8js AVRADC peripheral channels.
  */
 export class AVRADCAdapter {

@@ -1,193 +1,141 @@
-# CircuitBench editor design
+# Cirkit Design System
 
-This document describes the existing circuit editor at `/editor` for the
-designers and developers who maintain it. It covers the editor workspace and
-its directly rendered controls only; it does not define the dashboard, project
-library, or other application pages.
+This document defines the site-wide design system for **Cirkit**, covering every route under `src/app/(landing)` and `src/app/(app)` plus shared empty, loading, error, and not-found states.
 
-## Design intent
+> **Source of truth:** `src/styles/tokens.css` (imported by both `src/app/(landing)/layout.tsx` and `src/app/(app)/layout.tsx`).
 
-Keep the circuit itself as the primary work surface. Use compact, neutral
-controls around a flexible canvas so people can place parts, connect pins,
-inspect values, and run a simulation without leaving the workspace.
+---
 
-The interface uses a light, low-decoration engineering-tool style:
+## 1. One Identity, Three Levels
 
-- Keep tool groups compact and visually related.
-- Use the blue accent to identify interactive and selected states.
-- Reserve the dark primary button for simulation control.
-- Keep component artwork and the dotted canvas grid legible against light
-  neutral surfaces.
-- Use labels, icons, and keyboard shortcuts together where space allows.
+Every page shares the same green PCB color ramp, typography, spacing scale, buttons, forms, icons, and focus states. Decoration scales by context:
 
-## Workspace layout
+| Level | Routes | Feel | Decoration | Lenis |
+| --- | --- | --- | --- | --- |
+| **Playful** | `/`, `/about`, `/arduino-simulator`, `/breadboard-simulator`, `/circuit-design-software`, `/logic-gate-simulator`, `/schematic-editor`, `/electronics-tutorials/**` | Maker's graph-paper sketchbook, Fredoka headings | Blink mascot, story wire & purposeful doodles | **On** for `/` only |
+| **Friendly** | `/login`, `/signup`, `/dashboard`, `/projects`, `/profile`, `/templates`, `/learn/**`, `/community/**`, `/gallery/**`, `/contact`, legal pages, error/empty/loading/404 | Warm green-paper chrome, Inter headings, calm bordered surfaces | Small spot illustrations only in empty, loading, and error states; **plain and readable on legal pages** | **Off** |
+| **Focused** | `/editor`, `/schematic`, `/components` | Compact engineering tool, calm neutral `#f4f4f5` canvas | **Zero decoration on the canvas** | **Off** |
 
-The editor fills the viewport. The top bar and toolbar stay above the main
-workspace; the circuit canvas takes the remaining space, with the component
-library docked on the right.
+---
 
-```text
-┌─────────────────────────────────────────────────────────────────────┐
-│ Top bar: brand · project name · view tabs · sound · account          │
-├─────────────────────────────────────────────────────────────────────┤
-│ Toolbar: edit · undo/redo · transform · notes · wire · simulation    │
-├───────────────────────────────────────────────────────┬─────────────┤
-│                                                       │ Component   │
-│ Circuit canvas                                       │ library     │
-│                                                       │ 270 px      │
-│  Inspector (when selected)                            │             │
-│                                                       │             │
-│ Zoom controls                         Simulation      │             │
-│                                        warnings        │             │
-└───────────────────────────────────────────────────────┴─────────────┘
-```
-
-The diagram shows the library expanded. The canvas is flexible and has a
-minimum width of zero so it can share the workspace with the library. The
-library is 270 pixels wide when expanded and collapses to zero width; its
-toggle remains available at the canvas edge.
-
-### Top bar
-
-The 48-pixel top bar contains the CircuitBench mark, editable project name,
-save status when available, workspace view tabs, sound-effects toggle, and
-account link. The active view uses a white surface and a subtle border/shadow
-inside a pale segmented control.
-
-### Editing toolbar
-
-The toolbar is at least 44 pixels high and can wrap when its contents need more
-space. Group related actions:
-
-- Copy, paste, and delete
-- Undo and redo
-- Rotate clockwise and counter-clockwise
-- Add and show or hide notes
-- Choose wire color and wire routing style
-- Start or stop the simulation
-
-Disable actions that cannot apply, such as paste with an empty clipboard or
-component transforms without a component selection. Show the simulation
-control as a dark button when stopped and a danger-colored button when running.
-
-### Circuit canvas
-
-The canvas occupies the remaining main area. Render the circuit on a light
-gray surface with a subtle dotted grid. Circuit parts, pins, wires, notes,
-selection, connection previews, and simulation feedback live on this surface.
-
-Keep canvas controls as overlays so they do not consume drawing space:
-
-- Place zoom out, zoom percentage, zoom in, and **Fit** at the bottom-left.
-- Show the property inspector near the top-left only when a part or parts are
-  selected. Use it for component name, editable properties, and selection
-  actions.
-- Place simulation warnings near the bottom-right. When a warning identifies
-  components, make it actionable so selecting it focuses the affected parts.
-- Anchor the context menu at the pointer and keep it inside the canvas bounds.
-
-When the circuit is empty, show a short instruction in the center of the
-canvas: drag a component from the library onto the grid, then select pins to
-draw wires.
-
-### Component library
-
-The right-side library is a 270-pixel panel with a light neutral background.
-Its header contains a category selector, grid/list toggle, and component
-search. List components by category in a vertically scrollable region.
-
-In grid view, use compact cards with device artwork and a short name. In list
-view, show the artwork, name, reference prefix, pin count, and model. Allow
-dragging a component onto the canvas or double-clicking it to place it.
-
-Show explicit loading, registry-error, and no-results messages in the library.
-When the registry fails, also show the workspace-level error banner with a
-retry action.
-
-## Visual tokens
-
-The editor's shared visual tokens are defined in `src/styles/ui-primitives.css`.
-Maintain these values when extending editor controls.
+## 2. Color Tokens (`src/styles/tokens.css`)
 
 | Token | Value | Use |
-|---|---|---|
-| `--bg-app` | `#f4f4f5` | Canvas and application background |
-| `--bg-surface` | `#ffffff` | Top bar, toolbar, and raised controls |
-| `--bg-sidebar` | `#fafafa` | Component library and secondary surfaces |
-| `--bg-hover` | `#ececef` | Hovered neutral controls |
-| `--bg-active` | `#e7eef4` | Selected or active soft surface |
-| `--border-subtle` | `#e4e4e7` | Default dividers and control borders |
-| `--border-strong` | `#d4d4d8` | Emphasized neutral borders |
-| `--text-primary` | `#18181b` | Main text and primary controls |
-| `--text-secondary` | `#52525b` | Supporting labels and icons |
-| `--text-muted` | `#71717a` | Secondary metadata |
-| `--accent` | `#1e5a8a` | Focus, selection, and interactive emphasis |
-| `--accent-hover` | `#17476e` | Hovered accent controls |
-| `--accent-soft` | `#eef4f8` | Soft accent surface |
-| `--sim-green` | `#166534` | Positive confirmation states |
-| `--danger` | `#b42318` | Destructive and running-stop states |
-| `--warning` | `#a16207` | Warning emphasis |
+| --- | --- | --- |
+| `--bg-paper` / `--bg-app` | `#f6f8f6` | Main background for Playful & Friendly pages |
+| `--bg-canvas` | `#f4f4f5` | Neutral canvas background for Focused editor |
+| `--bg-surface` | `#ffffff` | Cards, panels, modals, top bar |
+| `--bg-sidebar` | `#f0f4f1` | Secondary rails, subtle inset panels |
+| `--bg-hover` | `#e6ede8` | Hovered neutral controls |
+| `--bg-active` | `#dff3e9` | Selected / active soft surface |
+| `--bg-note` | `#fef9c3` | Playful callouts and highlights |
+| `--border-subtle` | `#dce5de` | Default hairlines and card borders |
+| `--border-strong` | `#c2d0c6` | Emphasized borders and inputs |
+| `--ink` / `--text-primary` | `#0b2e22` | Headings, brand ink, primary controls |
+| `--text-secondary` | `#32483c` | Body text and labels (WCAG AA+) |
+| `--text-muted` | `#4f6659` | Meta, captions, timestamps (WCAG AA+) |
+| `--accent` | `#15803d` | Primary interactive accent, links, focus rings |
+| `--accent-hover` | `#166534` | Hover/pressed accent state |
+| `--accent-soft` | `#ecfdf5` | Soft green wash / confirmed state |
+| `--mint` | `#6ee7b7` | Highlight fill on dark `#0b2e22` surfaces (use dark `#0b2e22` text) |
+| `--danger` | `#b42318` | Errors, destructive actions, stop simulation |
+| `--danger-vivid` | `#ef4444` | Overcurrent / LED red (lab & illustrations) |
+| `--warning` | `#a16207` | Warnings and legal notices |
+| `--led-yellow` | `#facc15` | Sparks, battery accents (lab & illustrations) |
+| `--marker-blue` | `#2563eb` | Diagram annotations (playful callouts) |
 
-Use Inter for interface text and JetBrains Mono for numeric readouts and
-engineering values. The shared type scale is compact: controls and metadata
-typically range from 10.5 to 13.5 pixels, while the brand is 14.5 pixels.
+---
 
-Use small radii for controls and panels: 2, 3, 4, and 6 pixels. Use shadows
-sparingly to separate overlays such as the inspector, context menu, and zoom
-control from the canvas.
+## 3. Typography
 
-## Interaction and feedback
+Strictly **three** locally bundled font families (`src/app/fonts.ts`):
 
-Keep feedback immediate and tied to the action:
+- `--font-display`: **Fredoka** (`500`, `600`) — Playful headings and brand wordmark.
+- `--font-sans`: **Inter** (`400`, `500`, `600`) — UI controls, body copy, Friendly & Focused headings.
+- `--font-mono`: **JetBrains Mono** (`400`, `500`, `600`) — Measurements, code, part counts, pin labels (`tabular-nums`).
 
-- Hover changes the surface or border; press feedback is brief.
-- Use a visible blue focus outline for keyboard focus.
-- Use disabled styling and a not-allowed cursor when an action is unavailable.
-- Show copy confirmation briefly, and show the saved timestamp when the editor
-  has one.
-- While simulation runs, disable editing actions that cannot safely change the
-  circuit. Use status colors and targeted warnings to show simulation results.
-- Respect `prefers-reduced-motion` by removing nonessential transitions and
-  animations.
+Weights stay clean (`400`–`600`). Avoid `610`/`650`/`750` or negative tracking on small text. Sentence case is used across labels and headings.
 
-The editor provides a keyboard-shortcuts dialog with `?`. Keep shortcut labels
-consistent with the actions in the toolbar and canvas. The project name can be
-renamed in place; Enter commits the edit and Escape exits it.
+---
 
-## Responsive behavior
+## 4. Spacing, Radii, and Elevation
 
-The toolbar wraps rather than introducing a separate editor layout. At widths
-of 860 pixels and below, the component library overlays the right edge of the
-workspace and the saved-time label is hidden. At widths of 680 pixels and
-below, the top bar reduces the spacing between right-side controls.
+- **Spacing:** `4px` grid (`--space-1: 4px`, `--space-2: 8px`, `--space-3: 12px`, `--space-4: 16px`, `--space-5: 20px`, `--space-6: 24px`, `--space-8: 32px`, `--space-10: 40px`, `--space-12: 48px`).
+- **Radii:** Focused controls `4px`–`6px`; Friendly cards/buttons `6px`–`10px`; Playful sketchbook cards `10px`–`14px`.
+- **Shadows:** Friendly & Focused use soft neutral elevation (`--shadow-sm`, `--shadow-md`, `--shadow-lg`). Playful cards use crisp offset ink shadows (`--shadow-ink-sm`, `--shadow-ink`).
 
-Preserve access to the project name, workspace controls, and library toggle at
-narrow widths. The editor styles do not define a separate mobile navigation or
-a mobile-specific canvas interaction model.
+---
 
-## Accessibility
+## 5. Components & States
 
-Keep visible focus indicators and accessible names on icon-only controls.
-Preserve the toolbar role and label, the canvas accessible name, the current
-view indication, and the library's accessible name. Context menus support
-Escape and arrow-key navigation; dialogs expose a title and modal semantics.
+Every shared control supports: **default, hover, active, disabled, loading, and keyboard focus-visible**.
 
-The component cards currently rely on drag and double-click placement. When
-changing this interaction, provide a keyboard-accessible way to place a
-component as well.
+- **Buttons** (`src/styles/ui-primitives.css` `.cb-dash-button` and `src/components/ui/button.tsx`):
+  - `primary`: `--ink` (`#0b2e22`) fill, `#ffffff` text, `--accent-hover` on hover.
+  - `subtle` / `secondary`: `--bg-surface` fill, `--border-strong` border, `--bg-hover` on hover.
+  - `confirmed`: `--accent` text, `--accent-soft` fill.
+  - `danger`: `--danger` (`#b42318`) fill for destructive actions / running stop.
+  - `focus-visible`: `2px solid var(--accent)`, `outline-offset: 2px`.
+- **Forms / Inputs** (`src/components/ui/input.tsx`): `--border-strong` border, `--bg-surface` fill, focus ring `--accent`, error border `--danger`.
+- **Feedback & States**:
+  - `CircuitLoader` (`src/components/ui/CircuitLoader.tsx`)
+  - `ErrorState` / `RouteError` (`src/components/ui/ErrorState.tsx`, `src/components/ui/RouteError.tsx`)
+  - `CircuitNotFound` (`src/components/CircuitNotFound.tsx`)
+  - `SmallScreenWarning` (`src/components/SmallScreenWarning.tsx`)
+  - All empty/error states use `.cb-app-state` backed by shared tokens.
 
-## Source files
+---
 
-The editor design is implemented by these files:
+## 6. Focused Editor Layout (`/editor`, `/schematic`, `/components`)
 
-- [Editor route](src/app/(workspace)/editor/page.tsx)
-- [Workspace shell](src/components/WorkspaceShell.tsx)
-- [Top bar](src/components/TopBar.tsx)
-- [Toolbar](src/components/Toolbar.tsx)
-- [Circuit canvas](src/components/WorkspaceCanvas.tsx)
-- [Component library](src/components/RightSidebar.tsx)
-- [Property inspector](src/components/PropertyInspector.tsx)
-- [Canvas zoom controls](src/components/CanvasZoomControls.tsx)
-- [Context menu](src/components/WorkspaceContextMenu.tsx)
-- [Keyboard shortcuts dialog](src/components/ShortcutsModal.tsx)
-- [Shared editor styles and tokens](src/styles/index.css)
+- **Top bar** (`48px`): Cirkit mark, editable project name, save status, view tabs, sound toggle, account link.
+- **Toolbar** (`>= 44px`, wraps gracefully): edit, undo/redo, transform, notes, wire color/routing, simulation start/stop (`--ink` when stopped, `--danger` when running).
+- **Canvas** (`--bg-canvas` `#f4f4f5` with subtle dotted grid): zero decorative illustration, bottom-left zoom controls, top-left inspector (when selected), bottom-right actionable warnings.
+- **Component library** (`270px` right panel, collapses to `0px`; overlays at `<= 860px`): category selector, grid/list toggle, search.
+
+---
+
+## 7. Illustration Rules
+
+- Shared hand-drawn ink line-art style with flat green, red, and yellow accents (`public/landing/sketch/`).
+- **Never** modify circuit component artwork (`public/art/`) or pin positions in `devices.json`.
+- **No** decorative illustrations on legal pages or the editor canvas.
+
+---
+
+## 8. Motion Rules
+
+- Shared easing `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)` and durations `--dur-fast: 100ms`, `--dur-base: 160ms`, `--dur-sim: 180ms`.
+- **Lenis smooth scroll** is enabled **only** on `/` (`LandingClient.tsx`). It must stay off on any page with independent scrolling panels or canvas gestures (`/editor`, `/schematic`, `/components`, `/dashboard`, etc.).
+- Respect `prefers-reduced-motion: reduce` everywhere: disable Lenis, scroll pinning, parallax, looping pulses, and spark animations.
+
+---
+
+## 9. Responsive & Accessibility Rules
+
+- Breakpoints: `<= 480px` (compact mobile), `<= 720px` (stacked legal/guide nav), `<= 860px` (editor library overlay), `<= 960px` (landing/friendly single column, zero scroll pinning).
+- Zero horizontal overflow at `390px` and `1440px`.
+- Contrast: `>= 4.5:1` for body and button text.
+- Touch targets: `>= 44px` height on mobile controls.
+- Full keyboard access, visible focus rings, semantic landmarks, and skip links.
+
+---
+
+## 10. Source Files (Verified Paths)
+
+- Tokens: `src/styles/tokens.css`, `src/styles/ui-primitives.css`, `src/styles/tailwind.css`
+- Editor & app styles: `src/styles/index.css`, `src/styles/loaders.css`
+- Landing styles: `src/app/(landing)/landing.css`, `src/app/landing.module.css`
+- Editor route: `src/app/(app)/(workspace)/(editor)/editor/page.tsx`
+- Schematic route: `src/app/(app)/(workspace)/(editor)/schematic/page.tsx`
+- Components route: `src/app/(app)/(workspace)/(editor)/components/page.tsx`
+- Top bar: `src/components/TopBar.tsx`
+- Toolbar: `src/components/Toolbar.tsx`
+- Circuit canvas: `src/components/WorkspaceCanvas.tsx`
+- Component library: `src/components/RightSidebar.tsx`
+- Property inspector: `src/components/PropertyInspector.tsx`
+- Canvas zoom controls: `src/components/CanvasZoomControls.tsx`
+- Context menu: `src/components/WorkspaceContextMenu.tsx`
+- Keyboard shortcuts dialog: `src/components/ShortcutsModal.tsx`
+- Legal & SEO guides: `src/components/LegalPage.module.css`, `src/components/SeoGuidePage.module.css`
+- Not-found & warnings: `src/components/CircuitNotFound.module.css`, `src/components/SmallScreenWarning.module.css`

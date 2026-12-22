@@ -1,10 +1,10 @@
 .page {
-  --nf-bg: #f6f8f6;
-  --nf-ink: #0d1b14;
-  --nf-pcb: #0b2e22;
-  --nf-pcb-hover: #114433;
-  --nf-muted: #4b5d53;
-  --nf-accent: #15803d;
+  --nf-bg: var(--bg-paper, #f6f8f6);
+  --nf-ink: var(--ink, #0b2e22);
+  --nf-pcb: var(--ink, #0b2e22);
+  --nf-pcb-hover: var(--accent-hover, #166534);
+  --nf-muted: var(--text-muted, #4f6659);
+  --nf-accent: var(--accent, #15803d);
 
   min-height: 100svh;
   width: 100%;
@@ -13,10 +13,10 @@
   flex-direction: column;
   justify-content: space-between;
   background-color: var(--nf-bg);
-  background-image: radial-gradient(rgba(13, 27, 20, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(11, 46, 34, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
   color: var(--nf-ink);
-  font-family: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 

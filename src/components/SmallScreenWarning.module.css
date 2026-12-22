@@ -89,8 +89,8 @@
   border-radius: var(--radius-md);
 }
 
-.primary { background: #166534; border-color: #166534; color: #fff; }
-.primary:hover { background: #14532d; border-color: #14532d; }
+.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .secondary { background: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary); }
 .secondary:hover { background: var(--bg-hover); }
-.content :is(button, a):focus-visible { outline: 2px solid #166534; outline-offset: 3px; }
+.content :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

@@ -15,11 +15,11 @@ describe("browser privacy cleanup", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("clears account data without wiping other site data or preferences", () => {
-    const localStorage = storage([["cirkit:completed-lessons:v1", "[]"], ["circuitbench:sfx-enabled:v1", "true"], ["other-app", "keep"]]);
+    const localStorage = storage([["cirkit:completed-lessons:v1", "[]"], ["cirkit:sfx-enabled:v1", "true"], ["other-app", "keep"]]);
     const sessionStorage = storage([["cirkit:firmware:p1", "source"], ["other", "keep"], ["cirkit:firmware:p2", "source"]]);
     vi.stubGlobal("window", { localStorage, sessionStorage });
     clearCirkitBrowserData();
-    expect([...localStorage.map.keys()]).toEqual(["circuitbench:sfx-enabled:v1", "other-app"]);
+    expect([...localStorage.map.keys()]).toEqual(["cirkit:sfx-enabled:v1", "other-app"]);
     expect([...sessionStorage.map.keys()]).toEqual(["other"]);
     clearCirkitBrowserData(true);
     expect([...localStorage.map.keys()]).toEqual(["other-app"]);

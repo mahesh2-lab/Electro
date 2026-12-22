@@ -11,7 +11,7 @@ target_path: "C:\\Users\\azure\\Documents\\projects\\Electro\\src\\components\\D
 timestamp: 2026-12-14T08-46-28Z
 slug: src-components-dashboardclient-tsx
 ---
-# CircuitBench Dashboard Critique and Shape
+# Cirkit Dashboard Critique and Shape
 
 ⚠️ DEGRADED: single-context (sub-agent spawn failed: 400 The requested model is not supported.)
 
@@ -19,7 +19,7 @@ Target: `src/components/DashboardClient.tsx` (slug: `src-components-dashboardcli
 
 ## Product initialization
 
-CircuitBench is an authenticated browser-based circuit design and simulation app for hobbyists and makers. The current workflow includes account-owned projects, a circuit editor, schematic and component views, and simulation. The user's pinned goals are to resume, create, and find circuits quickly; keep the clean light style and green accent; and never fabricate projects, community content, or statistics. A unique competitive position is not confirmed. Templates, learning content, and community publishing are not implemented today.
+Cirkit is an authenticated browser-based circuit design and simulation app for hobbyists and makers. The current workflow includes account-owned projects, a circuit editor, schematic and component views, and simulation. The user's pinned goals are to resume, create, and find circuits quickly; keep the clean light style and green accent; and never fabricate projects, community content, or statistics. A unique competitive position is not confirmed. Templates, learning content, and community publishing are not implemented today.
 
 ## Dashboard critique
 
@@ -90,10 +90,10 @@ Verified technical findings: the dashboard's secondary text contrast is below AA
 
 ## Live reference check
 
-- **Tinkercad Circuits** — live route loaded. Its client-rendered page exposed navigation/footer but little meaningful circuit-page content in the available snapshot, so detailed interaction patterns could not be verified. Borrow only the beginner-friendly, hands-on entry principle after a direct product review; avoid importing its broader 3D-maker navigation into CircuitBench.
+- **Tinkercad Circuits** — live route loaded. Its client-rendered page exposed navigation/footer but little meaningful circuit-page content in the available snapshot, so detailed interaction patterns could not be verified. Borrow only the beginner-friendly, hands-on entry principle after a direct product review; avoid importing its broader 3D-maker navigation into Cirkit.
 - **Wokwi** — live site accessible. Its public framing emphasizes browser simulation and digital/ESP32/chip work. Borrow the direct “open a simulator and try it” path; avoid chip/silicon-specific claims and complexity for a broader hobby-circuit audience.
 - **Flux.ai** — live site accessible. It frames one project across electronics, PCB, firmware, mechanical design, and manufacturing with AI. Borrow the clear project-as-source-of-truth idea; avoid AI-first positioning, professional manufacturing scope, or unsupported engineering claims.
-- **CircuitVerse** — live site accessible. It separates simulator launch, tutorials, and community exploration for digital logic. Borrow clear Build / Explore / Learn entry points and real public circuits; avoid fabricated community counts and avoid narrowing CircuitBench to logic gates.
+- **CircuitVerse** — live site accessible. It separates simulator launch, tutorials, and community exploration for digital logic. Borrow clear Build / Explore / Learn entry points and real public circuits; avoid fabricated community counts and avoid narrowing Cirkit to logic gates.
 
 These are pattern references, not layouts or branding to copy.
 
@@ -105,7 +105,7 @@ These are pattern references, not layouts or branding to copy.
 
 ```text
 ┌ Sidebar ─────────┐  Home                         [New project]
-│ CircuitBench     │  Continue
+│ Cirkit     │  Continue
 │ Home             │  ┌ compact fit-to-circuit preview ──────────┐
 │ My Projects      │  │ Project name · edited time       [Resume] │
 │ Templates*       │  └───────────────────────────────────────────┘

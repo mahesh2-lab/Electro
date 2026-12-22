@@ -585,7 +585,7 @@ export interface LoadingButtonProps
 }
 
 /**
- * Dimension-locked button that overlays a CircuitBench loader while busy.
+ * Dimension-locked button that overlays a Cirkit loader while busy.
  */
 export const LoadingButton = React.forwardRef<
   HTMLButtonElement,

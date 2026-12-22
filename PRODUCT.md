@@ -12,7 +12,7 @@ Hobbyists, students, and makers designing, simulating, and learning electronic c
 
 ## Product Purpose
 
-CircuitBench (currently branded **Cirkit** in parts of the live UI; see Brand Commitments) is a browser-based electronics design and simulation tool built on Next.js, React, Prisma, PostgreSQL, and Better Auth. Success means a user can create, wire, code, simulate, inspect, share, and revisit a circuit design in the browser.
+Cirkit is a browser-based electronics design and simulation tool built on Next.js, React, Prisma, PostgreSQL, and Better Auth. Success means a user can create, wire, code, simulate, inspect, share, and revisit a circuit design in the browser.
 
 ## Positioning
 
@@ -42,7 +42,7 @@ A unified browser workbench combining visual circuit wiring, clean schematic and
 
 ## Brand Commitments
 
-- **Name reconciliation needed**: `package.json`, `CONTEXT.md`, `DESIGN.md`, and prior product docs use **CircuitBench**, whereas `src/app/(landing)/layout.tsx`, `src/app/(landing)/page.tsx`, `src/app/(app)/layout.tsx`, and the `X-Cirkit-User-Id` header use **Cirkit**. Standardize on one name across product copy and metadata.
+- **Name standardized**: Standardized on **Cirkit** across product copy, package metadata, docs, and source identifiers.
 - **Theme & accent reconciliation needed**: Keep a clean, light engineering-tool style. The landing page uses a green palette (`#0B2E22`, `#6EE7B7`, `#f6f8f6`), while the global workspace stylesheet (`src/styles/index.css`) uses a blue `--accent` (`#1e5a8a`) alongside `--sim-green` (`#166534`). Align the workspace accent token with the intended brand palette rather than assuming they match.
 
 ## Evidence on Hand

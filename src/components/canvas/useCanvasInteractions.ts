@@ -756,7 +756,7 @@ export function useCanvasInteractions({
     }
     e.dataTransfer.dropEffect = "copy";
     const deviceId = e.dataTransfer.getData(
-      "application/x-circuitbench-component"
+      "application/x-cirkit-component"
     );
     const pt = clientToWorld(e.clientX, e.clientY);
     if (deviceId) {
@@ -775,7 +775,7 @@ export function useCanvasInteractions({
     setDropPreview(null);
     if (isSimulating) return;
     const deviceId =
-      e.dataTransfer.getData("application/x-circuitbench-component") ||
+      e.dataTransfer.getData("application/x-cirkit-component") ||
       e.dataTransfer.getData("text/plain");
     if (!deviceId || !useCircuitStore.getState().deviceMap[deviceId]) return;
     const pt = clientToWorld(e.clientX, e.clientY);

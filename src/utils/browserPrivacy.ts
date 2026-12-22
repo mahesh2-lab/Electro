@@ -1,7 +1,7 @@
 const accountStorageKeys = ["cirkit:completed-lessons:v1"];
 const preferenceStorageKeys = [
-  "circuitbench.workbenchLayout.v1",
-  "circuitbench:sfx-enabled:v1",
+  "cirkit.workbenchLayout.v1",
+  "cirkit:sfx-enabled:v1",
   "arduino-serial-auto-scroll",
 ];
 

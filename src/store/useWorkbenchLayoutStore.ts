@@ -34,7 +34,7 @@ export const DEFAULT_WORKBENCH_LAYOUT: WorkbenchLayoutSnapshot = {
   componentsWidth: 270,
 };
 
-const STORAGE_KEY = "circuitbench.workbenchLayout.v1";
+const STORAGE_KEY = "cirkit.workbenchLayout.v1";
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Number.isFinite(val) ? val : min));

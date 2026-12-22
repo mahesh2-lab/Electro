@@ -15,9 +15,9 @@ describe("server-rendered search content", () => {
     const html = renderToStaticMarkup(await HomePage());
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     for (const guide of seoGuides.filter((guide) => !tutorialGuides.includes(guide) || interactiveTutorialGuides.includes(guide))) expect(html).toContain(`href="${guide.path}"`);
-    expect(html).toContain('aria-labelledby="hero-ill-t hero-ill-d"');
+    expect(html).toContain("Blink");
     expect(html).toContain("<noscript>");
-    expect(html).toContain("[data-scroll-reveal]");
+    expect(html).toContain("[data-sketch-reveal]");
   });
 
   it("links every tutorial from the public hub", () => {

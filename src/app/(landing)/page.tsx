@@ -34,7 +34,7 @@ const WORKBENCH_VIEWS: LandingWorkbenchView[] = [
     title: "Circuit Builder",
     category: "Place parts, connect wires, and watch your circuit run live",
     ...siteAssets.showcase.circuitLive,
-    alt: `${BRAND_NAME} live workspace showing a working motor and LED circuit`,
+    alt: `${BRAND_NAME} live workspace measuring a 10 V voltage divider circuit with a multimeter`,
   },
   {
     title: "Clean Diagram",
@@ -49,10 +49,10 @@ const WORKBENCH_VIEWS: LandingWorkbenchView[] = [
     alt: `${BRAND_NAME} parts list table showing each component and its values`,
   },
   {
-    title: "Parts Library",
-    category: `${devicesRegistry.devices.length} ready-to-use components with clear details`,
+    title: "Project Dashboard",
+    category: "Resume saved circuits, browse templates, and organize projects",
     ...siteAssets.showcase.library,
-    alt: `${BRAND_NAME} parts library showing available components and pin layouts`,
+    alt: `${BRAND_NAME} dashboard showing recent circuits and starter templates`,
   },
 ];
 

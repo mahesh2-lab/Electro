@@ -35,7 +35,7 @@ export function StarterTemplateCard({ template, devices, disabled, busy, onUse }
           </span>
           <Button
             type="button"
-            variant="circuitbench"
+            variant="cirkit"
             size="auto"
             className="cb-dash-button subtle cb-home-template-action"
             aria-label={busy ? `Opening ${template.title}` : `Use template: ${template.title}`}

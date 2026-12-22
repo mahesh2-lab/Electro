@@ -2,7 +2,7 @@ import type { AvrPortName, McuPinDefinition } from '../../core/types';
 
 /**
  * Complete ATmega328P pin mapping for the Arduino Uno R3.
- * Maps CircuitBench device pin IDs -> AVR ports, bits, ADC channels, and timer PWM units.
+ * Maps Cirkit device pin IDs -> AVR ports, bits, ADC channels, and timer PWM units.
  */
 export const ARDUINO_UNO_PINS: readonly McuPinDefinition[] = [
   // Top digital header (right-to-left on physical Uno: D0..D7, gap, D8..D13, GND, AREF)

@@ -39,3 +39,24 @@ export const jetbrainsMono = localFont({
   display: "swap",
   preload: false,
 });
+
+export const fredoka = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/fredoka/files/fredoka-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-fredoka",
+  display: "swap",
+});
+
+export const caveat = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-caveat",
+  display: "swap",
+  preload: false,
+});

@@ -379,7 +379,7 @@ textarea {
 }
 
 .cb-avatar:hover {
-  background: #18181b;
+  background: var(--ink);
   box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.24);
 }
 
@@ -662,7 +662,7 @@ textarea {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid #18181b;
+  border: 1px solid var(--ink);
   border-radius: var(--radius-md);
   font-size: 12.5px;
   font-weight: 600;
@@ -671,7 +671,7 @@ textarea {
     background-color 0.12s,
     border-color 0.12s,
     transform 0.08s;
-  background: #18181b;
+  background: var(--ink);
   color: #ffffff;
 }
 
@@ -1294,7 +1294,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-code-pre {
-  background: #18181b;
+  background: var(--ink);
   color: #e4e4e7;
   padding: 14px;
   border-radius: var(--radius-md);
@@ -1473,7 +1473,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-pin-tooltip {
   position: fixed;
   pointer-events: none;
-  background: #18181b;
+  background: var(--ink);
   color: #fafafa;
   padding: 4px 8px;
   border-radius: var(--radius-sm);
@@ -1631,7 +1631,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 
 .cb-note-delete:hover {
   background: rgba(15, 23, 42, 0.09);
-  color: #18181b;
+  color: var(--ink);
 }
 
 .cb-note-textarea {
@@ -2107,7 +2107,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   padding: 1px 5px;
   border-radius: var(--radius-xs);
   background: #f4f4f5;
-  border: 1px solid #e4e4e7;
+  border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -2300,7 +2300,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e4e4e7;
+  background: var(--border-subtle);
   user-select: none;
 }
 
@@ -2335,7 +2335,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-schematic-paper {
   transform-origin: center center;
   background: #ffffff;
-  border: 1px solid #d4d4d8;
+  border: 1px solid var(--border-strong);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
   line-height: 0;
   flex-shrink: 0;
@@ -2363,20 +2363,20 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 /* ==========================================================================
-   Login Page (/login) — Editorial CircuitBench × Scalloped PCB Illustration
+   Login Page (/login) — Editorial Cirkit × Scalloped PCB Illustration
    ========================================================================== */
 
 .cb-login-page {
-  --login-bg: #f4f4f5;
-  --login-surface: #ffffff;
-  --login-ink: #18181b;
-  --login-text: #18181b;
-  --login-muted: #52525b;
-  --login-border: #e4e4e7;
-  --login-input-border: #d4d4d8;
-  --login-primary: #1e5a8a;
-  --login-primary-hover: #17476e;
-  --login-primary-active: #12395a;
+  --login-bg: var(--bg-paper);
+  --login-surface: var(--bg-surface);
+  --login-ink: var(--ink);
+  --login-text: var(--text-primary);
+  --login-muted: var(--text-muted);
+  --login-border: var(--border-subtle);
+  --login-input-border: var(--border-strong);
+  --login-primary: var(--ink);
+  --login-primary-hover: var(--accent-hover);
+  --login-primary-active: #0d4a26;
   --login-serif: var(--font-sans);
 
   position: relative;
@@ -2396,21 +2396,12 @@ dialog.cb-arduino-library-backdrop::backdrop {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(
-    rgba(24, 24, 27, 0.06) 1px,
-    transparent 1px
-  );
-  background-size: 24px 24px;
-  mask-image: radial-gradient(
-    ellipse 62% 72% at 24% 46%,
-    rgba(0, 0, 0, 0.85) 0%,
-    transparent 100%
-  );
-  -webkit-mask-image: radial-gradient(
-    ellipse 62% 72% at 24% 46%,
-    rgba(0, 0, 0, 0.85) 0%,
-    transparent 100%
-  );
+  background-image:
+    linear-gradient(to right, rgba(11, 46, 34, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(11, 46, 34, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
 }
 
 .cb-login-art-layer {
@@ -2448,10 +2439,11 @@ dialog.cb-arduino-library-backdrop::backdrop {
   gap: 9px;
   text-decoration: none;
   color: var(--login-ink);
-  font-weight: 700;
-  font-size: 16.5px;
-  letter-spacing: -0.025em;
-  border-radius: 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  border-radius: var(--radius-md);
   padding: 4px 6px 4px 4px;
   margin-left: -4px;
   transition: opacity 120ms ease;
@@ -2876,18 +2868,22 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home {
-  --home-paper: #f4f4f5;
-  --home-ink: #18181b;
-  --home-muted: #52525b;
-  --home-line: #e4e4e7;
-  --home-green: #18181b;
-  --home-copper: #1e5a8a;
+  --home-paper: var(--bg-paper);
+  --home-ink: var(--ink);
+  --home-muted: var(--text-muted);
+  --home-line: var(--border-subtle);
+  --home-green: var(--ink);
+  --home-copper: var(--accent);
 
   width: 100%;
   height: 100dvh;
   overflow: auto;
   color: var(--home-ink);
-  background: var(--home-paper);
+  background-color: var(--home-paper);
+  background-image:
+    linear-gradient(to right, rgba(11, 46, 34, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .cb-home a,
@@ -3031,7 +3027,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-primary:hover {
-  background: #3f3f46;
+  background: var(--accent-hover);
 }
 
 .cb-home-secondary {
@@ -4713,8 +4709,8 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-dash-page-heading { padding: 32px 0 20px; }
 .cb-dash-page-heading h1 { margin: 0; color: var(--text-primary); font-size: 24px; letter-spacing: -0.02em; }
 .cb-dash-button { min-height: 36px; font-size: 13px; background: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary); }
-.cb-dash-button.primary, .cb-dash-button.primary:hover:not(:disabled) { background: #18181b; border-color: #18181b; }
-.cb-dash-button.primary:hover:not(:disabled) { background: #3f3f46; }
+.cb-dash-button.primary, .cb-dash-button.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); }
+.cb-dash-button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 .cb-bench-main, .cb-bench-side { background: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-sm); }
 .cb-bench-main .cb-dash-preview { background-color: var(--bg-sidebar); background-image: radial-gradient(var(--border-strong) 1px, transparent 1px); }
 .cb-bench-bar, .cb-bench-side li { border-color: var(--border-subtle); }
@@ -4765,13 +4761,13 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-dash-button.primary {
-  border-color: #18181b;
-  background: #18181b;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .cb-dash-button.primary:hover:not(:disabled) {
-  border-color: #3f3f46;
-  background: #3f3f46;
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .cb-dash-stats {
@@ -6262,7 +6258,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   max-height: 152px;
   border-radius: 5px 5px 0 0;
   background-color: var(--bg-surface);
-  background-image: radial-gradient(#e4e4e7 0.75px, transparent 0.75px);
+  background-image: radial-gradient(var(--border-subtle) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
 
@@ -7791,14 +7787,14 @@ dialog.cb-arduino-library-backdrop::backdrop {
   gap: 8px;
   border-radius: 4px;
   color: #fff;
-  background: #18181b;
+  background: var(--ink);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .cb-lesson-template-link:hover {
-  background: #3f3f46;
+  background: var(--accent-hover);
 }
 
 .cb-lesson-template-link:focus-visible {
@@ -7965,7 +7961,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   max-height: 152px;
   border-bottom: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
-  background-image: radial-gradient(#e4e4e7 0.75px, transparent 0.75px);
+  background-image: radial-gradient(var(--border-subtle) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
 
@@ -8291,9 +8287,9 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-shortcut.template {
-  border-color: #18181b;
+  border-color: var(--ink);
   color: #fff;
-  background: #18181b;
+  background: var(--ink);
 }
 
 .cb-home-shortcut.template::after {
@@ -8303,8 +8299,8 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-shortcut.template:hover {
-  border-color: #3f3f46;
-  background: #3f3f46;
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .cb-home-shortcut-icon {
@@ -8489,13 +8485,13 @@ dialog.cb-arduino-library-backdrop::backdrop {
   place-items: center;
   border-radius: 50%;
   color: #fff;
-  background: #18181b;
+  background: var(--ink);
   text-decoration: none;
   transition: background-color 120ms ease;
 }
 
 .cb-home-account:hover {
-  background: #3f3f46;
+  background: var(--accent-hover);
 }
 
 .cb-home-account:focus-visible {
@@ -8603,12 +8599,12 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-page .cb-dash-button.primary {
-  border-color: #18181b;
-  background: #18181b;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .cb-home-page .cb-dash-button.primary:hover:not(:disabled) {
-  background: #3f3f46;
+  background: var(--accent-hover);
 }
 
 .cb-home-shortcuts {
@@ -8628,13 +8624,13 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-shortcut.template {
-  border-color: #18181b;
-  background: #18181b;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .cb-home-shortcut.template:hover {
-  border-color: #3f3f46;
-  background: #3f3f46;
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .cb-home-shortcut-icon {
@@ -9204,7 +9200,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
 
 .cb-home-resume-preview .cb-dash-preview {
   min-height: 292px;
-  background-image: radial-gradient(#e4e4e7 0.75px, transparent 0.75px);
+  background-image: radial-gradient(var(--border-subtle) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
 
@@ -9279,13 +9275,13 @@ dialog.cb-arduino-library-backdrop::backdrop {
 }
 
 .cb-home-shortcut.template {
-  border-color: #18181b;
-  background: #18181b;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 .cb-home-shortcut.template:hover {
-  border-color: #3f3f46;
-  background: #3f3f46;
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .cb-home-content {
@@ -9318,7 +9314,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   max-height: 160px;
   border-radius: 5px 5px 0 0;
   background-color: var(--bg-surface);
-  background-image: radial-gradient(#e4e4e7 0.75px, transparent 0.75px);
+  background-image: radial-gradient(var(--border-subtle) 0.75px, transparent 0.75px);
   background-size: 18px 18px;
 }
 
@@ -10642,7 +10638,7 @@ dialog.cb-arduino-library-backdrop::backdrop {
   font-size: 11.5px;
   line-height: 1.45;
   color: #0f172a;
-  background: #fafafa;
+  background: var(--bg-sidebar);
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
@@ -11430,3 +11426,496 @@ dialog.cb-arduino-library-backdrop::backdrop {
 .cb-login-social-btn:hover:not(:disabled) { background: #f6f6f7; }
 .cb-login-social-btn:disabled { opacity: .55; cursor: not-allowed; }
 .cb-login-social-btn:focus-visible { outline: 2px solid var(--login-primary); outline-offset: 2px; }
+
+/* ==========================================================================
+   Cirkit Design System — Inside Workspace & Editor Unification Layer
+   Tokens live in src/styles/tokens.css (see DESIGN.md).
+   - Friendly inside pages: green-paper surfaces, Fredoka brand/headings,
+     subtle drafting grid, crisp PCB-green accents & active states.
+   - Focused editor views: neutral #f4f4f5 canvas preserved with zero decoration.
+   ========================================================================== */
+
+.cb-app-scroll {
+  background-color: var(--bg-paper);
+}
+
+/* Friendly workspace shell & brand wordmark */
+.cb-brand,
+.cb-topbar-brand,
+.cb-app-brand,
+.cb-dash-brand {
+  font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.cb-brand-mark,
+.cb-dash-brand-mark {
+  background: var(--ink);
+  color: #ecfdf5;
+}
+
+/* Inside page top headings (Dashboard, Projects, Profile, Templates, Learn, Community, Gallery) */
+.cb-dashboard-header h1,
+.cb-dash-page-heading h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+/* Friendly drafting grid on dashboard / inside overview surfaces */
+.cb-dashboard {
+  background-color: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, rgba(11, 46, 34, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Crisp green-tinted focus & active indicators across all inside pages */
+.cb-app-scroll :is(a, button, input, select, textarea):focus-visible,
+.cb-topbar :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cb-dashboard-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ecfdf5;
+}
+
+.cb-dashboard-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Focused editor canvas remains strictly neutral and undecorated */
+.cb-workspace-canvas,
+.cb-canvas-viewport {
+  background-color: var(--bg-canvas);
+}
+
+/* Keep scrollbars subtle and tinted to the green-paper ramp */
+html.cb-app-scroll {
+  scrollbar-color: var(--border-strong) var(--bg-sidebar);
+}
+
+html.cb-app-scroll::-webkit-scrollbar-track {
+  background: var(--bg-sidebar);
+}
+
+html.cb-app-scroll::-webkit-scrollbar-thumb {
+  border-color: var(--bg-sidebar);
+  background: var(--border-strong);
+}
+
+html.cb-app-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ==========================================================================
+   Cirkit Whole-App Sketchbook Theme (Matches Landing Page Design)
+   - Graph-paper drafting surface across all Friendly pages
+   - Fredoka display font for headings, brand, and primary actions
+   - Crisp 2px #0b2e22 ink borders & small offset ink shadows on cards/buttons
+   - Focused /editor canvas stays neutral #f4f4f5 with zero canvas decoration
+   ========================================================================== */
+
+html.cb-app-scroll,
+html.cb-app-scroll body,
+.cb-home,
+.cb-dashboard,
+.cb-app-main,
+.cb-app-shell {
+  background-color: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, rgba(11, 46, 34, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.055) 1px, transparent 1px),
+    linear-gradient(to right, rgba(11, 46, 34, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 46, 34, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+}
+
+/* Crisp solid ink-bordered top bars & sidebars (sticky on scrollable pages) */
+@media (min-width: 761px) {
+  .cb-app-shell:not(.is-workspace) {
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+
+  .cb-app-shell:not(.is-workspace) > .cb-app-header {
+    grid-row: 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+}
+
+.cb-app-header,
+.cb-topbar {
+  background: var(--bg-paper);
+  border-bottom: 2px solid var(--ink);
+}
+
+.cb-app-sidebar {
+  background: var(--bg-surface);
+  border-right: 2px solid var(--ink);
+  overflow-y: auto;
+}
+
+.cb-app-account-nav {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-surface);
+  padding-bottom: var(--space-1);
+}
+
+/* Fredoka display font for all Friendly headings & brand marks */
+.cb-app-scroll :is(h1, h2),
+.cb-login-page :is(h1, h2),
+.cb-app-state :is(h1, h2),
+.cb-brand,
+.cb-topbar-brand,
+.cb-app-brand,
+.cb-dash-brand,
+.cb-login-brand {
+  font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.cb-app-scroll h1,
+.cb-login-page h1 {
+  font-weight: 600;
+}
+
+/* Sketchbook ink-bordered buttons with subtle offset shadow */
+.cb-dash-button,
+.cb-dashboard-primary,
+.cb-login-submit {
+  font-family: var(--font-display);
+  font-weight: 600;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: background-color var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.cb-dash-button:active:not(:disabled),
+.cb-dashboard-primary:active:not(:disabled),
+.cb-login-submit:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.cb-dash-button.primary,
+.cb-dashboard-primary,
+.cb-login-submit {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ecfdf5 !important;
+}
+
+.cb-dash-button.primary:hover:not(:disabled),
+.cb-dashboard-primary:hover:not(:disabled),
+.cb-login-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Mint active navigation highlight matching landing pills */
+.cb-app-nav a[aria-current="page"],
+.cb-app-sidebar nav a[aria-current="page"] {
+  background: var(--mint);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* Sketchbook cards across Dashboard, Projects, Templates, Learn, Gallery, Profile, Auth */
+.cb-app-state,
+.cb-login-card,
+.cb-home-card,
+.cb-home-empty,
+.cb-home-template-empty,
+.cb-home-resume-card,
+.cb-home-shortcut,
+.cb-home-shortcut.projects,
+.cb-home-template-card,
+.cb-dash-project-card,
+.cb-dash-continue-card,
+.cb-bench-main,
+.cb-bench-side,
+.cb-project-card,
+.cb-template-card,
+.cb-learn-card,
+.cb-gallery-card,
+.cb-profile-card {
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-ink-sm);
+  background-color: var(--bg-surface);
+}
+
+.cb-home-resume-card {
+  overflow: hidden;
+}
+
+.cb-home-shortcut.projects:hover,
+.cb-home-template-card:hover,
+.cb-dash-project-card:hover {
+  border-color: var(--ink);
+}
+
+.cb-home-shortcut.projects:hover {
+  background-color: var(--bg-hover);
+}
+
+/* Fix /projects toolbar-to-empty-card spacing */
+.cb-toolbar-filter-row {
+  margin-bottom: var(--space-4);
+}
+
+.cb-app-state.cb-app-empty {
+  margin-top: var(--space-4);
+}
+
+/* Fix Potentiometer truncation in /editor component library */
+.cb-comp-name {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  font-size: 9.5px;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* Keep /editor simulation button crisp & landing-matched */
+.cb-sim-btn:not(.running) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ecfdf5;
+}
+
+.cb-sim-btn:not(.running):hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Focused editor canvas remains strictly calm, neutral, and undecorated */
+.cb-workspace-canvas,
+.cb-canvas-viewport {
+  background-color: var(--bg-canvas);
+  background-image: none;
+}
+
+/* ==========================================================================
+   Cirkit Site-Wide Tactile Micro-Interactions
+   - GPU-composited hover lifts, active press detents, arrow nudges,
+     preview scale-in, and crisp focus-within feedback.
+   - Zero motion on the Focused /editor circuit canvas.
+   - Fully disabled under prefers-reduced-motion: reduce.
+   ========================================================================== */
+
+/* Interactive sketchbook cards: subtle lift on hover, physical detent on press */
+:is(
+  .cb-home-shortcut,
+  .cb-home-template-card,
+  .cb-dash-project-card,
+  .cb-project-card,
+  .cb-template-card,
+  .cb-learn-card,
+  .cb-gallery-card,
+  .cb-app-account-card
+) {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+}
+
+:is(
+  .cb-home-shortcut,
+  .cb-home-template-card,
+  .cb-dash-project-card,
+  .cb-project-card,
+  .cb-template-card,
+  .cb-learn-card,
+  .cb-gallery-card
+):hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
+:is(
+  .cb-home-shortcut,
+  .cb-home-template-card,
+  .cb-dash-project-card,
+  .cb-project-card,
+  .cb-template-card,
+  .cb-learn-card,
+  .cb-gallery-card
+):active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.cb-app-account-card:hover {
+  transform: translate(-1px, -1px);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Primary & action buttons: crisp micro-lift on hover */
+:is(
+  .cb-dash-button,
+  .cb-dashboard-primary,
+  .cb-login-submit,
+  .cb-sim-btn:not(.running)
+):hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cb-sim-btn:not(.running) {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+}
+
+.cb-sim-btn:not(.running):active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* Trailing arrow nudges inside cards, shortcuts, and links */
+:is(
+  .cb-home-shortcut > svg,
+  .cb-home-text-link svg,
+  .cb-dash-project-open svg,
+  .cb-home-template-action svg,
+  .cb-learn-card-cta svg
+) {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.cb-home-shortcut:hover > svg,
+.cb-home-text-link:hover svg,
+.cb-dash-project-card:hover .cb-dash-project-open svg,
+.cb-home-template-card:hover .cb-home-template-action svg,
+.cb-learn-card:hover .cb-learn-card-cta svg {
+  transform: translateX(3px);
+}
+
+/* Gentle circuit preview zoom inside browsable cards */
+:is(.cb-home-resume-preview, .cb-dash-preview, .cb-home-template-preview) svg {
+  transition: transform 220ms var(--ease-out);
+}
+
+.cb-home-resume-card:hover .cb-home-resume-preview svg,
+.cb-dash-project-card:hover .cb-dash-preview svg,
+.cb-home-template-card:hover .cb-home-template-preview svg {
+  transform: scale(1.025);
+}
+
+/* Sidebar nav links: subtle icon pop on hover */
+.cb-app-nav-link svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.cb-app-nav-link:not(.active):hover svg {
+  transform: scale(1.08);
+}
+
+.cb-app-nav-link:active {
+  transform: scale(0.985);
+}
+
+/* Filter pills & template filter buttons: snappy tactile press */
+:is(.cb-filter-pills button, .cb-home-template-filters button) {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+:is(.cb-filter-pills button, .cb-home-template-filters button):active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Search bars: crisp ink elevation on focus-within */
+:is(.cb-home-search, .cb-dash-search, .cb-content-search) {
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+:is(.cb-home-search, .cb-dash-search, .cb-content-search):focus-within {
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Editor component library cards (chrome only, never on canvas) */
+.cb-comp-card {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.cb-comp-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px rgba(11, 46, 34, 0.09);
+}
+
+.cb-comp-card:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-dash-button,
+  .cb-dashboard-primary,
+  .cb-login-submit,
+  .cb-sim-btn,
+  .cb-home-shortcut,
+  .cb-home-template-card,
+  .cb-dash-project-card,
+  .cb-project-card,
+  .cb-template-card,
+  .cb-learn-card,
+  .cb-gallery-card,
+  .cb-app-account-card,
+  .cb-home-shortcut > svg,
+  .cb-home-text-link svg,
+  .cb-dash-project-open svg,
+  .cb-home-template-action svg,
+  .cb-learn-card-cta svg,
+  .cb-home-resume-preview svg,
+  .cb-dash-preview svg,
+  .cb-home-template-preview svg,
+  .cb-app-nav-link,
+  .cb-app-nav-link svg,
+  .cb-filter-pills button,
+  .cb-home-template-filters button,
+  .cb-home-search,
+  .cb-dash-search,
+  .cb-content-search,
+  .cb-comp-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -1,7 +1,7 @@
 {
-  "name": "circuitbench",
+  "name": "cirkit",
   "version": "0.1.0",
-  "description": "CircuitBench — Browser-based electronics design and simulation tool",
+  "description": "Cirkit — Browser-based electronics design and simulation tool",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,9 @@
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "@gsap/react": "^2.1.2",
     "@monaco-editor/react": "^4.7.0",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-slot": "^1.5.3",
@@ -31,6 +34,8 @@
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "next": "^16.5.1",

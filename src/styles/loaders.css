@@ -1,28 +1,28 @@
 :root {
-  --cb-ink: #18181b;
-  --cb-app: #f4f4f5;
-  --cb-surface: #ffffff;
-  --cb-sidebar: #fafafa;
-  --cb-blue: #1e5a8a;
-  --cb-green: #166534;
-  --cb-muted: #52525b;
-  --cb-border: #e4e4e7;
-  --cb-skeleton: #ececef;
+  --cb-ink: var(--ink, #0b2e22);
+  --cb-app: var(--bg-paper, #f6f8f6);
+  --cb-surface: var(--bg-surface, #ffffff);
+  --cb-sidebar: var(--bg-sidebar, #f0f4f1);
+  --cb-blue: var(--accent, #15803d);
+  --cb-green: var(--accent-hover, #166534);
+  --cb-muted: var(--text-muted, #4f6659);
+  --cb-border: var(--border-subtle, #dce5de);
+  --cb-skeleton: var(--bg-hover, #e6ede8);
 }
 
 .cb-loader {
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
-  color: var(--cb-blue, #1e5a8a);
+  color: var(--cb-blue);
 }
 
 .cb-loader--sim {
-  color: var(--cb-green, #166534);
+  color: var(--cb-green);
 }
 
 .cb-loader--ink {
-  color: var(--cb-ink, #18181b);
+  color: var(--cb-ink);
 }
 
 .cb-loader--inverse {

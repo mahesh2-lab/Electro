@@ -270,7 +270,7 @@ export const DashboardClient: React.FC<{
             </div>
             <Button
               type="button"
-              variant="circuitbench"
+              variant="cirkit"
               size="auto"
               className="cb-dash-button primary"
               loading={creatingBlank}
@@ -514,7 +514,7 @@ export const DashboardClient: React.FC<{
                   ) : (
                     <div className="cb-home-template-empty">
                       <span>No templates in this category yet.</span>
-                      <Button type="button" variant="circuitbench" size="auto"
+                      <Button type="button" variant="cirkit" size="auto"
                         className="cb-dash-button subtle" onClick={() => setPreference("filter", "all")}>
                         Show all templates
                       </Button>
@@ -529,7 +529,7 @@ export const DashboardClient: React.FC<{
             <div className="cb-dash-project-controls">
               <Button
                 type="button"
-                variant="circuitbench"
+                variant="cirkit"
                 size="auto"
                 className="cb-dash-button primary"
                 loading={creatingBlank}
