@@ -37,7 +37,18 @@ jobs:
           if [ -n "$VPS_KNOWN_HOSTS" ]; then
             printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
-            ssh-keyscan -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+            for attempt in 1 2 3; do
+              if ssh-keyscan -T 20 -p "$PORT" -H "$VPS_HOST" > ~/.ssh/known_hosts 2>/tmp/keyscan.err && [ -s ~/.ssh/known_hosts ]; then
+                break
+              fi
+              echo "ssh-keyscan attempt $attempt failed, retrying..." >&2
+              cat /tmp/keyscan.err >&2 || true
+              sleep 3
+            done
+            if [ ! -s ~/.ssh/known_hosts ]; then
+              echo "Failed to fetch SSH host key for $VPS_HOST:$PORT. Add the VPS_KNOWN_HOSTS secret to skip ssh-keyscan." >&2
+              exit 1
+            fi
           fi
           chmod 644 ~/.ssh/known_hosts
 
@@ -53,7 +64,11 @@ jobs:
             exit 1
           fi
           PORT="${VPS_PORT:-22}"
-          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/deploy_key -p "$PORT" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
             "${VPS_USER}@${VPS_HOST}" 'set -euo pipefail
               cd /opt/apps/cirkit
               git pull --ff-only
