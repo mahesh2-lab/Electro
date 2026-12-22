@@ -1,0 +1,213 @@
+.page {
+  --nf-bg: #f6f8f6;
+  --nf-ink: #0d1b14;
+  --nf-pcb: #0b2e22;
+  --nf-pcb-hover: #114433;
+  --nf-muted: #4b5d53;
+  --nf-accent: #15803d;
+
+  min-height: 100svh;
+  width: 100%;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: var(--nf-bg);
+  background-image: radial-gradient(rgba(13, 27, 20, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--nf-ink);
+  font-family: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  width: 100%;
+  padding: 20px clamp(20px, 4vw, 48px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nf-ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brandMark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand:focus-visible,
+.primaryBtn:focus-visible,
+.secondaryLink:focus-visible {
+  outline: 2px solid var(--nf-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 2.5vw, 24px) clamp(12px, 3vw, 32px) clamp(32px, 5vw, 56px);
+  gap: clamp(16px, 2.5vw, 24px);
+}
+
+.artworkWrap {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  max-width: 440px;
+  padding: 0 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 26px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--nf-ink);
+}
+
+.message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--nf-muted);
+}
+
+.actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--nf-pcb);
+  color: #f0fdf4;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.primaryBtn:hover {
+  background: var(--nf-pcb-hover);
+}
+
+.primaryBtn:active {
+  transform: scale(0.98);
+}
+
+.secondaryLink {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--nf-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(13, 27, 20, 0.24);
+  white-space: nowrap;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.secondaryLink:hover {
+  color: var(--nf-ink);
+  text-decoration-color: var(--nf-ink);
+}
+
+/* Calm, restrained motion */
+.signalFlow {
+  stroke-dasharray: 22 42;
+  stroke-dashoffset: 0;
+  animation: nf-dash 2.6s linear infinite;
+}
+
+.signalFlowSlow {
+  stroke-dasharray: 16 36;
+  stroke-dashoffset: 0;
+  animation: nf-dash 3.4s linear infinite;
+}
+
+.sparkGlow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nf-breathe 2.6s ease-in-out infinite;
+}
+
+.ledGlow {
+  animation: nf-led 3.2s ease-in-out infinite;
+}
+
+.footerSpacer {
+  height: 20px;
+}
+
+@keyframes nf-dash {
+  to {
+    stroke-dashoffset: -128;
+  }
+}
+
+@keyframes nf-breathe {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes nf-led {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signalFlow,
+  .signalFlowSlow,
+  .sparkGlow,
+  .ledGlow {
+    animation: none;
+  }
+}

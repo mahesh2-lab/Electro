@@ -1,5 +1,14 @@
-import { ErrorState } from "../../components/ui/ErrorState";
+import { CircuitNotFound } from "../../components/CircuitNotFound";
 
 export default function NotFound() {
-  return <ErrorState heading="h1" title="Page not found" message="This page does not exist or is no longer available." backHref="/dashboard" backLabel="Back to dashboard" notFound fullPage />;
+  return (
+    <CircuitNotFound
+      title="Page not found"
+      message="This workspace page doesn't exist or is no longer available."
+      primaryHref="/dashboard"
+      primaryLabel="Back to dashboard"
+      secondaryHref="/projects"
+      secondaryLabel="My projects"
+    />
+  );
 }

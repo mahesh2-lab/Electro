@@ -54,15 +54,25 @@ jobs:
           fi
           PORT="${VPS_PORT:-22}"
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "${VPS_USER}@${VPS_HOST}" 'bash -se' <<'EOF'
-          set -euo pipefail
-          cd /opt/apps/cirkit
-          git pull --ff-only
-          docker compose -f docker-compose.prod.yml build
-          docker compose -f docker-compose.prod.yml run --rm electro npm run db:migrate
-          docker compose -f docker-compose.prod.yml up -d
-          docker compose -f docker-compose.prod.yml ps
-          EOF
+            "${VPS_USER}@${VPS_HOST}" 'set -euo pipefail
+              cd /opt/apps/cirkit
+              git pull --ff-only
+              docker compose -f docker-compose.prod.yml build
+              docker compose -f docker-compose.prod.yml run -T --rm electro npm run db:migrate < /dev/null
+              docker compose -f docker-compose.prod.yml up -d
+              for i in $(seq 1 18); do
+                if curl -fsS http://127.0.0.1:3100/api/health > /dev/null; then
+                  echo "Health check passed."
+                  break
+                fi
+                if [ "$i" -eq 18 ]; then
+                  echo "Health check failed after 90s." >&2
+                  docker compose -f docker-compose.prod.yml logs --tail 40 electro >&2
+                  exit 1
+                fi
+                sleep 5
+              done
+              docker compose -f docker-compose.prod.yml ps'
 
       - name: Clean up SSH credentials
         if: always()
