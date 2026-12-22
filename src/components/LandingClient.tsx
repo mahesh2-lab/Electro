@@ -18,12 +18,25 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
+import dynamic from "next/dynamic";
 import styles from "../app/landing.module.css";
-import {
-  InteractiveCircuitLab,
-  type CircuitLabFocus,
-} from "./InteractiveCircuitLab";
-import { LandingScrollStory } from "./LandingScrollStory";
+import type { CircuitLabFocus } from "./InteractiveCircuitLab";
+
+const InteractiveCircuitLab = dynamic(
+  () =>
+    import("./InteractiveCircuitLab").then((mod) => ({
+      default: mod.InteractiveCircuitLab,
+    })),
+  { ssr: true },
+);
+
+const LandingScrollStory = dynamic(
+  () =>
+    import("./LandingScrollStory").then((mod) => ({
+      default: mod.LandingScrollStory,
+    })),
+  { ssr: true },
+);
 
 export interface LandingWorkbenchView {
   title: string;
@@ -416,7 +429,7 @@ export function LandingClient({
 
         <header className={styles.nav}>
           <Link href="/" className={styles.wordmark} translate="no">
-            <Image src={siteAssets.brand.mark} width={20} height={20} alt="" className={styles.wordmarkIcon} />
+            <Image src={siteAssets.brand.mark} width={20} height={20} alt="" priority className={styles.wordmarkIcon} />
             <span>{BRAND_NAME}</span>
           </Link>
 

@@ -49,7 +49,7 @@ export function SeoGuidePage({ guide }: { guide: SeoGuide }) {
           ))}
           {illustration && (
             <figure className={styles.illustration}>
-              <Image {...illustration.image} alt={illustration.alt} sizes="(max-width: 940px) 90vw, 780px" />
+              <Image {...illustration.image} alt={illustration.alt} priority sizes="(max-width: 940px) 90vw, 780px" />
               <figcaption>{illustration.alt}</figcaption>
             </figure>
           )}
