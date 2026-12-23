@@ -131,11 +131,14 @@ jobs:
       - name: Smoke test live routes & SEO contract
         run: |
           set -euo pipefail
-          for path in / /login /devices.json /robots.txt /sitemap.xml /api/health; do
+          for path in / /login /signup /robots.txt /sitemap.xml /api/health; do
             code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:3000${path}")"
             echo "GET ${path} -> ${code}"
             [ "$code" -eq 200 ] || { echo "Unexpected status ${code} for ${path}" >&2; exit 1; }
           done
+          dev_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:3000/devices.json")"
+          echo "GET /devices.json (unauthenticated) -> ${dev_code}"
+          [ "$dev_code" -eq 401 ] || { echo "Expected 401 for unauthenticated /devices.json, got ${dev_code}" >&2; exit 1; }
           node scripts/check-seo.mjs http://127.0.0.1:3000
       - name: Dump staging container logs on failure
         if: failure()
