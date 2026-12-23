@@ -20,10 +20,10 @@ Apply migrations with `npm run db:migrate` on the intended staging database afte
 The report queue is operator-only via Docker exec (requires operator host access):
 
 ```sh
-docker compose -f docker-compose.prod.yml exec electro node scripts/moderate-community.mjs list
-docker compose -f docker-compose.prod.yml exec electro node scripts/moderate-community.mjs dismiss REPORT_ID
-docker compose -f docker-compose.prod.yml exec electro node scripts/moderate-community.mjs remove REPORT_ID
-docker compose -f docker-compose.prod.yml exec electro node scripts/moderate-community.mjs restore PROJECT_ID
+docker compose -f docker-compose.prod.yml exec cirkit node scripts/moderate-community.mjs list
+docker compose -f docker-compose.prod.yml exec cirkit node scripts/moderate-community.mjs dismiss REPORT_ID
+docker compose -f docker-compose.prod.yml exec cirkit node scripts/moderate-community.mjs remove REPORT_ID
+docker compose -f docker-compose.prod.yml exec cirkit node scripts/moderate-community.mjs restore PROJECT_ID
 ```
 
 Review reports regularly. Removal hides the circuit and prevents republishing that project; it does not delete the owner's private circuit or previously created copies. Restore removes the restriction but leaves the circuit private. Contact the affected owner through the support process as appropriate; no automatic notifications are sent. Reports are deduplicated per user, project and category. Further evidence can be sent to the published support address. Never paste report details into public logs or issue trackers. This is a manual queue, not automated copyright adjudication, and cannot prevent manual export/import or recreation of a circuit.

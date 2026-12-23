@@ -1,7 +1,7 @@
 services:
-  electro:
+  cirkit:
     image: ghcr.io/mahesh2-lab/cirkit:${IMAGE_TAG:-latest}
-    container_name: electro
+    container_name: cirkit
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -30,7 +30,7 @@ services:
     ports:
       - "127.0.0.1:3100:3000"
     mem_limit: 3g
-    cpus: 2.0
+    cpus: 1.0
     pids_limit: 256
     cap_drop:
       - ALL
