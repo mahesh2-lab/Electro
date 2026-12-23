@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { buildPartLabels } from '../simulation/netlist';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { formatValueWithUnit } from '../utils/units';
+import { isWireJunction } from '../utils/wireJunction';
 import { PanelSkeleton } from './ui/CircuitLoader';
 import { Table } from './ui/table';
 
@@ -15,6 +16,7 @@ export const ComponentListView: React.FC = () => {
   const projectLoading = useCircuitStore((s) => s.projectLoading);
   const viewTransition = useCircuitStore((s) => s.viewTransition);
 
+  const bomParts = useMemo(() => parts.filter((p) => !isWireJunction(p)), [parts]);
   const partLabels = useMemo(() => buildPartLabels(parts, deviceMap), [parts, deviceMap]);
   const isBusy =
     projectLoading || devicesLoading || viewTransition === 'components';
@@ -27,14 +29,14 @@ export const ComponentListView: React.FC = () => {
           <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
             {isBusy
               ? 'Loading component list…'
-              : `${parts.length} component${parts.length === 1 ? '' : 's'}, ${wires.length} wire${wires.length === 1 ? '' : 's'} in current design`}
+              : `${bomParts.length} component${bomParts.length === 1 ? '' : 's'}, ${wires.length} wire${wires.length === 1 ? '' : 's'} in current design`}
           </p>
         </div>
       </div>
 
       {isBusy ? (
         <PanelSkeleton variant="bom" count={6} label="Loading component list…" />
-      ) : parts.length === 0 ? (
+      ) : bomParts.length === 0 ? (
         <div
           style={{
             padding: '40px 24px',
@@ -59,7 +61,7 @@ export const ComponentListView: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {parts.map((part) => {
+            {bomParts.map((part) => {
               const def = deviceMap[part.deviceId];
               const refLabel = partLabels[part.id] ?? part.id;
               const propsStr = def

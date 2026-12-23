@@ -7,7 +7,9 @@ import {
   buildWirePath,
   computeDraggedWirePoints,
   findNearestSegmentIndex,
+  findNearestWireTarget,
   getPartWorldBounds,
+  getPinSnapRadius,
   getSegmentDragAxis,
   getWirePinPosition,
   simplifyOrthogonalPoints,
@@ -15,6 +17,7 @@ import {
   snapWireCursorPoint,
   type PinTarget,
   type SegmentDragAxis,
+  type WireSnapTarget,
 } from "../../utils/geometry";
 import { playSfx } from "../../utils/sfx";
 import { createPartSnapper, createWireSnapper } from "./pinSnapping";
@@ -72,6 +75,7 @@ export type DragMode =
       origEndpoint: WireEndpoint;
       cursorPos: Point;
       snappedPin: PinTarget | null;
+      snappedWire: WireSnapTarget | null;
     }
   | {
       kind: "moveNote";
@@ -111,9 +115,13 @@ export function useCanvasInteractions({
   const selectPart = useCircuitStore((s) => s.selectPart);
   const setSelection = useCircuitStore((s) => s.setSelection);
   const addWire = useCircuitStore((s) => s.addWire);
+  const addWireToJunction = useCircuitStore((s) => s.addWireToJunction);
   const selectWire = useCircuitStore((s) => s.selectWire);
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
   const reconnectWireEnd = useCircuitStore((s) => s.reconnectWireEnd);
+  const reconnectWireEndToJunction = useCircuitStore(
+    (s) => s.reconnectWireEndToJunction
+  );
   const selectNote = useCircuitStore((s) => s.selectNote);
   const updateNote = useCircuitStore((s) => s.updateNote);
 
@@ -168,6 +176,21 @@ export function useCanvasInteractions({
     [snapWire]
   );
 
+  const resolveSnappedWireFromStore = useCallback(
+    (point: Point, excludeWireId?: string) => {
+      const { wires, parts, deviceMap, viewport } = useCircuitStore.getState();
+      return findNearestWireTarget(
+        point,
+        wires,
+        parts,
+        deviceMap,
+        getPinSnapRadius(viewport.zoom),
+        { excludeWireId }
+      );
+    },
+    []
+  );
+
   const handleViewportEscape = useCallback(() => {
     if (drawingWireRef.current) {
       setDrawingWire(null);
@@ -198,6 +221,17 @@ export function useCanvasInteractions({
           addWire(
             activeDrawingWire.from,
             { partId: target.partId, pinId: target.pinId },
+            activeDrawingWire.bendPoints
+          );
+          setDrawingWire(null);
+          return;
+        }
+        const wireTarget =
+          resolveSnappedWireFromStore(pt) ?? activeDrawingWire.snappedWire;
+        if (wireTarget) {
+          addWireToJunction(
+            activeDrawingWire.from,
+            wireTarget,
             activeDrawingWire.bendPoints
           );
           setDrawingWire(null);
@@ -366,7 +400,12 @@ export function useCanvasInteractions({
       cursorPos: Point;
     }) => {
       dragHistoryCapturedRef.current = false;
-      setDragMode({ kind: "reconnectWireEnd", ...payload, snappedPin: null });
+      setDragMode({
+        kind: "reconnectWireEnd",
+        ...payload,
+        snappedPin: null,
+        snappedWire: null,
+      });
     },
     [setDragMode]
   );
@@ -416,6 +455,7 @@ export function useCanvasInteractions({
           bendPoints: [],
           cursorPos: target.pos,
           snappedPin: null,
+          snappedWire: null,
           pointerDownClient: { x: e.clientX, y: e.clientY },
         });
         return;
@@ -454,19 +494,32 @@ export function useCanvasInteractions({
           ) {
             return prev;
           }
-          return { ...prev, snappedPin, cursorPos: snappedPin.pos };
+          return { ...prev, snappedPin, cursorPos: snappedPin.pos, snappedWire: null };
+        }
+        const snappedWire = resolveSnappedWireFromStore(pt);
+        if (snappedWire) {
+          if (
+            !prev.snappedPin &&
+            prev.snappedWire?.wireId === snappedWire.wireId &&
+            prev.cursorPos.x === snappedWire.pos.x &&
+            prev.cursorPos.y === snappedWire.pos.y
+          ) {
+            return prev;
+          }
+          return { ...prev, snappedPin: null, snappedWire, cursorPos: snappedWire.pos };
         }
         const anchor =
           prev.bendPoints[prev.bendPoints.length - 1] ?? prev.startPos;
         const nextCursor = snapWireCursorPoint(pt, [anchor]);
         if (
           !prev.snappedPin &&
+          !prev.snappedWire &&
           prev.cursorPos.x === nextCursor.x &&
           prev.cursorPos.y === nextCursor.y
         ) {
           return prev;
         }
-        return { ...prev, snappedPin: null, cursorPos: nextCursor };
+        return { ...prev, snappedPin: null, snappedWire: null, cursorPos: nextCursor };
       });
     }
 
@@ -582,10 +635,18 @@ export function useCanvasInteractions({
         pt,
         activeDrag.fixedEndpoint
       );
+      const snappedWire = snappedPin
+        ? null
+        : resolveSnappedWireFromStore(pt, activeDrag.wireId);
       setDragMode({
         ...activeDrag,
         snappedPin,
-        cursorPos: snappedPin ? snappedPin.pos : pt,
+        snappedWire,
+        cursorPos: snappedPin
+          ? snappedPin.pos
+          : snappedWire
+            ? snappedWire.pos
+            : pt,
       });
       return;
     }
@@ -667,6 +728,19 @@ export function useCanvasInteractions({
             setDragMode({ kind: "none" });
             return;
           }
+          const wireTarget =
+            resolveSnappedWireFromStore(pt) ?? currentWire.snappedWire;
+          if (wireTarget) {
+            addWireToJunction(
+              currentWire.from,
+              wireTarget,
+              currentWire.bendPoints
+            );
+            setDrawingWire(null);
+            dragHistoryCapturedRef.current = false;
+            setDragMode({ kind: "none" });
+            return;
+          }
         }
         setDrawingWire((prev) =>
           prev ? { ...prev, pointerDownClient: undefined } : null
@@ -689,6 +763,17 @@ export function useCanvasInteractions({
             partId: target.partId,
             pinId: target.pinId,
           });
+        } else {
+          const wireTarget =
+            resolveSnappedWireFromStore(pt, activeDrag.wireId) ??
+            activeDrag.snappedWire;
+          if (wireTarget) {
+            reconnectWireEndToJunction(
+              activeDrag.wireId,
+              activeDrag.end,
+              wireTarget
+            );
+          }
         }
       }
       dragHistoryCapturedRef.current = false;

@@ -4361,6 +4361,10 @@ function renderEsp32DevKitArt(): RenderedDeviceArt {
 }
 
 const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt> = {
+  'art/wire-junction.svg': () => ({
+    bounds: { minX: -5, minY: -5, maxX: 5, maxY: 5 },
+    element: <g />,
+  }),
   'art/resistor.svg': renderResistorArt,
   'art/led-rgb.svg': renderRgbLedArt,
   'art/power-supply.svg': renderPowerSupplyArt,

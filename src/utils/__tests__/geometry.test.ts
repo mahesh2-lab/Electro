@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeDraggedWirePoints,
   findNearestPinTarget,
+  findNearestWireTarget,
   getPinSnapRadius,
   getSegmentDragAxis,
   getWireEndpointGripPos,
@@ -144,5 +145,56 @@ describe('wire re-routing helpers', () => {
     const grip = getWireEndpointGripPos({ x: 100, y: 100 }, { x: 200, y: 100 });
     expect(grip.x).toBeGreaterThan(105);
     expect(grip.y).toBe(100);
+  });
+
+  it('snaps to the middle of an existing wire segment for T-joints', () => {
+    const deviceMap = {
+      resistor: {
+        id: 'resistor',
+        name: 'Resistor',
+        category: 'Passives',
+        refPrefix: 'R',
+        model: 'resistor',
+        art: 'art/resistor.svg',
+        pins: [
+          { id: '1', name: '1', x: 0, y: 0 },
+          { id: '2', name: '2', x: 100, y: 0 },
+        ],
+        properties: [],
+      },
+    };
+    const parts = [
+      { id: 'R1', deviceId: 'resistor', x: 0, y: 0, rotation: 0, properties: {} },
+      { id: 'R2', deviceId: 'resistor', x: 100, y: 0, rotation: 0, properties: {} },
+    ];
+    const wires = [
+      {
+        id: 'W1',
+        from: { partId: 'R1', pinId: '2' }, // (100, 0)
+        to: { partId: 'R2', pinId: '2' }, // (200, 0)
+        points: [],
+        color: '#dc2626',
+        style: 'straight' as const,
+      },
+    ];
+
+    // Near middle of wire -> snaps to fine grid on wire axis
+    const hit = findNearestWireTarget({ x: 152, y: 5 }, wires, parts, deviceMap, 14);
+    expect(hit).not.toBeNull();
+    expect(hit?.wireId).toBe('W1');
+    expect(hit?.pos).toEqual({ x: 150, y: 0 });
+    expect(hit?.color).toBe('#dc2626');
+    expect(hit?.beforePoints).toEqual([]);
+    expect(hit?.afterPoints).toEqual([]);
+
+    // Near endpoint -> skipped so pin snapping takes over
+    const nearEnd = findNearestWireTarget({ x: 102, y: 1 }, wires, parts, deviceMap, 14);
+    expect(nearEnd).toBeNull();
+
+    // Excluded wire -> returns null
+    const excluded = findNearestWireTarget({ x: 150, y: 0 }, wires, parts, deviceMap, 14, {
+      excludeWireId: 'W1',
+    });
+    expect(excluded).toBeNull();
   });
 });

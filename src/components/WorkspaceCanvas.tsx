@@ -198,10 +198,18 @@ export const WorkspaceCanvas: React.FC = () => {
       ? dragMode.snappedPin
       : null);
 
+  const activeSnappedWire =
+    activeDrawingWire?.snappedWire ??
+    (!isSimulating && dragMode.kind === "reconnectWireEnd"
+      ? dragMode.snappedWire
+      : null);
+
   const prevSnappedPinKeyRef = useRef<string | null>(null);
   const activeSnappedPinKey = activeSnappedPin
-    ? `${activeSnappedPin.partId}:${activeSnappedPin.pinId}`
-    : null;
+    ? `pin:${activeSnappedPin.partId}:${activeSnappedPin.pinId}`
+    : activeSnappedWire
+      ? `wire:${activeSnappedWire.wireId}`
+      : null;
 
   useEffect(() => {
     if (
@@ -375,6 +383,7 @@ export const WorkspaceCanvas: React.FC = () => {
               fixedPos={dragMode.fixedPos}
               cursorPos={dragMode.cursorPos}
               snappedPin={dragMode.snappedPin}
+              snappedWire={dragMode.snappedWire}
               zoom={viewport.zoom}
             />
           )}

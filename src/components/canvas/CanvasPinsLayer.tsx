@@ -119,6 +119,7 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
     const isDense = pins.length > 20;
     const isBreadboard = def?.model === "breadboard" || def?.model === "breadboardSupply";
     const isCompactLcdHeader = def?.model === "i2cLcd16x2";
+    const isJunction = def?.model === "wireJunction";
 
     const basePinLayer = useMemo(() => {
       if (!part || !def) return null;
@@ -203,19 +204,32 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
 
         return (
           <g key={`${part.id}:${pin.id}`}>
-            <rect
-              className="cb-pin-dot"
-              x={wp.x - pointRadius}
-              y={wp.y - pointRadius}
-              width={pointRadius * 2}
-              height={pointRadius * 2}
-              rx={0.35 / zoomScale}
-              fill={pointFill}
-              stroke={pointStroke}
-              strokeWidth={0.75 / zoomScale}
-              opacity={isDense && !isWiring ? 0.55 : 1}
-              style={{ pointerEvents: "none" }}
-            />
+            {isJunction ? (
+              <circle
+                className="cb-pin-dot"
+                cx={wp.x}
+                cy={wp.y}
+                r={(isWiring ? 3.2 : 2.6) / zoomScale}
+                fill={isWiring ? "#15803d" : "#1e293b"}
+                stroke="#ffffff"
+                strokeWidth={0.8 / zoomScale}
+                style={{ pointerEvents: "none" }}
+              />
+            ) : (
+              <rect
+                className="cb-pin-dot"
+                x={wp.x - pointRadius}
+                y={wp.y - pointRadius}
+                width={pointRadius * 2}
+                height={pointRadius * 2}
+                rx={0.35 / zoomScale}
+                fill={pointFill}
+                stroke={pointStroke}
+                strokeWidth={0.75 / zoomScale}
+                opacity={isDense && !isWiring ? 0.55 : 1}
+                style={{ pointerEvents: "none" }}
+              />
+            )}
             <circle
               cx={wp.x}
               cy={wp.y}
@@ -269,6 +283,7 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
       isDense,
       isBreadboard,
       isCompactLcdHeader,
+      isJunction,
       isWiring,
       isSimulating,
       onPinMouseEnter,
@@ -325,17 +340,29 @@ const CanvasPartPins: React.FC<CanvasPartPinsProps> = React.memo(
                   strokeWidth={1 / zoomScale}
                 />
               )}
-              <rect
-                className="cb-pin-dot"
-                x={wp.x - pointRadius}
-                y={wp.y - pointRadius}
-                width={pointRadius * 2}
-                height={pointRadius * 2}
-                rx={0.35 / zoomScale}
-                fill={pointFill}
-                stroke="#ffffff"
-                strokeWidth={0.9 / zoomScale}
-              />
+              {isJunction ? (
+                <circle
+                  className="cb-pin-dot"
+                  cx={wp.x}
+                  cy={wp.y}
+                  r={3.2 / zoomScale}
+                  fill={pointFill}
+                  stroke="#ffffff"
+                  strokeWidth={0.9 / zoomScale}
+                />
+              ) : (
+                <rect
+                  className="cb-pin-dot"
+                  x={wp.x - pointRadius}
+                  y={wp.y - pointRadius}
+                  width={pointRadius * 2}
+                  height={pointRadius * 2}
+                  rx={0.35 / zoomScale}
+                  fill={pointFill}
+                  stroke="#ffffff"
+                  strokeWidth={0.9 / zoomScale}
+                />
+              )}
             </g>
           );
         })}

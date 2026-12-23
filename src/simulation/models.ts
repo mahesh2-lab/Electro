@@ -1494,7 +1494,14 @@ const breadboardSupplyModel: DeviceSimulationModel = {
   },
 };
 
+const wireJunctionModel: DeviceSimulationModel = {
+  stamp: () => {
+    // Passive interconnect node; connected wires are merged during netlist compilation.
+  },
+};
+
 export const SIMULATION_MODELS: Record<string, DeviceSimulationModel> = {
+  wireJunction: wireJunctionModel,
   resistor: resistorModel,
   rgbLedCommonCathode: rgbLedCommonCathodeModel,
   benchSupply: benchSupplyModel,

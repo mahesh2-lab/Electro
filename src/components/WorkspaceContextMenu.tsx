@@ -17,6 +17,7 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  Route,
   SlidersHorizontal,
   Square,
   StickyNote,
@@ -118,6 +119,7 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
   const deleteSelected = useCircuitStore((s) => s.deleteSelected);
   const selectAll = useCircuitStore((s) => s.selectAll);
   const clearSelection = useCircuitStore((s) => s.clearSelection);
+  const reformatWires = useCircuitStore((s) => s.reformatWires);
   const updatePartProperty = useCircuitStore((s) => s.updatePartProperty);
   const updateWirePoints = useCircuitStore((s) => s.updateWirePoints);
   const setSelectedWireStyle = useCircuitStore((s) => s.setSelectedWireStyle);
@@ -567,6 +569,19 @@ export const WorkspaceContextMenu: React.FC<WorkspaceContextMenuProps> = ({
             shortcut="Ctrl+A"
             disabled={parts.length === 0 && wires.length === 0 && notes.length === 0}
             onClick={() => runAndClose(selectAll)}
+          />
+          <MenuItem
+            icon={<Route size={14} />}
+            label="Reformat Wiring"
+            disabled={isSimulating || wires.length === 0}
+            onClick={() =>
+              runAndClose(() => {
+                const res = reformatWires();
+                if (!res.ok) {
+                  console.warn('Reformat wiring skipped:', res.error);
+                }
+              })
+            }
           />
           <MenuItem
             icon={isSimulating ? <Square size={14} /> : <Play size={14} />}

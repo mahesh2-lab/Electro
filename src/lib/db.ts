@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { type Device, Prisma, PrismaClient } from "@prisma/client";
 import { getDevicePins, validateDevicesRegistry } from "../registry/deviceLoader";
 import { InvalidProjectError, limitProjectName, MAX_PROJECT_NAME_LENGTH, projectPartForStorage, validateProjectJson } from "../utils/storage";
+import { WIRE_JUNCTION_DEVICE, WIRE_JUNCTION_DEVICE_ID } from "../utils/wireJunction";
 import type {
   DeviceDefinition,
   PlacedPart,
@@ -173,6 +174,7 @@ export async function validProjectPins(project: SavedProject) {
   const ids = [...new Set(project.parts.map(part => part.deviceId))];
   const rows = await prisma.device.findMany({ where: { id: { in: ids } } });
   const devices = new Map(catalogDevices(decodeDevices(rows)).map(device => [device.id, device]));
+  devices.set(WIRE_JUNCTION_DEVICE_ID, WIRE_JUNCTION_DEVICE);
   const parts = new Map(project.parts.map(part => [part.id, part]));
   const pins = new Map<string, Set<string>>();
   function exists(endpoint: Wire["from"]) {

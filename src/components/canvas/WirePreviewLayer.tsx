@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { useCircuitStore } from "../../store/useCircuitStore";
 import type { Point, WireEndpoint, WireStyle } from "../../types/circuit";
 import { findById } from "../../utils/findById";
-import { buildWirePath, type PinTarget } from "../../utils/geometry";
+import { buildWirePath, type PinTarget, type WireSnapTarget } from "../../utils/geometry";
 
 export interface DrawingWireState {
   from: WireEndpoint;
@@ -10,8 +10,37 @@ export interface DrawingWireState {
   bendPoints: Point[];
   cursorPos: Point;
   snappedPin: PinTarget | null;
+  snappedWire: WireSnapTarget | null;
   pointerDownClient?: Point;
 }
+
+export const WireSnapIndicator: React.FC<{ pos: Point; color: string; zoom: number }> = ({
+  pos,
+  color,
+  zoom,
+}) => {
+  const zoomScale = Math.max(zoom, 0.25);
+  return (
+    <g className="cb-wire-snap-indicator" data-wire-junction-snap="true">
+      <circle
+        cx={pos.x}
+        cy={pos.y}
+        r={5.5 / zoomScale}
+        fill="rgba(21, 128, 61, 0.16)"
+        stroke="#15803d"
+        strokeWidth={1 / zoomScale}
+      />
+      <circle
+        cx={pos.x}
+        cy={pos.y}
+        r={2.8 / zoomScale}
+        fill={color}
+        stroke="#ffffff"
+        strokeWidth={0.9 / zoomScale}
+      />
+    </g>
+  );
+};
 
 export const PinSnapIndicator: React.FC<{ pos: Point; zoom: number }> = ({
   pos,
@@ -46,8 +75,9 @@ export const ReconnectWirePreview: React.FC<{
   fixedPos: Point;
   cursorPos: Point;
   snappedPin: PinTarget | null;
+  snappedWire: WireSnapTarget | null;
   zoom: number;
-}> = React.memo(({ wireId, end, fixedPos, cursorPos, snappedPin, zoom }) => {
+}> = React.memo(({ wireId, end, fixedPos, cursorPos, snappedPin, snappedWire, zoom }) => {
   const wire = useCircuitStore(
     useCallback((s) => findById(s.wires, wireId), [wireId])
   );
@@ -67,6 +97,9 @@ export const ReconnectWirePreview: React.FC<{
         strokeLinejoin="round"
       />
       {snappedPin && <PinSnapIndicator pos={snappedPin.pos} zoom={zoom} />}
+      {!snappedPin && snappedWire && (
+        <WireSnapIndicator pos={snappedWire.pos} color={snappedWire.color} zoom={zoom} />
+      )}
     </g>
   );
 });
@@ -120,6 +153,13 @@ export const DrawingWirePreview: React.FC<{
       ))}
       {drawingWire.snappedPin && (
         <PinSnapIndicator pos={drawingWire.snappedPin.pos} zoom={zoom} />
+      )}
+      {!drawingWire.snappedPin && drawingWire.snappedWire && (
+        <WireSnapIndicator
+          pos={drawingWire.snappedWire.pos}
+          color={drawingWire.snappedWire.color}
+          zoom={zoom}
+        />
       )}
     </g>
   );

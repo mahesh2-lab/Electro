@@ -21,11 +21,20 @@ import {
 import {
   FINE_GRID_SIZE,
   getPartWorldBounds,
+  simplifyOrthogonalPoints,
   snapToGrid,
+  type WireSnapTarget,
 } from "../utils/geometry";
+import {
+  isWireJunction,
+  WIRE_JUNCTION_DEVICE,
+  WIRE_JUNCTION_DEVICE_ID,
+  WIRE_JUNCTION_PIN_ID,
+} from "../utils/wireJunction";
 import { playSfx, setSfxEnabledState } from "../utils/sfx";
 import { limitProjectName, sanitizePlacedPart } from "../utils/storage";
 import { autoArrangeCircuit as createAutoArrangement } from "../utils/autoArrangeCircuit";
+import { reformatCircuitWires } from "../utils/reformatWiring";
 
 export const WIRE_COLORS = [
   "#16a34a", // green
@@ -49,7 +58,9 @@ function makeId(prefix: string): string {
 function buildDeviceMap(
   devices: DeviceDefinition[],
 ): Record<string, DeviceDefinition> {
-  const map: Record<string, DeviceDefinition> = {};
+  const map: Record<string, DeviceDefinition> = {
+    [WIRE_JUNCTION_DEVICE_ID]: WIRE_JUNCTION_DEVICE,
+  };
   for (const device of devices) {
     map[device.id] = device;
   }
@@ -229,6 +240,7 @@ export interface CircuitStoreState {
   ) => void;
   zoomToFit: (canvasWidth: number, canvasHeight: number) => void;
   reformatCircuit: () => void;
+  reformatWires: () => { ok: true } | { ok: false; error: string };
   toggleSimulation: () => void;
   setSimulationResult: (result: SimulationResult | null) => void;
 
@@ -258,6 +270,11 @@ export interface CircuitStoreState {
 
   // Wire actions
   addWire: (from: WireEndpoint, to: WireEndpoint, points: Point[]) => void;
+  addWireToJunction: (
+    from: WireEndpoint,
+    target: WireSnapTarget,
+    points: Point[],
+  ) => void;
   selectWire: (id: string, additive?: boolean) => void;
   updateWirePoints: (
     wireId: string,
@@ -268,6 +285,11 @@ export interface CircuitStoreState {
     wireId: string,
     end: "from" | "to",
     endpoint: WireEndpoint,
+  ) => void;
+  reconnectWireEndToJunction: (
+    wireId: string,
+    end: "from" | "to",
+    target: WireSnapTarget,
   ) => void;
   setSelectedWireStyle: (style: WireStyle) => void;
   setSelectedWireColor: (color: string) => void;
@@ -507,6 +529,20 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     playSfx("partPlace");
   },
 
+  reformatWires: () => {
+    if (get().isSimulating) return { ok: false, error: "Stop simulation before reformatting wires." };
+    const { parts, wires, deviceMap } = get();
+    if (wires.length === 0) return { ok: true };
+    const result = reformatCircuitWires(parts, wires, deviceMap);
+    if (!result.ok) return result;
+    set((state) => ({
+      ...pushHistory(state),
+      wires: result.wires,
+    }));
+    playSfx("wireBend");
+    return { ok: true };
+  },
+
   setSimulationResult: (simulationResult) => set({ simulationResult, simulationPending: false }),
 
   captureHistory: () => {
@@ -622,22 +658,79 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       selectedWireIds.length === 0;
     const partSet = new Set(selectedPartIds);
     const wireSet = new Set(selectedWireIds);
-    set((s) => ({
-      ...pushHistory(s),
-      parts: s.parts.filter((p) => !partSet.has(p.id)),
-      wires: s.wires.filter(
+    set((s) => {
+      let nextParts = s.parts.filter((p) => !partSet.has(p.id));
+      let nextWires = s.wires.filter(
         (w) =>
           !wireSet.has(w.id) &&
           !partSet.has(w.from.partId) &&
           !partSet.has(w.to.partId),
-      ),
-      notes: selectedNoteId
-        ? s.notes.filter((n) => n.id !== selectedNoteId)
-        : s.notes,
-      selectedPartIds: [],
-      selectedWireIds: [],
-      selectedNoteId: null,
-    }));
+      );
+
+      // Clean up wire junctions that lost branches: drop orphans, merge 2-wire pass-throughs.
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const junctions = nextParts.filter(isWireJunction);
+        for (const j of junctions) {
+          const attached = nextWires.filter(
+            (w) => w.from.partId === j.id || w.to.partId === j.id,
+          );
+          if (attached.length === 0) {
+            nextParts = nextParts.filter((p) => p.id !== j.id);
+            changed = true;
+            break;
+          }
+          if (attached.length === 2) {
+            const [wA, wB] = attached;
+            const endA = wA.from.partId === j.id ? wA.to : wA.from;
+            const endB = wB.from.partId === j.id ? wB.to : wB.from;
+            if (endA.partId === endB.partId && endA.pinId === endB.pinId) {
+              continue;
+            }
+            const ptsA =
+              wA.to.partId === j.id ? [...wA.points] : [...wA.points].reverse();
+            const ptsB =
+              wB.from.partId === j.id
+                ? [...wB.points]
+                : [...wB.points].reverse();
+            const mergedPoints =
+              wA.style === "orthogonal"
+                ? simplifyOrthogonalPoints(
+                    [...ptsA, { x: j.x, y: j.y }, ...ptsB],
+                    { x: j.x, y: j.y },
+                    { x: j.x, y: j.y },
+                  )
+                : [...ptsA, { x: j.x, y: j.y }, ...ptsB];
+            const merged: Wire = {
+              ...wA,
+              from: endA,
+              to: endB,
+              points: mergedPoints,
+            };
+            nextWires = nextWires.filter(
+              (w) => w.id !== wA.id && w.id !== wB.id,
+            );
+            nextWires.push(merged);
+            nextParts = nextParts.filter((p) => p.id !== j.id);
+            changed = true;
+            break;
+          }
+        }
+      }
+
+      return {
+        ...pushHistory(s),
+        parts: nextParts,
+        wires: nextWires,
+        notes: selectedNoteId
+          ? s.notes.filter((n) => n.id !== selectedNoteId)
+          : s.notes,
+        selectedPartIds: [],
+        selectedWireIds: [],
+        selectedNoteId: null,
+      };
+    });
     playSfx(noteOnly ? "noteDelete" : "partDelete");
   },
 
@@ -772,6 +865,69 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     playSfx("wireLatch");
   },
 
+  addWireToJunction: (from, target, points) => {
+    if (get().isSimulating) return;
+    const { wires, wireColor, wireStyle } = get();
+    const targetWire = wires.find((w) => w.id === target.wireId);
+    if (!targetWire) return;
+
+    const junctionId = makeId("jct");
+    const junctionPart: PlacedPart = {
+      id: junctionId,
+      deviceId: WIRE_JUNCTION_DEVICE_ID,
+      x: target.pos.x,
+      y: target.pos.y,
+      rotation: 0,
+      properties: {},
+    };
+    const junctionEndpoint: WireEndpoint = {
+      partId: junctionId,
+      pinId: WIRE_JUNCTION_PIN_ID,
+    };
+    const splitWireA: Wire = {
+      id: makeId("wire"),
+      from: { ...targetWire.from },
+      to: junctionEndpoint,
+      points: target.beforePoints.map((p) => ({ ...p })),
+      color: targetWire.color,
+      style: targetWire.style,
+    };
+    const splitWireB: Wire = {
+      id: makeId("wire"),
+      from: junctionEndpoint,
+      to: { ...targetWire.to },
+      points: target.afterPoints.map((p) => ({ ...p })),
+      color: targetWire.color,
+      style: targetWire.style,
+    };
+    const branchWire: Wire = {
+      id: makeId("wire"),
+      from,
+      to: junctionEndpoint,
+      points: points.map((p) => ({
+        x: snapToGrid(p.x, FINE_GRID_SIZE),
+        y: snapToGrid(p.y, FINE_GRID_SIZE),
+      })),
+      color: wireColor,
+      style: wireStyle,
+    };
+
+    set((s) => ({
+      ...pushHistory(s),
+      parts: [...s.parts, junctionPart],
+      wires: [
+        ...s.wires.filter((w) => w.id !== targetWire.id),
+        splitWireA,
+        splitWireB,
+        branchWire,
+      ],
+      selectedWireIds: [branchWire.id],
+      selectedPartIds: [],
+      selectedNoteId: null,
+    }));
+    playSfx("wireLatch");
+  },
+
   selectWire: (id, additive = false) =>
     set((s) => ({
       selectedWireIds: toggleSelection(s.selectedWireIds, id, additive),
@@ -812,6 +968,63 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
       wires: s.wires.map((w) =>
         w.id === wireId ? { ...w, [end]: endpoint } : w,
       ),
+      selectedWireIds: [wireId],
+      selectedPartIds: [],
+      selectedNoteId: null,
+    }));
+    playSfx("wireLatch");
+  },
+
+  reconnectWireEndToJunction: (wireId, end, target) => {
+    if (get().isSimulating) return;
+    if (wireId === target.wireId) return;
+    const { wires } = get();
+    const wire = wires.find((w) => w.id === wireId);
+    const targetWire = wires.find((w) => w.id === target.wireId);
+    if (!wire || !targetWire) return;
+
+    const junctionId = makeId("jct");
+    const junctionPart: PlacedPart = {
+      id: junctionId,
+      deviceId: WIRE_JUNCTION_DEVICE_ID,
+      x: target.pos.x,
+      y: target.pos.y,
+      rotation: 0,
+      properties: {},
+    };
+    const junctionEndpoint: WireEndpoint = {
+      partId: junctionId,
+      pinId: WIRE_JUNCTION_PIN_ID,
+    };
+    const splitWireA: Wire = {
+      id: makeId("wire"),
+      from: { ...targetWire.from },
+      to: junctionEndpoint,
+      points: target.beforePoints.map((p) => ({ ...p })),
+      color: targetWire.color,
+      style: targetWire.style,
+    };
+    const splitWireB: Wire = {
+      id: makeId("wire"),
+      from: junctionEndpoint,
+      to: { ...targetWire.to },
+      points: target.afterPoints.map((p) => ({ ...p })),
+      color: targetWire.color,
+      style: targetWire.style,
+    };
+
+    set((s) => ({
+      ...pushHistory(s),
+      parts: [...s.parts, junctionPart],
+      wires: [
+        ...s.wires
+          .filter((w) => w.id !== targetWire.id)
+          .map((w) =>
+            w.id === wireId ? { ...w, [end]: junctionEndpoint } : w,
+          ),
+        splitWireA,
+        splitWireB,
+      ],
       selectedWireIds: [wireId],
       selectedPartIds: [],
       selectedNoteId: null,

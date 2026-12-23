@@ -5,6 +5,7 @@ import type {
   DevicePin,
   PlacedPart,
   Point,
+  Wire,
   WireEndpoint,
   WireStyle,
 } from '../types/circuit';
@@ -414,4 +415,153 @@ export function getWireEndpointGripPos(pinPos: Point, neighborPos: Point): Point
     x: pinPos.x + (dx / len) * offset,
     y: pinPos.y + (dy / len) * offset,
   };
+}
+
+export interface WireSnapTarget {
+  wireId: string;
+  pos: Point;
+  color: string;
+  beforePoints: Point[];
+  afterPoints: Point[];
+}
+
+function projectPointOnSegment(
+  p: Point,
+  a: Point,
+  b: Point
+): { point: Point; t: number; distSq: number } {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq < 1e-6) {
+    const dx = p.x - a.x;
+    const dy = p.y - a.y;
+    return { point: { x: a.x, y: a.y }, t: 0, distSq: dx * dx + dy * dy };
+  }
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / lenSq));
+  const px = a.x + t * vx;
+  const py = a.y + t * vy;
+  return {
+    point: { x: px, y: py },
+    t,
+    distSq: (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py),
+  };
+}
+
+function snapProjectedPointOnSegment(pt: Point, a: Point, b: Point): Point {
+  const eps = 1e-3;
+  if (Math.abs(a.y - b.y) < eps) {
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    return {
+      x: Math.max(minX, Math.min(maxX, snapToGrid(pt.x, FINE_GRID_SIZE))),
+      y: a.y,
+    };
+  }
+  if (Math.abs(a.x - b.x) < eps) {
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    return {
+      x: a.x,
+      y: Math.max(minY, Math.min(maxY, snapToGrid(pt.y, FINE_GRID_SIZE))),
+    };
+  }
+  return {
+    x: Math.round(pt.x * 10) / 10,
+    y: Math.round(pt.y * 10) / 10,
+  };
+}
+
+function sampleCubicBezier(p0: Point, p1: Point, p2: Point, p3: Point, steps = 20): Point[] {
+  const pts: Point[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    pts.push({
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
+    });
+  }
+  return pts;
+}
+
+/** Find the closest point along an existing wire segment for creating a T-joint. */
+export function findNearestWireTarget(
+  pt: Point,
+  wires: readonly Wire[],
+  parts: readonly PlacedPart[],
+  deviceMap: Record<string, DeviceDefinition>,
+  snapRadius: number,
+  options?: { excludeWireId?: string; endpointMargin?: number }
+): WireSnapTarget | null {
+  const excludeWireId = options?.excludeWireId;
+  const endpointMargin = options?.endpointMargin ?? 6;
+  const endpointMarginSq = endpointMargin * endpointMargin;
+
+  let best: WireSnapTarget | null = null;
+  let bestDistSq = snapRadius * snapRadius;
+
+  for (const wire of wires) {
+    if (excludeWireId && wire.id === excludeWireId) continue;
+    const p1 = getWirePinPosition(parts, deviceMap, wire.from);
+    const p2 = getWirePinPosition(parts, deviceMap, wire.to);
+    if (!p1 || !p2) continue;
+
+    if (wire.style === 'curved' && wire.points.length === 0) {
+      const dx = (p2.x - p1.x) * 0.5;
+      const samples = sampleCubicBezier(
+        p1,
+        { x: p1.x + dx, y: p1.y },
+        { x: p2.x - dx, y: p2.y },
+        p2
+      );
+      for (let i = 0; i < samples.length - 1; i++) {
+        const proj = projectPointOnSegment(pt, samples[i], samples[i + 1]);
+        if (proj.distSq > bestDistSq) continue;
+        const dStartSq = (proj.point.x - p1.x) ** 2 + (proj.point.y - p1.y) ** 2;
+        const dEndSq = (proj.point.x - p2.x) ** 2 + (proj.point.y - p2.y) ** 2;
+        if (dStartSq < endpointMarginSq || dEndSq < endpointMarginSq) continue;
+        bestDistSq = proj.distSq;
+        best = {
+          wireId: wire.id,
+          pos: {
+            x: Math.round(proj.point.x * 10) / 10,
+            y: Math.round(proj.point.y * 10) / 10,
+          },
+          color: wire.color,
+          beforePoints: [],
+          afterPoints: [],
+        };
+      }
+      continue;
+    }
+
+    const { allPoints } = buildWirePath(p1, p2, wire.points, wire.style);
+    const basePoints =
+      wire.style === 'orthogonal' ? allPoints.slice(1, -1) : wire.points;
+    const fullPoly = [p1, ...basePoints, p2];
+
+    for (let i = 0; i < fullPoly.length - 1; i++) {
+      const a = fullPoly[i];
+      const b = fullPoly[i + 1];
+      const proj = projectPointOnSegment(pt, a, b);
+      if (proj.distSq > bestDistSq) continue;
+
+      const snapped = snapProjectedPointOnSegment(proj.point, a, b);
+      const dStartSq = (snapped.x - p1.x) ** 2 + (snapped.y - p1.y) ** 2;
+      const dEndSq = (snapped.x - p2.x) ** 2 + (snapped.y - p2.y) ** 2;
+      if (dStartSq < endpointMarginSq || dEndSq < endpointMarginSq) continue;
+
+      bestDistSq = proj.distSq;
+      best = {
+        wireId: wire.id,
+        pos: snapped,
+        color: wire.color,
+        beforePoints: basePoints.slice(0, i),
+        afterPoints: basePoints.slice(i),
+      };
+    }
+  }
+
+  return best;
 }

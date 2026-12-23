@@ -433,4 +433,61 @@ describe('CircuitStore, PlacedPart Schema & Geometry', () => {
     useCircuitStore.getState().undo();
     expect(useCircuitStore.getState().parts[0]).toMatchObject({ x: 100, y: 100 });
   });
+
+  it('creates a T-joint in the middle of a wire, undoes cleanly, and merges back on branch delete', () => {
+    const s = useCircuitStore.getState();
+    const r1 = s.addPart('resistor', 100, 100)!;
+    const r2 = s.addPart('resistor', 300, 100)!;
+    const r3 = s.addPart('resistor', 200, 220)!;
+    s.addWire(
+      { partId: r1.id, pinId: '2' },
+      { partId: r2.id, pinId: '1' },
+      []
+    );
+    const initialWire = useCircuitStore.getState().wires[0];
+    expect(initialWire).toBeDefined();
+
+    // Connect R3 pin 1 to the middle of the wire between R1 and R2
+    useCircuitStore.getState().addWireToJunction(
+      { partId: r3.id, pinId: '1' },
+      {
+        wireId: initialWire.id,
+        pos: { x: 200, y: 100 },
+        color: initialWire.color,
+        beforePoints: [],
+        afterPoints: [],
+      },
+      []
+    );
+
+    const afterSplit = useCircuitStore.getState();
+    expect(afterSplit.parts.length).toBe(4);
+    expect(afterSplit.wires.length).toBe(3);
+    const junction = afterSplit.parts.find((p) => p.deviceId === 'wire-junction');
+    expect(junction).toBeDefined();
+    expect(afterSplit.deviceMap['wire-junction']).toBeDefined();
+
+    // Single undo removes junction + branch wire and restores original wire
+    useCircuitStore.getState().undo();
+    expect(useCircuitStore.getState().parts.length).toBe(3);
+    expect(useCircuitStore.getState().wires.length).toBe(1);
+    expect(useCircuitStore.getState().wires[0].id).toBe(initialWire.id);
+
+    // Redo restores T-joint; deleting the branch wire merges the main wire and drops the junction
+    useCircuitStore.getState().redo();
+    const branchId = useCircuitStore.getState().selectedWireIds[0];
+    // Re-select branch wire (redo clears selection)
+    const branchWire = useCircuitStore
+      .getState()
+      .wires.find((w) => w.from.partId === r3.id || w.to.partId === r3.id)!;
+    expect(branchId).toBeUndefined();
+    useCircuitStore.getState().selectWire(branchWire.id);
+    useCircuitStore.getState().deleteSelected();
+
+    expect(useCircuitStore.getState().parts.length).toBe(3);
+    expect(useCircuitStore.getState().wires.length).toBe(1);
+    expect(
+      useCircuitStore.getState().parts.some((p) => p.deviceId === 'wire-junction')
+    ).toBe(false);
+  });
 });
