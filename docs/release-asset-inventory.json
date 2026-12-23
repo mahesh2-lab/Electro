@@ -236,8 +236,8 @@
     },
     {
       "path": "public/showcase/admin-registry.webp",
-      "sha256": "93252e4020ff3cb80369305f13e6de99fe9a0bf20e6bfdd32bfe361e6be14957",
-      "bytes": 146206,
+      "sha256": "4cba9a5a78927184c7463ef8946ab23b296bb564f68a23a4e94d5833f8dd90f6",
+      "bytes": 147284,
       "provenance": "REVIEW_REQUIRED"
     },
     {
@@ -260,44 +260,44 @@
     },
     {
       "path": "public/showcase/build-04.webp",
-      "sha256": "ca662be38ecb8571f2be8130276dae0e31d15aa82fe7ded4475b06af52a7c287",
-      "bytes": 106824,
+      "sha256": "4cba9a5a78927184c7463ef8946ab23b296bb564f68a23a4e94d5833f8dd90f6",
+      "bytes": 147284,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/build-05.webp",
-      "sha256": "3fd773c9616ea47326562e6a0415412205993e1066e4f66b43cebf90e3db0b33",
-      "bytes": 156090,
+      "sha256": "bc0af1242a22a13fcffef8c8e54da8636e0fcf889b2037c87332605c20158dcd",
+      "bytes": 148890,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/build-06.webp",
-      "sha256": "84b2fe85c3989bf2bd6fb1f3b2317703cd6bd7701b5c1a7e34a8bf55b559ceaa",
-      "bytes": 44448,
+      "sha256": "bd67720b4ce48c9acab36db42bdfcf49328f036ef09b9d45d784dff45184750c",
+      "bytes": 52092,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/circuit-live.png",
-      "sha256": "b6aa56fe11bbcb2acb113d907a5f4e39623619acf450aabe92a1683060bd9684",
-      "bytes": 165944,
+      "sha256": "781a0216aafd37fee6e109a9331994483044148134d74a9ee29b2722cb72ab79",
+      "bytes": 279038,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/circuit-live.webp",
-      "sha256": "e87baa643691ed9d098a0631837319ae04cd225377a08b1cde065751e08da48f",
-      "bytes": 63668,
+      "sha256": "dbbe37e8b7400382810951a1b27e72be863214624932cf915202cabd9910257b",
+      "bytes": 148826,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/component-list.webp",
-      "sha256": "509dcbf3c5827eb9ac68c8c3ab23727107471d8ec56b293f134478b8dc02c099",
-      "bytes": 63812,
+      "sha256": "eb4758c3b6263e1a60a24044d595be4b85585775730b6223ef0154d08d3c9c38",
+      "bytes": 46388,
       "provenance": "REVIEW_REQUIRED"
     },
     {
       "path": "public/showcase/schematic-view.webp",
-      "sha256": "805801d3cdf5847fb2a22c662491db11c2ea2683b16ae24b47b9025adfce9e57",
-      "bytes": 64028,
+      "sha256": "a6ea247c35a8627630a6d0b477e745ff8938996abda8d62dad265e8016baed19",
+      "bytes": 52078,
       "provenance": "REVIEW_REQUIRED"
     }
   ],
