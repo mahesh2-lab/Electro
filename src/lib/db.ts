@@ -19,17 +19,17 @@ import type {
 } from "../types/circuit";
 
 const globalForDb = globalThis as typeof globalThis & {
-  __circuitbenchPrisma?: PrismaClient;
+  __cirkitPrisma?: PrismaClient;
 };
 
 export const prisma =
-  globalForDb.__circuitbenchPrisma ??
+  globalForDb.__cirkitPrisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForDb.__circuitbenchPrisma = prisma;
+  globalForDb.__cirkitPrisma = prisma;
 }
 
 function toJsonInput(value: unknown): Prisma.InputJsonValue {

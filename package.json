@@ -1,7 +1,7 @@
 {
-  "name": "circuitbench",
+  "name": "cirkit",
   "version": "0.1.0",
-  "description": "CircuitBench — Browser-based electronics design and simulation tool",
+  "description": "Cirkit — Browser-based electronics design and simulation tool",
   "private": true,
   "type": "module",
   "scripts": {

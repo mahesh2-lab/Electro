@@ -133,12 +133,6 @@
       "provenance": "REVIEW_REQUIRED"
     },
     {
-      "path": "public/art/soil-moisture.svg",
-      "sha256": "1f57c97cc53456604d9c58feb7446fb8363f69b79b9b58e5b3786b91d6c0981e",
-      "bytes": 3288,
-      "provenance": "REVIEW_REQUIRED"
-    },
-    {
       "path": "public/art/sound-sensor-module.svg",
       "sha256": "4721a80be04f20b69198ae1c84fad84139e0f6898c48724099daeb369d4804e2",
       "bytes": 9647,
@@ -172,6 +166,24 @@
       "path": "public/assets/brand/google.svg",
       "sha256": "9f0162bf2efbca39c3303c17d800fceabc809d56d8092f756f2f87b09291b910",
       "bytes": 579,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/brand/icon-180.png",
+      "sha256": "cddf4fa61795e3d5ccb52de1749bb36958a4587bec3141c01888fd52c68252f4",
+      "bytes": 4945,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/brand/icon-192.png",
+      "sha256": "e1f3d800bd88350e5c0ade49cee7cbbf7b344b8f892f240943b0a086527937a0",
+      "bytes": 4031,
+      "provenance": "REVIEW_REQUIRED"
+    },
+    {
+      "path": "public/assets/brand/icon-512.png",
+      "sha256": "efe6840e1c4ea61570a22cbe21a240e5e80c97f734b2b10fb2f39371617800f9",
+      "bytes": 32380,
       "provenance": "REVIEW_REQUIRED"
     },
     {

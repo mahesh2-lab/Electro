@@ -8,7 +8,6 @@
 - `public/audiofx/` — simulator sound effects.
 - `src/lib/siteAssets.ts` — centralized presentation asset URLs and dimensions.
 - `src/app/fonts.ts` — shared self-hosted Inter and JetBrains Mono declarations. The secondary monospace faces are loaded when needed rather than eagerly preloaded.
-- `design-assets/legacy-kit/` — original design samples, unused UI icons, demo pages, effects, and related credits; not served or copied into Docker builds.
 - `design-assets/originals/` — original screenshot PNGs, login art and the uncompressed smoke animation. Keep these source files when updating the generated assets.
 
 ## Maintenance

@@ -1,4 +1,4 @@
-# CircuitBench editor design
+# Cirkit editor design
 
 This document describes the existing circuit editor at `/editor` for the
 designers and developers who maintain it. It covers the editor workspace and
@@ -49,7 +49,7 @@ toggle remains available at the canvas edge.
 
 ### Top bar
 
-The 48-pixel top bar contains the CircuitBench mark, editable project name,
+The 48-pixel top bar contains the Cirkit mark, editable project name,
 save status when available, workspace view tabs, sound-effects toggle, and
 account link. The active view uses a white surface and a subtle border/shadow
 inside a pale segmented control.

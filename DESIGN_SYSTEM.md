@@ -1,17 +1,17 @@
 ---
-name: "CircuitBench Workbench"
-description: "A crisp, engineering-grade light-mode design system for CircuitBench, pairing deep PCB-emerald accents with drafting-paper neutrals and clear typographic hierarchy."
+name: "Cirkit Workbench"
+description: "A crisp, engineering-grade light-mode design system for Cirkit, pairing deep PCB-emerald accents with drafting-paper neutrals and clear typographic hierarchy."
 ---
 
 ## Overview
 
-CircuitBench is a web-based circuit design and simulation platform built for hobbyists, makers, students, and educators. Matching the CircuitBench Editor specification (`#f4f4f5` app background, `#ffffff` raised surfaces, `#fafafa` sidebar, `#18181b` primary controls, and `#1e5a8a` blue focus/selection accent), the interface uses a light, low-decoration engineering-tool style that keeps circuit schematics and component artwork legible.
+Cirkit is a web-based circuit design and simulation platform built for hobbyists, makers, students, and educators. Matching the Cirkit Editor specification (`#f4f4f5` app background, `#ffffff` raised surfaces, `#fafafa` sidebar, `#18181b` primary controls, and `#1e5a8a` blue focus/selection accent), the interface uses a light, low-decoration engineering-tool style that keeps circuit schematics and component artwork legible.
 
 ## Colors
 
-The palette mirrors the shared tokens in `src/styles/ui-primitives.css` from the CircuitBench Editor: neutral zinc surfaces (`#f4f4f5`, `#ffffff`, `#fafafa`), crisp `#18181b` primary controls, `#1e5a8a` blue for interactive and selected states, and `#166534` simulation green for positive confirmation and live traces.
+The palette mirrors the shared tokens in `src/styles/ui-primitives.css` from the Cirkit Editor: neutral zinc surfaces (`#f4f4f5`, `#ffffff`, `#fafafa`), crisp `#18181b` primary controls, `#1e5a8a` blue for interactive and selected states, and `#166534` simulation green for positive confirmation and live traces.
 
-- **Primary & Primary Container:** `#18181B` (`--text-primary`) for primary CTAs (`+ New project`, `Resume project`, `Start Simulation`) and the CircuitBench brand mark.
+- **Primary & Primary Container:** `#18181B` (`--text-primary`) for primary CTAs (`+ New project`, `Resume project`, `Start Simulation`) and the Cirkit brand mark.
 - **Secondary (Interactive Accent):** `#1E5A8A` (`--accent`) with `#E7EEF4` (`--bg-active`) soft surface for focus outlines, active navigation, and selected states.
 - **Surfaces:** `#F4F4F5` (`--bg-app`) application background, `#FFFFFF` (`--bg-surface`) cards and raised controls, `#FAFAFA` (`--bg-sidebar`) sidebar, `#ECECEF` (`--bg-hover`) hover surface, and `#E4E4E7` (`--border-subtle`) hairline borders.
 - **Status & Semantic:** `#166534` (`--sim-green`) for simulation and auto-save confirmation, `#B42318` (`--danger`) for destructive/stop states, and `#A16207` (`--warning`) for simulation warnings.
@@ -200,11 +200,11 @@ spacing:
 
 ## Elevation & Depth
 
-CircuitBench relies on **tonal surface layering** and **low-contrast hairline outlines** (`1px solid outline-variant`) rather than heavy drop shadows. Cards sit flat on `#F8FAF7` with crisp `#FFFFFF` fills and subtle hover border/elevation transitions. Only floating menus or active primary buttons use minimal ambient shadow.
+Cirkit relies on **tonal surface layering** and **low-contrast hairline outlines** (`1px solid outline-variant`) rather than heavy drop shadows. Cards sit flat on `#F8FAF7` with crisp `#FFFFFF` fills and subtle hover border/elevation transitions. Only floating menus or active primary buttons use minimal ambient shadow.
 
 ## Shapes
 
-Small, crisp radii matching the CircuitBench Editor (`2`, `3`, `4`, and `6` pixels): `6px` (`md`) for cards and panels, `4px` (`DEFAULT`) for buttons, inputs, segmented tracks, and navigation items, `3px` (`sm`) for inner active tabs and compact icon wells, and `9999px` (`full`) for circular avatars and status pills.
+Small, crisp radii matching the Cirkit Editor (`2`, `3`, `4`, and `6` pixels): `6px` (`md`) for cards and panels, `4px` (`DEFAULT`) for buttons, inputs, segmented tracks, and navigation items, `3px` (`sm`) for inner active tabs and compact icon wells, and `9999px` (`full`) for circular avatars and status pills.
 
 ```yaml
 rounded:
