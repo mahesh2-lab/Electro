@@ -72,11 +72,17 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: |
           set -euo pipefail
-          ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" \
-            -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
-            "${VPS_USER}@${VPS_HOST}" "bash -s -- ${GITHUB_SHA}" <<'REMOTE'
-          set -euo pipefail
+           if [ -z "$VPS_USER" ]; then
+              echo "Missing required secret: VPS_USER" >&2
+              exit 1
+           fi
+           PORT="${VPS_PORT:-22}"
+           ssh -i ~/.ssh/deploy_key -p "$PORT" \
+           -o BatchMode=yes \
+           -o StrictHostKeyChecking=yes \
+           -o ConnectTimeout=20 \
+           -o ServerAliveInterval=30 \
+           "${VPS_USER}@${VPS_HOST}" 'set -euo pipefail
           NEW="$1"
           cd /opt/apps/cirkit
           OLD="$(cat .deployed_tag 2>/dev/null || true)"
