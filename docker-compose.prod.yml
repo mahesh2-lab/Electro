@@ -1,8 +1,6 @@
 services:
   electro:
-    build:
-      context: .
-      target: runner
+    image: ghcr.io/mahesh2-lab/cirkit:${IMAGE_TAG:-latest}
     container_name: electro
     restart: unless-stopped
     healthcheck:
