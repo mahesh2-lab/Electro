@@ -47,8 +47,99 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
+  test_staging:
+    name: Stage & Test on GitHub
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    env:
+      NODE_ENV: production
+      DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
+      BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
+      BETTER_AUTH_SECRET: ${{ secrets.CI_BETTER_AUTH_SECRET }}
+      ENABLE_SEARCH_INDEXING: ${{ vars.ENABLE_SEARCH_INDEXING || 'false' }}
+      ENABLE_ESP32: ${{ vars.ENABLE_ESP32 || 'false' }}
+      ENABLE_RP2040: ${{ vars.ENABLE_RP2040 || 'false' }}
+    steps:
+      - name: Verify required CI secrets and variables
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL BETTER_AUTH_URL BETTER_AUTH_SECRET; do
+            if [ -z "${!name:-}" ]; then
+              echo "Missing required GitHub secret/variable: ${name}" >&2
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - name: Set image name (must be lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cirkit" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies and run unit tests
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run db:generate
+          npm run test
+          npm run assets:check
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull built image and run migrations
+        run: |
+          set -euo pipefail
+          docker pull "${IMAGE}:${GITHUB_SHA}"
+          docker run --rm --network host \
+            -e DATABASE_URL \
+            -e BETTER_AUTH_URL \
+            -e BETTER_AUTH_SECRET \
+            "${IMAGE}:${GITHUB_SHA}" npm run db:migrate
+      - name: Start staging container and wait for /api/health
+        run: |
+          set -euo pipefail
+          docker run -d --name cirkit-ci-staging --network host \
+            -e NODE_ENV \
+            -e DATABASE_URL \
+            -e BETTER_AUTH_URL \
+            -e BETTER_AUTH_SECRET \
+            -e ENABLE_SEARCH_INDEXING \
+            -e ENABLE_ESP32 \
+            -e ENABLE_RP2040 \
+            "${IMAGE}:${GITHUB_SHA}"
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "Staging container is healthy"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Staging container failed health check" >&2
+          exit 1
+      - name: Smoke test live routes & SEO contract
+        run: |
+          set -euo pipefail
+          for path in / /login /devices.json /robots.txt /sitemap.xml /api/health; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:3000${path}")"
+            echo "GET ${path} -> ${code}"
+            [ "$code" -eq 200 ] || { echo "Unexpected status ${code} for ${path}" >&2; exit 1; }
+          done
+          node scripts/check-seo.mjs http://127.0.0.1:3000
+      - name: Dump staging container logs on failure
+        if: failure()
+        run: docker logs --tail 80 cirkit-ci-staging || true
+      - name: Stop staging container
+        if: always()
+        run: docker rm -f cirkit-ci-staging || true
+
+  deploy:
+    needs: [build, test_staging]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
