@@ -5,7 +5,19 @@ const canonical = "https://cirkit.heymahesh.in";
 const expectIndex = process.argv.includes("--indexed");
 const errors = [];
 const check = (condition, message) => { if (!condition) errors.push(message); };
-const request = (url) => fetch(url, { redirect: "manual", headers: { "User-Agent": "Googlebot" }, signal: AbortSignal.timeout(30000) });
+const auditTarget = (pathname, search = "") => {
+  // Assign URL components so a pathname cannot replace the audit origin.
+  const url = new URL(base.origin);
+  url.pathname = pathname;
+  url.search = search;
+  return url.href;
+};
+const request = (url) => {
+  if (!["http:", "https:"].includes(url.protocol) || url.origin !== base.origin) {
+    throw new Error("Refusing to fetch outside the audit origin");
+  }
+  return fetch(url, { redirect: "manual", headers: { "User-Agent": "Googlebot" }, signal: AbortSignal.timeout(30000) });
+};
 const htmlOnly = (html) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 const attr = (tag, name) => tag.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)')`, "i"))?.slice(1).find((value) => value !== undefined);
 const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) => tag);
@@ -59,7 +71,7 @@ while (queue.length) {
     if (src) {
       const url = new URL(src, base);
       check([canonical, base.origin].includes(url.origin), `${path}: unexpected external social image`);
-      if ([canonical, base.origin].includes(url.origin)) assets.add(url.pathname + url.search);
+      if ([canonical, base.origin].includes(url.origin)) assets.add(auditTarget(url.pathname, url.search));
     }
   }
   for (const tag of tags(html, "link")) {
@@ -67,7 +79,7 @@ while (queue.length) {
       const href = attr(tag, "href");
       if (href) {
         const url = new URL(href, base);
-        if ([canonical, base.origin].includes(url.origin)) assets.add(url.pathname + url.search);
+        if ([canonical, base.origin].includes(url.origin)) assets.add(auditTarget(url.pathname, url.search));
       }
     }
   }
@@ -81,7 +93,7 @@ while (queue.length) {
       check([...html.matchAll(/<[a-z][^>]*>/gi)].some(([tag]) => attr(tag, "id") === url.hash.slice(1)), `${path}: missing anchor ${url.hash}`);
     }
     if (publicGuide(url.pathname)) queue.push(url.pathname);
-    else links.add(url.pathname + url.search);
+    else links.add(auditTarget(url.pathname, url.search));
   }
 }
 for (const path of draftPages) {
@@ -91,10 +103,12 @@ for (const path of draftPages) {
   check(Boolean(html.match(/<title>[^<]+<\/title>/i) && attr(meta(html, "description") ?? "", "content")), `${path}: draft missing metadata`);
   check((attr(meta(html, "robots") ?? "", "content") ?? "").includes("noindex"), `${path}: draft must stay noindex`);
   check(hasCanonical(html, path), `${path}: wrong draft canonical`);
-  links.delete(path);
+  links.delete(auditTarget(path));
 }
-for (const path of links) {
-  const res = await request(new URL(path, base));
+for (const target of links) {
+  const url = new URL(target);
+  const path = url.pathname + url.search;
+  const res = await request(url);
   const location = res.headers.get("location");
   check(res.status === 200 || ([301, 302, 307, 308].includes(res.status) && location && new URL(location, base).pathname === "/login"), `${path}: broken internal link (${res.status})`);
   await res.body?.cancel();
@@ -130,7 +144,7 @@ if (expectIndex) {
   for (const [, imageUrl] of sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)) {
     const url = new URL(imageUrl);
     check(url.origin === canonical, "Unexpected image sitemap origin");
-    if (url.origin === canonical) assets.add(url.pathname);
+    if (url.origin === canonical) assets.add(auditTarget(url.pathname));
   }
 }
 check(expectedPages.every((path) => seen.has(path)) && seen.size === expectedPages.length, "Public page inventory differs from links reachable from home");
@@ -141,11 +155,13 @@ if (manifestResponse.ok) {
   check(manifest.name === "Cirkit" && manifest.start_url === "/", "Unexpected manifest identity");
   for (const icon of manifest.icons ?? []) {
     const url = new URL(icon.src, base);
-    if (url.origin === base.origin) assets.add(url.pathname + url.search);
+    if (url.origin === base.origin) assets.add(auditTarget(url.pathname, url.search));
   }
 }
-for (const path of assets) {
-  const response = await request(new URL(path, base));
+for (const target of assets) {
+  const url = new URL(target);
+  const path = url.pathname + url.search;
+  const response = await request(url);
   check(response.ok, `${path}: broken metadata asset (${response.status})`);
   if (path.startsWith("/share/") && response.ok) {
     const bytes = Buffer.from(await response.arrayBuffer());
