@@ -3,10 +3,12 @@ import devicesJson from "../../../devices.json";
 import { validateDevicesRegistry } from "../../registry/deviceLoader";
 import type { DeviceDefinition, PlacedPart } from "../../types/circuit";
 import {
+  cancelPendingSimulation,
   isWorkerModeActive,
   resetSimulationRunner,
   runSimulationAdaptive,
   STUTTER_THRESHOLD_MS,
+  WORKER_DEADLINE_MS,
 } from "../simulationRunner";
 
 function buildDeviceMap(): Record<string, DeviceDefinition> {
@@ -21,6 +23,7 @@ describe("adaptive Web Worker simulationRunner", () => {
 
   afterEach(() => {
     resetSimulationRunner();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -114,39 +117,67 @@ describe("adaptive Web Worker simulationRunner", () => {
     expect(onWorkerResult).toHaveBeenCalledTimes(1);
   });
 
-  it("does not spawn a Worker based on circuit size before stutter is measured", () => {
+  const largeScene = () => ({
+    projectName: "Large Bench",
+    wires: [],
+    deviceMap: buildDeviceMap(),
+    parts: Array.from({ length: 48 }, (_, idx): PlacedPart => ({
+      id: `r-${idx}`,
+      deviceId: "resistor",
+      x: idx * 200,
+      y: 100,
+      rotation: 0,
+      properties: { resistance: 1000 },
+    })),
+  });
+
+  it("dispatches a large first solve to the worker and terminates it at the deadline", () => {
+    vi.useFakeTimers();
     const mockWorker = {
       postMessage: vi.fn(),
       terminate: vi.fn(),
-      onmessage: null,
-      onerror: null,
+      onmessage: null as ((event: MessageEvent) => void) | null,
     };
-    const WorkerMock = vi.fn(function () {
-      return mockWorker;
-    });
-    vi.stubGlobal("Worker", WorkerMock);
+    vi.stubGlobal("Worker", class { constructor() { return mockWorker; } });
+    const onResult = vi.fn();
 
-    const deviceMap = buildDeviceMap();
-    const parts: PlacedPart[] = Array.from(
-      { length: 100 },
-      (_, idx) => ({
-        id: `r-${idx}`,
-        deviceId: "resistor",
-        x: idx * 20,
-        y: 100,
-        rotation: 0,
-        properties: { resistance: 1000, powerRating: 0.25 },
-      })
-    );
+    expect(runSimulationAdaptive(largeScene(), onResult)).toBe(true);
+    expect(mockWorker.postMessage).toHaveBeenCalledOnce();
+    expect(onResult).not.toHaveBeenCalled();
 
-    vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValueOnce(1);
+    vi.advanceTimersByTime(WORKER_DEADLINE_MS);
+    expect(mockWorker.terminate).toHaveBeenCalledOnce();
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({
+      running: false,
+      warnings: [expect.objectContaining({ code: "SIMULATION_LIMIT" })],
+    }));
+    mockWorker.onmessage?.({
+      data: { requestId: mockWorker.postMessage.mock.calls[0][0].requestId, result: {} },
+    } as MessageEvent);
+    expect(onResult).toHaveBeenCalledOnce();
+  });
 
-    runSimulationAdaptive(
-      { projectName: "Large Bench", parts, wires: [], deviceMap },
-      () => {}
-    );
-    expect(WorkerMock).not.toHaveBeenCalled();
-    expect(mockWorker.postMessage).not.toHaveBeenCalled();
-    expect(isWorkerModeActive()).toBe(false);
+  it("cancels a pending solve without reporting a timeout", () => {
+    vi.useFakeTimers();
+    const mockWorker = { postMessage: vi.fn(), terminate: vi.fn() };
+    vi.stubGlobal("Worker", class { constructor() { return mockWorker; } });
+    const onResult = vi.fn();
+
+    runSimulationAdaptive(largeScene(), onResult);
+    cancelPendingSimulation();
+    vi.advanceTimersByTime(WORKER_DEADLINE_MS);
+    expect(mockWorker.terminate).toHaveBeenCalledOnce();
+    expect(onResult).not.toHaveBeenCalled();
+  });
+
+  it("returns an actionable failure if a large scene cannot use a worker", () => {
+    vi.stubGlobal("Worker", undefined);
+    const onResult = vi.fn();
+
+    expect(runSimulationAdaptive(largeScene(), onResult)).toBe(false);
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({
+      running: false,
+      warnings: [expect.objectContaining({ code: "SIMULATION_UNAVAILABLE" })],
+    }));
   });
 });

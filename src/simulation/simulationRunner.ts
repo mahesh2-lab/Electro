@@ -4,10 +4,14 @@ import type {
   SimulationResult,
   Wire,
 } from "../types/circuit";
-import { solveCircuit } from "./mnaSolver";
+import { getDevicePins } from "../registry/deviceLoader";
+import { simulationFailure, solveCircuit } from "./mnaSolver";
 import type { SimulationWorkerResponse } from "./simulation.worker";
 
 export const STUTTER_THRESHOLD_MS = 12;
+const SYNC_TERMINAL_BUDGET = 128;
+const SYNC_DEADLINE_MS = 50;
+export const WORKER_DEADLINE_MS = 2_000;
 
 export interface SimulationInput {
   projectName: string;
@@ -17,39 +21,28 @@ export interface SimulationInput {
 }
 
 let worker: Worker | null = null;
-let workerUnavailable = false;
 let preferWorker = false;
 let latestRequestId = 0;
-let pendingCallback: ((result: SimulationResult) => void) | null = null;
+let pendingTimer: ReturnType<typeof setTimeout> | undefined;
 
-function ensureWorker(): Worker | null {
-  if (workerUnavailable || typeof Worker === "undefined") {
-    return null;
-  }
-  if (worker) return worker;
+function stopWorker(): void {
+  if (pendingTimer !== undefined) clearTimeout(pendingTimer);
+  pendingTimer = undefined;
+  worker?.terminate();
+  worker = null;
+}
 
-  try {
-    worker = new Worker(new URL("./simulation.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.onmessage = (event: MessageEvent<SimulationWorkerResponse>) => {
-      const { requestId, result } = event.data;
-      if (requestId !== latestRequestId || !pendingCallback) return;
-      const cb = pendingCallback;
-      pendingCallback = null;
-      cb(result);
-    };
-    worker.onerror = () => {
-      worker?.terminate();
-      worker = null;
-      workerUnavailable = true;
-      preferWorker = false;
-    };
-    return worker;
-  } catch {
-    workerUnavailable = true;
-    return null;
+function exceedsSyncBudget({ parts, wires, deviceMap }: SimulationInput): boolean {
+  // Terminal count bounds the matrix dimension before netlist compilation.
+  // Count parts and wires as well to bound synchronous scene processing.
+  let size = parts.length + wires.length;
+  if (size > SYNC_TERMINAL_BUDGET) return true;
+  for (const part of parts) {
+    const device = deviceMap[part.deviceId];
+    if (device) size += getDevicePins(device, part).length;
+    if (size > SYNC_TERMINAL_BUDGET) return true;
   }
+  return false;
 }
 
 export function isWorkerModeActive(): boolean {
@@ -58,64 +51,74 @@ export function isWorkerModeActive(): boolean {
 
 export function cancelPendingSimulation(): void {
   latestRequestId++;
-  pendingCallback = null;
+  if (pendingTimer !== undefined) stopWorker();
 }
 
 export function resetSimulationRunner(): void {
-  latestRequestId++;
-  pendingCallback = null;
+  cancelPendingSimulation();
+  stopWorker();
   preferWorker = false;
-  workerUnavailable = false;
-  if (worker) {
-    worker.terminate();
-    worker = null;
-  }
 }
 
-/**
- * Runs DC MNA simulation synchronously by default for instant response,
- * promoting to a Web Worker only if solving crosses the frame-stutter threshold
- * or circuit size exceeds the complexity threshold.
- */
+/** Keep small, fast solves synchronous and give larger scenes a worker deadline. */
 export function runSimulationAdaptive(
   input: SimulationInput,
   onResult: (result: SimulationResult) => void
 ): boolean {
-  const requestId = ++latestRequestId;
+  cancelPendingSimulation();
+  const requestId = latestRequestId;
 
-  if (preferWorker) {
-    const activeWorker = ensureWorker();
-    if (activeWorker) {
-      pendingCallback = onResult;
-      activeWorker.postMessage({
-        requestId,
-        projectName: input.projectName,
-        parts: input.parts,
-        wires: input.wires,
-        deviceMap: input.deviceMap,
-      });
+  if (exceedsSyncBudget(input) || (preferWorker && typeof Worker !== "undefined")) {
+    preferWorker = true;
+    const unavailable = () => simulationFailure(
+      "SIMULATION_UNAVAILABLE",
+      "The simulation worker is unavailable. Try restarting simulation."
+    );
+    try {
+      const activeWorker = worker ??= new Worker(
+        new URL("./simulation.worker.ts", import.meta.url),
+        { type: "module" }
+      );
+      const finish = (result: SimulationResult, terminate: boolean) => {
+        if (worker !== activeWorker || requestId !== latestRequestId || pendingTimer === undefined) return;
+        if (terminate) stopWorker();
+        else {
+          clearTimeout(pendingTimer);
+          pendingTimer = undefined;
+        }
+        onResult(result);
+      };
+      activeWorker.onmessage = (event: MessageEvent<SimulationWorkerResponse>) => {
+        if (event.data.requestId === requestId) finish(event.data.result, false);
+      };
+      activeWorker.onerror = activeWorker.onmessageerror = () => {
+        if (worker === activeWorker && requestId === latestRequestId) preferWorker = false;
+        finish(unavailable(), true);
+      };
+      pendingTimer = setTimeout(() => finish(simulationFailure(
+        "SIMULATION_LIMIT",
+        "Simulation took too long. Try simplifying the circuit."
+      ), true), WORKER_DEADLINE_MS);
+      activeWorker.postMessage({ ...input, requestId });
       return true;
+    } catch {
+      preferWorker = false;
+      stopWorker();
+      onResult(unavailable());
+      return false;
     }
   }
 
-  const start =
-    typeof performance !== "undefined" ? performance.now() : Date.now();
+  const start = performance.now();
   const result = solveCircuit(
     input.projectName,
     input.parts,
     input.wires,
-    input.deviceMap
+    input.deviceMap,
+    undefined,
+    start + SYNC_DEADLINE_MS
   );
-  const elapsed =
-    (typeof performance !== "undefined" ? performance.now() : Date.now()) -
-    start;
-
-  if (elapsed >= STUTTER_THRESHOLD_MS) {
-    preferWorker = true;
-  }
-
-  if (requestId === latestRequestId) {
-    onResult(result);
-  }
+  if (performance.now() - start >= STUTTER_THRESHOLD_MS) preferWorker = true;
+  onResult(result);
   return false;
 }

@@ -103,7 +103,9 @@ export interface SimulationWarning {
     | 'OVERCURRENT'
     | 'OVERPOWER'
     | 'FLOATING_PIN'
-    | 'UNKNOWN_MODEL';
+    | 'UNKNOWN_MODEL'
+    | 'SIMULATION_LIMIT'
+    | 'SIMULATION_UNAVAILABLE';
   message: string;
   partIds?: string[];
   componentIds?: string[];

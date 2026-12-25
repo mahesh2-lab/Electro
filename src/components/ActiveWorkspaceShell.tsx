@@ -153,9 +153,13 @@ export const ActiveWorkspaceShell: React.FC<{
                 useArduinoStore.getState().getCachedArtifactForPart(part),
               onSimulationResult: (result) => {
                 const cur = useCircuitStore.getState();
-                if (cur.isSimulating) {
-                  cur.setSimulationResult(result);
+                if (!cur.isSimulating) return;
+                if (!result.running) {
+                  setSimulationError(result.warnings[0]?.message ?? "Circuit could not be simulated.");
+                  useCircuitStore.setState({ isSimulating: false });
+                  return;
                 }
+                cur.setSimulationResult(result);
               },
               onMcuTelemetry: (updates) => {
                 useArduinoStore.getState().applyTelemetryUpdates(updates);

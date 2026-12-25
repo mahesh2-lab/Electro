@@ -51,6 +51,23 @@ function wire(
 }
 
 describe('MNA DC Circuit Solver (devices.json registry)', () => {
+  it('rejects an active matrix over budget without returning partial outputs', () => {
+    const parts = Array.from({ length: 256 }, (_, i) => ({
+      ...part(`r-${i}`, 'resistor'),
+      x: 200 * i,
+    }));
+    const withinBudget = solveCircuit('Bench', parts.slice(0, -1), [], deviceMap);
+    expect(withinBudget.converged).toBe(true);
+
+    const overBudget = solveCircuit('Bench', parts, [], deviceMap);
+    expect(overBudget.running).toBe(false);
+    expect(overBudget.converged).toBe(false);
+    expect(overBudget.componentOutputs).toEqual({});
+    expect(overBudget.warnings).toContainEqual(expect.objectContaining({
+      code: 'SIMULATION_LIMIT',
+    }));
+  });
+
   it('joins all three touching terminals in either insertion order', () => {
     const a = part('a', 'resistor');
     const b = part('b', 'resistor');
