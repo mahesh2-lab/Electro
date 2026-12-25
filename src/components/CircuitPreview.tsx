@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import { CircuitBoard } from "lucide-react";
-import { renderDeviceArt } from "../art/artRegistry";
+import { getPreviewArtCost, renderDeviceArt } from "../art/artRegistry";
 import { getDevicePins } from "../registry/deviceLoader";
 import type { DeviceDefinition, Point, SavedProject } from "../types/circuit";
 import {
@@ -12,10 +12,52 @@ import {
   getPinWorldPos,
 } from "../utils/geometry";
 
+type PreviewProject = Pick<SavedProject, "name" | "parts" | "wires">;
+
+export const PUBLIC_PREVIEW_BUDGET = 8192;
+const GALLERY_PREVIEW_BUDGET = 32768;
+const PREVIEW_BASE_COST = 16;
+
+function previewCost(
+  project: PreviewProject,
+  devicesById: ReadonlyMap<string, DeviceDefinition>,
+  budget: number,
+): number {
+  // Charge for SVG containers and wire paths, including work proportional to their waypoints.
+  let cost = PREVIEW_BASE_COST + project.wires.length * 8;
+  if (cost > budget) return cost;
+  for (const part of project.parts) {
+    cost += getPreviewArtCost(devicesById.get(part.deviceId));
+    if (cost > budget) return cost;
+  }
+  for (const wire of project.wires) {
+    cost += 2 * wire.points.length;
+    if (cost > budget) return cost;
+  }
+  return cost;
+}
+
+export function galleryPreviewIds(
+  projects: readonly (PreviewProject & { id: string })[],
+  devicesById: ReadonlyMap<string, DeviceDefinition>,
+): Set<string> {
+  const admitted = new Set<string>();
+  let remaining = GALLERY_PREVIEW_BUDGET;
+  for (const project of projects) {
+    if (remaining < PREVIEW_BASE_COST) break;
+    const cost = previewCost(project, devicesById, Math.min(remaining, PUBLIC_PREVIEW_BUDGET));
+    if (cost > remaining || cost > PUBLIC_PREVIEW_BUDGET) continue;
+    admitted.add(project.id);
+    remaining -= cost;
+  }
+  return admitted;
+}
+
 interface CircuitPreviewProps {
-  project: Pick<SavedProject, "name" | "parts" | "wires">;
+  project: PreviewProject;
   devices: DeviceDefinition[];
   compact?: boolean;
+  complexityBudget?: number;
 }
 
 function fallbackDevice(deviceId: string): DeviceDefinition {
@@ -32,14 +74,19 @@ function fallbackDevice(deviceId: string): DeviceDefinition {
 }
 
 export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
-  ({ project, devices, compact = false }) => {
+  ({ project, devices, compact = false, complexityBudget }) => {
     const scene = useMemo(() => {
+      if (complexityBudget === 0) return null;
       const devicesById = new Map(devices.map((device) => [device.id, device]));
+      if (complexityBudget !== undefined && previewCost(project, devicesById, complexityBudget) > complexityBudget) {
+        return null;
+      }
       const renderedParts = project.parts.map((part) => {
         const source = devicesById.get(part.deviceId) ?? fallbackDevice(part.deviceId);
         const art = renderDeviceArt(source.art, {
           device: source,
           part,
+          preview: complexityBudget !== undefined,
         });
         return {
           part,
@@ -97,7 +144,17 @@ export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
         wires,
         viewBox: `${minX - padding} ${minY - padding} ${width} ${height}`,
       };
-    }, [devices, project.parts, project.wires]);
+    }, [devices, project, complexityBudget]);
+
+    if (!scene) {
+      return (
+        <div className={`cb-dash-preview ${compact ? "compact" : ""}`}>
+          <div className="cb-dash-preview-prompt">
+            <span className="cb-dash-preview-prompt-copy"><strong>Preview unavailable</strong></span>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Copy, Globe2 } from "lucide-react";
-import { CircuitPreview } from "./CircuitPreview";
+import { CircuitPreview, PUBLIC_PREVIEW_BUDGET } from "./CircuitPreview";
 import { ProjectTime } from "./ProjectTime";
 import {
   LoadingButton,
@@ -187,7 +187,7 @@ export function CommunityDetailClient({ projectId }: { projectId: string }) {
         ) : project ? (
           <>
           <article className="cb-community-detail">
-            <CircuitPreview project={project} devices={devices} />
+            <CircuitPreview project={project} devices={devices} complexityBudget={PUBLIC_PREVIEW_BUDGET} />
             <div className="cb-community-detail-copy">
               <p><Globe2 size={14} aria-hidden="true" /> Public circuit</p>
               <h1>{project.name}</h1>

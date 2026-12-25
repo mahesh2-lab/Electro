@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getDeviceProp, normalizeArtPath } from '../registry/deviceLoader';
 export type { ArtBounds, DeviceArtContext, RenderedDeviceArt } from './deviceArt';
 import { renderSensorArt } from './sensorArt';
+import type { DeviceDefinition } from '../types/circuit';
 import { makeSvgUid, type DeviceArtContext, type RenderedDeviceArt } from './deviceArt';
 import {
   BOT_ROWS,
@@ -2804,9 +2805,30 @@ function renderBreadboardArt(
   const color = parseBreadboardColor(ctx.part?.properties?.color);
   const theme = BREADBOARD_THEMES[color];
   const geom = getBreadboardGeometry(size, hasPowerSupply);
-  const pins = generateBreadboardPins(size, hasPowerSupply);
   const { spec, colXs, railXs, yOffsets, bodyMinX, bodyMaxX, bodyMinY } = geom;
 
+  if (ctx.preview) {
+    // Keep the board footprint and its sections without expanding tie-point holes.
+    return {
+      bounds: geom.bounds,
+      element: (
+        <g>
+          {hasPowerSupply && (
+            <rect x={bodyMinX - SUPPLY_MODULE_WIDTH} y={-28}
+              width={SUPPLY_MODULE_WIDTH + 4} height={56} rx={4} fill="#334155" />
+          )}
+          <rect x={bodyMinX} y={bodyMinY} width={spec.bodyWidth} height={spec.bodyHeight}
+            rx={4} fill={theme.body} stroke={theme.border} strokeWidth={2} />
+          {yOffsets.map((y) => (
+            <line key={y} x1={bodyMinX + 6} x2={bodyMaxX - 6} y1={y} y2={y}
+              stroke={theme.groove} strokeWidth={5} />
+          ))}
+        </g>
+      ),
+    };
+  }
+
+  const pins = generateBreadboardPins(size, hasPowerSupply);
   const interactive = Boolean(ctx.onInteractiveAction);
   const simActive = Boolean(ctx.isRunning);
   const overcurrent = Boolean(simActive && ctx.simOutput?.overcurrent);
@@ -4407,6 +4429,17 @@ const ART_RENDERERS: Record<string, (ctx: DeviceArtContext) => RenderedDeviceArt
   'art/light-bulb.svg': renderLightBulbArt,
   'art/servo.svg': renderPositionalServoArt,
 };
+
+export function getPreviewArtCost(device: DeviceDefinition | undefined): number {
+  // Includes the part wrapper. Reserve extra work for renderers that draw registry pins.
+  if (!device) return 4;
+  const art = normalizeArtPath(device.art);
+  if (!device.customSvg?.trim()) {
+    if (art === 'art/breadboard.svg' || art === 'art/breadboard-supply.svg') return 8;
+    if (!Object.prototype.hasOwnProperty.call(ART_RENDERERS, art)) return 4 + device.pins.length;
+  }
+  return 256 + 4 * device.pins.length;
+}
 
 export function renderDeviceArt(
   artPath: string,
