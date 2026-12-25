@@ -8,7 +8,7 @@ import { APIError, addOAuthServerContext, createAuthMiddleware, getAuthoritative
 import { signupLegalRecord } from "../lib/legal";
 import { removeUnlinkedAccountData } from "../lib/accountPrivacy";
 import { isSignupChallenge, matchesSignupCode, signupCodeIdentifier } from "../lib/auth-email";
-import { rateLimit } from "../lib/apiSecurity";
+import { rateLimitSignup } from "../lib/apiSecurity";
 import { generateUsername } from "../lib/username";
 import { providerAvatar } from "../lib/avatar";
 import { dicebearAvatar } from "../lib/avatar-server";
@@ -45,7 +45,7 @@ export const auth = betterAuth({
         const email = String(context.body.email).trim().toLowerCase();
         const code = context.body.verificationCode;
         const challenge = context.body.verificationChallenge;
-        if (rateLimit("signup-code", email, 5, 10 * 60_000) || rateLimit("signup-code-global", "all", 300)) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Please try again later." });
+        if (rateLimitSignup("code", email)) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Please try again later." });
         const invalid = () => new APIError("BAD_REQUEST", { message: "Invalid or expired verification code. Enter the latest six-digit code or request a new one." });
         if (typeof code !== "string" || !/^\d{6}$/.test(code) || !isSignupChallenge(challenge)) throw invalid();
         const { internalAdapter, secret } = context.context;
