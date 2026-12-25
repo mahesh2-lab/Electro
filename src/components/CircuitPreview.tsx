@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { CircuitBoard } from "lucide-react";
 import { renderDeviceArt } from "../art/artRegistry";
 import { getDevicePins } from "../registry/deviceLoader";
-import type { DeviceDefinition, Point, SavedProject } from "../types/circuit";
+import type { DeviceDefinition, SavedProject } from "../types/circuit";
 import {
   buildWirePath,
   getPartSvgTransform,
@@ -69,14 +69,7 @@ export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
         return [{ wire, d: path.d, points: path.allPoints }];
       });
 
-      const allPoints: Point[] = [
-        ...renderedParts.flatMap(({ bounds }) => [
-          { x: bounds.minX, y: bounds.minY },
-          { x: bounds.maxX, y: bounds.maxY },
-        ]),
-        ...wires.flatMap(({ points }) => points),
-      ];
-      if (allPoints.length === 0) {
+      if (renderedParts.length === 0 && wires.length === 0) {
         return {
           renderedParts,
           wires,
@@ -84,10 +77,25 @@ export const CircuitPreview: React.FC<CircuitPreviewProps> = React.memo(
         };
       }
 
-      const minX = Math.min(...allPoints.map((point) => point.x));
-      const minY = Math.min(...allPoints.map((point) => point.y));
-      const maxX = Math.max(...allPoints.map((point) => point.x));
-      const maxY = Math.max(...allPoints.map((point) => point.y));
+      // Fold the expanded paths into the bounds without passing scene-sized argument lists.
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const { bounds } of renderedParts) {
+        minX = Math.min(minX, bounds.minX);
+        minY = Math.min(minY, bounds.minY);
+        maxX = Math.max(maxX, bounds.maxX);
+        maxY = Math.max(maxY, bounds.maxY);
+      }
+      for (const { points } of wires) {
+        for (const { x, y } of points) {
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
       const padding = Math.max(18, Math.max(maxX - minX, maxY - minY) * 0.07);
       const width = Math.max(1, maxX - minX + padding * 2);
       const height = Math.max(1, maxY - minY + padding * 2);

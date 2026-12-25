@@ -4,7 +4,7 @@ import { friendlyError, responseError, RequestError } from "../lib/requestError"
 
 import { ErrorState } from "./ui/ErrorState";
 
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Globe2, Search, X } from "lucide-react";
 import { CircuitPreview } from "./CircuitPreview";
@@ -79,6 +79,25 @@ function parseProjectSummary(value: unknown): PublicProject | null {
       ? (value.viewport as unknown as SavedProject["viewport"])
       : undefined,
   };
+}
+
+class GalleryPreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="cb-dash-preview compact">
+          <span className="cb-dash-preview-empty-copy">Preview unavailable</span>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export function CommunityClient() {
@@ -265,7 +284,9 @@ export function CommunityClient() {
                 href={`/gallery/${project.id}`}
                 key={project.id}
               >
-                <CircuitPreview project={project} devices={devices} compact />
+                <GalleryPreviewBoundary key={project.updatedAt}>
+                  <CircuitPreview project={project} devices={devices} compact />
+                </GalleryPreviewBoundary>
                 <span className="cb-community-card-copy">
                   <strong>{project.name}</strong>
                   <span className="cb-community-card-owner">
