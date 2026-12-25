@@ -313,8 +313,9 @@ function validateCompiledBinaryFormat(
 }
 
 /**
- * Shared sandboxed execution queue + cache for Arduino CLI compiler instances
- * (AVR ATmega328P, RP2040 Pico, and future Arduino CLI targets).
+ * Native Arduino CLI execution with a shared queue and cache.
+ * The job directory does not restrict filesystem reads. Compile untrusted
+ * source only inside the isolated compiler job container.
  */
 export class ArduinoCliCompiler implements FirmwareToolchain {
   readonly id: ToolchainId;

@@ -3,11 +3,9 @@ import { NextResponse } from 'next/server';
 import { getCurrentSession } from '../../../utils/auth';
 import { getDisabledMcuBoardIds } from '../../../lib/mcuAvailability';
 import { acquireCompilerSlot, rateLimit, rateLimitResponse } from '../../../lib/apiSecurity';
-import { allowLocalCompiler, compilerRunnerConfig, compileRemotely } from './remoteCompiler';
+import { compilerRunnerConfig, compileRemotely } from './remoteCompiler';
 import '../boards';
-import '../toolchains';
 import {
-  firmwareToolchainRegistry,
   ToolchainValidationError,
   validateFirmwareCompilationRequest,
 } from './FirmwareToolchainRegistry';
@@ -40,9 +38,6 @@ export async function handleFirmwareCompilePost(
       );
     }
     const config = compilerRunnerConfig();
-    if (!config && !allowLocalCompiler()) {
-      return NextResponse.json({ error: "An isolated compiler runner is required in production." }, { status: 503 });
-    }
     const release = acquireCompilerSlot(session.user.id);
     if (!release) return rateLimitResponse(5);
     try {
@@ -53,9 +48,7 @@ export async function handleFirmwareCompilePost(
         files,
         libraries,
       };
-      const result = config
-        ? await compileRemotely(config, compilation, target.outputFormat)
-        : await firmwareToolchainRegistry.resolveForBoard(board.id, target.id).toolchain.compile(compilation);
+      const result = await compileRemotely(config, compilation, target.outputFormat);
 
       return NextResponse.json(result, {
         status: 200,

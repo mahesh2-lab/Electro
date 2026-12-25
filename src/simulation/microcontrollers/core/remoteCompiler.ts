@@ -6,7 +6,9 @@ import type { FirmwareFormat } from "./types";
 export function compilerRunnerConfig(env: Record<string, string | undefined> = process.env) {
   const url = env.MCU_COMPILER_RUNNER_URL?.trim();
   const token = env.MCU_COMPILER_AUTH_TOKEN?.trim();
-  if (!url && !token) return null;
+  if (!url && !token) {
+    throw new ToolchainValidationError("An isolated compiler runner is required.", 503);
+  }
   if (!url || !token || token.length < 32) {
     throw new ToolchainValidationError("Compiler runner is not securely configured.", 503);
   }
@@ -17,10 +19,6 @@ export function compilerRunnerConfig(env: Record<string, string | undefined> = p
   } catch {
     throw new ToolchainValidationError("Compiler runner URL is invalid.", 503);
   }
-}
-
-export function allowLocalCompiler(env: Record<string, string | undefined> = process.env) {
-  return env.NODE_ENV !== "production";
 }
 
 export async function compileRemotely(
