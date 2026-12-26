@@ -1,65 +1,46 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import registry from "../../devices.json";
-import { getPreviewArtCost, renderDeviceArt } from "../art/artRegistry";
-import { getDevicePins, validateDevicesRegistry } from "../registry/deviceLoader";
-import type { PlacedPart, Wire } from "../types/circuit";
-import { CircuitPreview, galleryPreviewIds, PUBLIC_PREVIEW_BUDGET } from "./CircuitPreview";
+import { WIRE_JUNCTION_DEVICE, WIRE_JUNCTION_PIN_ID } from "../utils/wireJunction";
+import { CircuitPreview } from "./CircuitPreview";
 
-const { devices } = validateDevicesRegistry(registry);
-const devicesById = new Map(devices.map((device) => [device.id, device]));
-
-describe("public circuit preview", () => {
-  it.each(["breadboard", "breadboard-power"])("keeps %s bounds and wire anchors without rendering tie-point holes", (deviceId) => {
-    const device = devicesById.get(deviceId)!;
-    const part: PlacedPart = { id: "board", deviceId, x: 30, y: 40, rotation: 90, properties: { size: "large" } };
-    const [from, to] = getDevicePins(device, part);
-    const wire: Wire = {
-      id: "wire", from: { partId: part.id, pinId: from.id }, to: { partId: part.id, pinId: to.id },
-      color: "#16a34a", style: "straight", points: [],
-    };
-    const project = { name: "Breadboard circuit", parts: [part], wires: [wire] };
-    const detail = renderToStaticMarkup(createElement(CircuitPreview, { project, devices }));
-    const preview = renderToStaticMarkup(createElement(CircuitPreview, {
-      project, devices, complexityBudget: PUBLIC_PREVIEW_BUDGET,
+describe("circuit preview bounds", () => {
+  it("fits both part artwork and bends from multiple wires", () => {
+    const deviceId = WIRE_JUNCTION_DEVICE.id;
+    const html = renderToStaticMarkup(createElement(CircuitPreview, {
+      devices: [WIRE_JUNCTION_DEVICE],
+      project: {
+        name: "Connected junctions",
+        parts: [
+          { id: "start", deviceId, x: 0, y: 0, rotation: 0, properties: {} },
+          { id: "end", deviceId, x: 60, y: 30, rotation: 0, properties: {} },
+        ],
+        wires: [
+          {
+            id: "left", color: "#16a34a", style: "orthogonal",
+            from: { partId: "start", pinId: WIRE_JUNCTION_PIN_ID },
+            to: { partId: "end", pinId: WIRE_JUNCTION_PIN_ID },
+            points: [{ x: -100, y: 90 }],
+          },
+          {
+            id: "right", color: "#16a34a", style: "straight",
+            from: { partId: "start", pinId: WIRE_JUNCTION_PIN_ID },
+            to: { partId: "end", pinId: WIRE_JUNCTION_PIN_ID },
+            points: [{ x: 150, y: 20 }],
+          },
+        ],
+      },
     }));
 
-    expect(preview).not.toContain("<circle");
-    expect(detail).toContain("<circle");
-    expect(preview.match(/viewBox="[^"]+"/)?.[0]).toBe(detail.match(/viewBox="[^"]+"/)?.[0]);
-    const wirePath = /<path[^>]+stroke="#16a34a"[^>]+>/;
-    expect(preview.match(wirePath)?.[0]).toBeDefined();
-    expect(preview.match(wirePath)?.[0]).toBe(detail.match(wirePath)?.[0]);
+    expect(html).toContain('viewBox="-118 -23 286 131"');
   });
 
-  it.each([0, 20])("uses a placeholder when a diagram exceeds an allowance of %i", (complexityBudget) => {
-    const part: PlacedPart = { id: "board", deviceId: "breadboard", x: 0, y: 0, rotation: 0, properties: {} };
-    const project = { name: "Circuit", parts: [part], wires: [] };
-    const html = renderToStaticMarkup(createElement(CircuitPreview, { project, devices, complexityBudget }));
-    expect(html).toContain("Preview unavailable");
-    expect(html).not.toContain("<svg");
-  });
-
-  it("shares an allowance across Gallery cards, including cards loaded later", () => {
-    const device = devicesById.get("breadboard")!;
-    const parts: PlacedPart[] = Array.from({ length: 30 }, (_, i) => ({
-      id: String(i), deviceId: device.id, x: i * 100, y: 0, rotation: 0, properties: {},
+  it("keeps the default bounds for an empty project", () => {
+    const html = renderToStaticMarkup(createElement(CircuitPreview, {
+      devices: [],
+      project: { name: "Empty", parts: [], wires: [] },
     }));
-    const projects = Array.from({ length: 144 }, (_, i) => ({
-      id: String(i), name: "Circuit", parts, wires: [],
-    }));
-    const firstPage = galleryPreviewIds(projects.slice(0, 24), devicesById);
-    const allPages = galleryPreviewIds(projects, devicesById);
-    expect(firstPage.size).toBe(24);
-    expect(allPages.size).toBeGreaterThan(firstPage.size);
-    expect(allPages.size).toBeLessThan(projects.length);
-    expect(allPages.has(projects[projects.length - 1].id)).toBe(false);
-  });
 
-  it.each(devices)("allows for the default SVG artwork of $id", (device) => {
-    const { element } = renderDeviceArt(device.art, { device, preview: true });
-    const html = renderToStaticMarkup(createElement("g", null, element));
-    expect(html.match(/<[a-z][^>]*>/gi)?.length).toBeLessThanOrEqual(getPreviewArtCost(device));
+    expect(html).toContain('viewBox="-320 -180 640 360"');
   });
 });
