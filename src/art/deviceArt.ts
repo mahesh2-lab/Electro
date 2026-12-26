@@ -10,6 +10,7 @@ export interface ArtBounds {
 export interface DeviceArtContext {
   device: DeviceDefinition;
   part?: PlacedPart;
+  preview?: boolean;
   simOutput?: ComponentSimOutput;
   isRunning?: boolean;
   onInteractiveAction?: (action: string, payload?: unknown) => void;
