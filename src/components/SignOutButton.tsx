@@ -7,6 +7,7 @@ import { ErrorNotice } from "./ui/ErrorState";
 import React, { useState } from "react";
 import { LogOut } from "lucide-react";
 import { authClient } from "../lib/auth-client";
+import { setSentryUser } from "../lib/sentry";
 import { LoadingButton } from "./ui/CircuitLoader";
 import { clearCirkitBrowserData, notifyCirkitSignOut } from "../utils/browserPrivacy";
 
@@ -24,6 +25,7 @@ export const SignOutButton: React.FC = () => {
         setPending(false);
         return;
       }
+      setSentryUser(null);
       clearCirkitBrowserData();
       notifyCirkitSignOut();
       window.location.replace("/");

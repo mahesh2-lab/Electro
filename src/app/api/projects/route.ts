@@ -11,6 +11,7 @@ import {
 import { getCurrentSession } from "../../../utils/auth";
 import { readJsonRequestBody } from "../../../utils/requestBody";
 import { rateLimit, rateLimitResponse } from "../../../lib/apiSecurity";
+import { captureSentryException } from "../../../lib/sentry";
 import {
   InvalidProjectError,
   MAX_PROJECT_REQUEST_BYTES,
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Invalid project data." }, { status: 400 });
     }
     console.error("Failed to load projects", err);
+    captureSentryException(err, { area: "api", route: "/api/projects#GET" });
     return NextResponse.json(
       { error: "Unable to load your project. Please try again." },
       { status: 503 }
@@ -132,6 +134,7 @@ async function saveProject(request: Request, create: boolean) {
       return NextResponse.json({ error: "Invalid project payload." }, { status: 400 });
     }
     console.error(create ? "Failed to create project" : "Failed to save project", err);
+    captureSentryException(err, { area: "api", route: create ? "/api/projects#POST" : "/api/projects#PUT" });
     return NextResponse.json(
       {
         error: create

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentSession } from '../../../utils/auth';
 import { getDisabledMcuBoardIds } from '../../../lib/mcuAvailability';
 import { acquireCompilerSlot, rateLimit, rateLimitResponse } from '../../../lib/apiSecurity';
+import { captureSentryException } from '../../../lib/sentry';
 import { compilerRunnerConfig, compileRemotely } from './remoteCompiler';
 import '../boards';
 import {
@@ -65,6 +66,7 @@ export async function handleFirmwareCompilePost(
       );
     }
     console.error('Compilation service failed', err);
+    captureSentryException(err, { area: 'api', route: '/api/mcu/compile' });
     return NextResponse.json(
       { error: 'Compilation service failed. Please try again.' },
       { status: 500 }

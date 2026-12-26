@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { betaOptions, isBetaOption, type BetaPreferences } from "../../../../components/betaOptions";
 import { prisma } from "../../../../lib/db";
+import { captureSentryException } from "../../../../lib/sentry";
 import { getCurrentSession } from "../../../../utils/auth";
 import { USERNAME_PATTERN } from "../../../../lib/username";
 
@@ -33,6 +34,7 @@ export async function saveBetaSettings(accountId: string, input: BetaPreferences
     }
   } catch (error) {
     console.error("Failed to save beta preferences", error);
+    captureSentryException(error, { area: "server-action", route: "/profile#saveBetaSettings" });
     return { error: "Couldn’t update beta settings. Please try again." };
   }
   revalidatePath("/profile");
@@ -59,6 +61,7 @@ export async function updateProfileName(accountId: string, rawName: string) {
     });
   } catch (error) {
     console.error("Failed to update display name", error);
+    captureSentryException(error, { area: "server-action", route: "/profile#updateProfileName" });
     return { error: "Couldn’t update your name. Please try again.", name: null };
   }
   revalidatePath("/profile");
@@ -100,6 +103,7 @@ export async function updateUsername(accountId: string, rawUsername: string) {
       return { error: "That username is already taken.", username: null };
     }
     console.error("Failed to update username", error);
+    captureSentryException(error, { area: "server-action", route: "/profile#updateUsername" });
     return { error: "Couldn’t update your username. Please try again.", username: null };
   }
   revalidatePath("/profile");

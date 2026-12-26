@@ -25,6 +25,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-slot": "^1.5.3",
+    "@sentry/nextjs": "^11.29.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/three": "^0.187.0",
     "avr8js": "^0.21.1",

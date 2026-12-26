@@ -6,6 +6,7 @@ import type {
 } from "../types/circuit";
 import { getDevicePins } from "../registry/deviceLoader";
 import { simulationFailure, solveCircuit } from "./mnaSolver";
+import { captureSentryException } from "../lib/sentry";
 import type { SimulationWorkerResponse } from "./simulation.worker";
 
 export const STUTTER_THRESHOLD_MS = 12;
@@ -91,7 +92,11 @@ export function runSimulationAdaptive(
       activeWorker.onmessage = (event: MessageEvent<SimulationWorkerResponse>) => {
         if (event.data.requestId === requestId) finish(event.data.result, false);
       };
-      activeWorker.onerror = activeWorker.onmessageerror = () => {
+      activeWorker.onerror = activeWorker.onmessageerror = (event) => {
+        const message = event instanceof ErrorEvent && event.message
+          ? event.message
+          : "Circuit simulation worker crashed.";
+        captureSentryException(new Error(message), { area: "simulation-worker" });
         if (worker === activeWorker && requestId === latestRequestId) preferWorker = false;
         finish(unavailable(), true);
       };

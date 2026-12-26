@@ -8,6 +8,7 @@ import {
 import { getCurrentSession } from '../../../../utils/auth';
 import { getDisabledMcuBoardIds } from '../../../../lib/mcuAvailability';
 import { rateLimit, rateLimitResponse } from '../../../../lib/apiSecurity';
+import { captureSentryException } from '../../../../lib/sentry';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
       );
     }
     console.error('Sandbox session gateway failed', err);
+    captureSentryException(err, { area: 'api', route: '/api/mcu/session' });
     return NextResponse.json(
       { ok: false, error: 'Sandbox session gateway failed. Please try again.' },
       { status: 500 }

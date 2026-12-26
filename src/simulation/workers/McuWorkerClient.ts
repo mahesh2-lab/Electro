@@ -1,4 +1,5 @@
 import '../microcontrollers/boards';
+import { captureSentryException } from '../../lib/sentry';
 import { microcontrollerRegistry } from '../microcontrollers/core/MicrocontrollerRegistry';
 import { runtimeBackendRegistry } from '../microcontrollers/core/RuntimeBackendRegistry';
 import type {
@@ -118,13 +119,22 @@ export class McuWorkerClient implements McuExecutionSession {
             const err = new Error(
               ev.message || `MCU worker crashed (${this.backendId}).`
             );
+            captureSentryException(err, {
+              area: 'mcu-worker',
+              extra: { boardId: this.boardId, backendId: this.backendId },
+            });
             this.rejectAllPending(err);
           };
           this.worker.onmessageerror = () => {
             this.healthy = false;
-            this.rejectAllPending(
-              new Error(`MCU worker message deserialization error (${this.backendId}).`)
+            const err = new Error(
+              `MCU worker message deserialization error (${this.backendId}).`
             );
+            captureSentryException(err, {
+              area: 'mcu-worker',
+              extra: { boardId: this.boardId, backendId: this.backendId },
+            });
+            this.rejectAllPending(err);
           };
 
           const res = await new Promise<McuWorkerResponse>((resolve, reject) => {

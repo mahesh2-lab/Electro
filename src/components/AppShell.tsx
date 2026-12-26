@@ -19,6 +19,7 @@ import {
   type AppNavigationItem,
 } from "../config/navigation";
 import { authClient } from "../lib/auth-client";
+import { setSentryUser } from "../lib/sentry";
 import { AppHeaderActionsContext } from "./AppHeaderActionsContext";
 import { SignOutButton } from "./SignOutButton";
 import { listenForCirkitSignOut } from "../utils/browserPrivacy";
@@ -57,6 +58,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({
     useState<HTMLDivElement | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setSentryUser(accountUser?.id ?? null);
+  }, [accountUser?.id]);
 
   useEffect(() => listenForCirkitSignOut(() => window.location.replace("/")), []);
 
