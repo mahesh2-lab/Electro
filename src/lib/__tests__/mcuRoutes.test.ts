@@ -46,17 +46,23 @@ it("rejects disabled boards at the sandbox gateway", async () => {
   }
 });
 
-it("never falls back to the native compiler in production", async () => {
-  auth.mockResolvedValue({ user: { id: "production-user" } });
-  vi.stubEnv("NODE_ENV", "production");
+it.each(["development", "test", "production"] as const)("requires an isolated runner in %s", async (env) => {
+  auth.mockResolvedValue({ user: { id: `missing-runner-${env}` } });
+  vi.stubEnv("NODE_ENV", env);
   vi.stubEnv("MCU_COMPILER_RUNNER_URL", "");
   vi.stubEnv("MCU_COMPILER_AUTH_TOKEN", "");
   const resolve = vi.spyOn(firmwareToolchainRegistry, "resolveForBoard");
-  const response = await compile(new Request("http://localhost/api/mcu/compile", {
-    method: "POST",
-    body: JSON.stringify({ boardId: "arduino-uno", files: [{ name: "sketch.ino", content: "void setup() {} void loop() {}" }] }),
-  }));
-  expect(response.status).toBe(503);
+  for (const [handler, url] of [
+    [compile, "http://localhost/api/mcu/compile"],
+    [legacyCompile, "http://localhost/api/arduino/compile"],
+  ] as const) {
+    const response = await handler(new Request(url, {
+      method: "POST",
+      body: JSON.stringify({ boardId: "arduino-uno", files: [{ name: "sketch.ino", content: "void setup() {} void loop() {}" }] }),
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "An isolated compiler runner is required." });
+  }
   expect(resolve).not.toHaveBeenCalled();
 });
 

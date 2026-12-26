@@ -1,6 +1,12 @@
 # Production compiler isolation
 
-The web application never starts Arduino CLI in production. Both compile routes require an authenticated isolated runner. If the runner is absent, the API returns 503 rather than falling back to a host process. Development continues to use the existing local compiler.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a8fe4acb9c3d584b3c466e248ed8489bc057441f4721f107ba3ef50e6958faec -->
+
+Both web compile routes require an authenticated isolated runner in every environment, including local development. If the runner is missing, misconfigured, or unreachable, compilation returns HTTP 503. For local development, start the isolated runner as described below and set `MCU_COMPILER_RUNNER_URL` and `MCU_COMPILER_AUTH_TOKEN` in the app environment.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Architecture
 

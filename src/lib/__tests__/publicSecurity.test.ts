@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPublicProjectFromDb, listPublicProjectsFromDb, prisma, setProjectVisibilityInDb } from "../db";
 import { acquireCompilerSlot, rateLimit, trustedRequestOrigin } from "../apiSecurity";
-import { compilerRunnerConfig, allowLocalCompiler, compileRemotely } from "../../simulation/microcontrollers/core/remoteCompiler";
+import { compilerRunnerConfig, compileRemotely } from "../../simulation/microcontrollers/core/remoteCompiler";
 
 const secretRow = {
   id: "project-public", userId: "private-account-id", name: "LED circuit", visibility: "PUBLIC",
@@ -89,9 +89,8 @@ describe("remote compiler", () => {
   const request = { boardId: "arduino-uno", toolchainId: "arduino-cli-avr" as const, targetId: "arduino:avr:uno", files: [] };
   const token = "test-only-token-32-characters-long";
   const config = { url: "https://runner.test/v1/compile", token };
-  it("fails closed in production with absent or incomplete runner configuration", () => {
-    expect(allowLocalCompiler({ NODE_ENV: "production" })).toBe(false);
-    expect(compilerRunnerConfig({})).toBeNull();
+  it("fails closed with absent or incomplete runner configuration", () => {
+    expect(() => compilerRunnerConfig({})).toThrow("An isolated compiler runner is required.");
     expect(() => compilerRunnerConfig({ MCU_COMPILER_RUNNER_URL: "https://runner.test", MCU_COMPILER_AUTH_TOKEN: "weak" })).toThrow();
     expect(compilerRunnerConfig({ MCU_COMPILER_RUNNER_URL: "https://runner.test", MCU_COMPILER_AUTH_TOKEN: token })).toEqual(config);
   });
