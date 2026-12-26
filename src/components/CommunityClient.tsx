@@ -285,8 +285,10 @@ export function CommunityClient() {
                 href={`/gallery/${project.id}`}
                 key={project.id}
               >
-                <CircuitPreview project={project} devices={devices} compact
-                  complexityBudget={previewIds.has(project.id) ? PUBLIC_PREVIEW_BUDGET : 0} />
+                <GalleryPreviewBoundary>
+                  <CircuitPreview project={project} devices={devices} compact
+                    complexityBudget={previewIds.has(project.id) ? PUBLIC_PREVIEW_BUDGET : 0} />
+                </GalleryPreviewBoundary>
                 <span className="cb-community-card-copy">
                   <strong>{project.name}</strong>
                   <span className="cb-community-card-owner">
