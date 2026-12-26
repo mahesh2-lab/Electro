@@ -7,7 +7,7 @@ import { ErrorState } from "./ui/ErrorState";
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Globe2, Search, X } from "lucide-react";
-import { CircuitPreview } from "./CircuitPreview";
+import { CircuitPreview, galleryPreviewIds, PUBLIC_PREVIEW_BUDGET } from "./CircuitPreview";
 import { ProjectTime } from "./ProjectTime";
 import { LoadingButton, PanelSkeleton } from "./ui/CircuitLoader";
 import { Input } from "./ui/input";
@@ -202,6 +202,7 @@ export function CommunityClient() {
     }
     return filtered;
   }, [projects, filter, sort, deviceMap]);
+  const previewIds = useMemo(() => galleryPreviewIds(visibleProjects, deviceMap), [visibleProjects, deviceMap]);
 
   return (
     <main className="cb-app-page cb-gallery-page">
@@ -284,9 +285,8 @@ export function CommunityClient() {
                 href={`/gallery/${project.id}`}
                 key={project.id}
               >
-                <GalleryPreviewBoundary key={project.updatedAt}>
-                  <CircuitPreview project={project} devices={devices} compact />
-                </GalleryPreviewBoundary>
+                <CircuitPreview project={project} devices={devices} compact
+                  complexityBudget={previewIds.has(project.id) ? PUBLIC_PREVIEW_BUDGET : 0} />
                 <span className="cb-community-card-copy">
                   <strong>{project.name}</strong>
                   <span className="cb-community-card-owner">
