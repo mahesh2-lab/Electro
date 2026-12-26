@@ -92,7 +92,7 @@ export function runSimulationAdaptive(
       activeWorker.onmessage = (event: MessageEvent<SimulationWorkerResponse>) => {
         if (event.data.requestId === requestId) finish(event.data.result, false);
       };
-      activeWorker.onerror = activeWorker.onmessageerror = (event) => {
+      activeWorker.onerror = activeWorker.onmessageerror = (event: Event) => {
         const message = event instanceof ErrorEvent && event.message
           ? event.message
           : "Circuit simulation worker crashed.";
