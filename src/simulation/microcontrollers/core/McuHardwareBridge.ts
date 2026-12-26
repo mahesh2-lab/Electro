@@ -322,7 +322,10 @@ export function solveCircuitWithMcu(
   deviceMap: Record<string, DeviceDefinition>,
   mcuContext: McuSolveContext
 ): SimulationResult {
+  // A single editor time budget covers all PWM slices in this solve.
+  const deadline = performance.now() + 50;
   const solveWithServoOutputs = (result: SimulationResult): SimulationResult => {
+    if (!result.running) return result;
     const componentOutputs = { ...result.componentOutputs };
     for (const part of parts) {
       if (part.deviceId !== 'positional-micro-servo') continue;
@@ -354,7 +357,7 @@ export function solveCircuitWithMcu(
 
   const duties = collectActivePwmDuties(mcuContext.pinStatesByPart);
   if (duties.length === 0) {
-    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext));
+    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext, deadline));
   }
 
   const boundaries = [0, ...duties, 1];
@@ -378,13 +381,15 @@ export function solveCircuitWithMcu(
       {
         ...mcuContext,
         pinStatesByPart: intervalPinStates,
-      }
+      },
+      deadline
     );
+    if (!intervalResult.running) return intervalResult;
     slices.push({ weight, result: intervalResult });
   }
 
   if (slices.length === 0) {
-    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext));
+    return solveWithServoOutputs(solveCircuit(projectName, parts, wires, deviceMap, mcuContext, deadline));
   }
 
   return solveWithServoOutputs(mergeWeightedSimulationResults(slices, mcuContext));

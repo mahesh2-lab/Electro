@@ -11,14 +11,50 @@ import { SIMULATION_MODELS } from './models';
 import type { McuSolveContext } from './microcontrollers/core/McuHardwareBridge';
 import { buildPartLabels, compileNetlist, pinKey } from './netlist';
 
+const MATRIX_BUDGET_BYTES = 4 * 1024 * 1024;
+
+function fitsMatrixBudget(n: number): boolean {
+  // Count both Float64 buffers: the n × n conductance matrix and the
+  // n × (n + 1) augmented matrix held during elimination.
+  return n * (2 * n + 1) * Float64Array.BYTES_PER_ELEMENT <= MATRIX_BUDGET_BYTES;
+}
+
+export function simulationFailure(
+  code: 'SIMULATION_LIMIT' | 'SIMULATION_UNAVAILABLE',
+  message: string
+): SimulationResult {
+  return {
+    running: false,
+    converged: false,
+    iterations: 0,
+    nodeVoltages: {},
+    pinNetMap: {},
+    componentOutputs: {},
+    warnings: [{ id: 'warn-simulation-failed', severity: 'error', code, message }],
+    netlistText: '',
+  };
+}
+
 /** Solve linear system A * x = b via Gaussian elimination with partial pivoting */
-export function solveLinearSystem(A: number[][], b: number[]): number[] | null {
+export function solveLinearSystem(
+  A: ArrayLike<number>[],
+  b: number[],
+  deadline = Infinity
+): number[] | null {
   const n = b.length;
   if (n === 0) return [];
 
-  const M = A.map((row, i) => [...row, b[i]]);
+  if (!fitsMatrixBudget(n)) return null;
+
+  const M = Array.from({ length: n }, (_, i) => {
+    const row = new Float64Array(n + 1);
+    row.set(A[i]);
+    row[n] = b[i];
+    return row;
+  });
 
   for (let col = 0; col < n; col++) {
+    if (deadline !== Infinity && performance.now() >= deadline) return null;
     let pivotRow = col;
     let maxVal = Math.abs(M[col][col]);
     for (let r = col + 1; r < n; r++) {
@@ -64,10 +100,17 @@ export function solveCircuit(
   parts: PlacedPart[],
   wires: Wire[],
   deviceMap: Record<string, DeviceDefinition>,
-  mcuContext?: McuSolveContext
+  mcuContext?: McuSolveContext,
+  deadline = Infinity
 ): SimulationResult {
   const compiled = compileNetlist(projectName, parts, wires, deviceMap);
   const { pinNetMap, nonGroundNets, netlistText } = compiled;
+  const limit = (message: string) => ({
+    ...simulationFailure('SIMULATION_LIMIT', message),
+    pinNetMap,
+    netlistText,
+  });
+  const timeLimit = () => limit('Simulation took too long. Try simplifying the circuit.');
   const partLabels = buildPartLabels(parts, deviceMap);
 
   const netIndex = new Map<string, number>();
@@ -159,6 +202,7 @@ export function solveCircuit(
     let nrConverged = false;
 
     for (let nr = 0; nr < MAX_NR; nr++) {
+      if (deadline !== Infinity && performance.now() >= deadline) return timeLimit();
       totalIters++;
       const activeNets: string[] = [];
       const activeIndex = new Map<string, number>();
@@ -234,7 +278,10 @@ export function solveCircuit(
       }
 
       const K = activeNets.length;
-      const G = Array.from({ length: K }, () => new Array<number>(K).fill(0));
+      if (!fitsMatrixBudget(K)) {
+        return limit('Circuit has too many active electrical nodes to simulate. Try simplifying the circuit.');
+      }
+      const G = Array.from({ length: K }, () => new Float64Array(K));
       const I = new Array<number>(K).fill(0);
       for (let i = 0; i < K; i++) {
         G[i][i] = 1e-9;
@@ -262,8 +309,8 @@ export function solveCircuit(
         }
       }
 
-      const sol = solveLinearSystem(G, I);
-      if (!sol) break;
+      const sol = solveLinearSystem(G, I, deadline);
+      if (!sol) return timeLimit();
 
       let maxDiff = 0;
       const nextV: Record<string, number> = { '0': 0 };
