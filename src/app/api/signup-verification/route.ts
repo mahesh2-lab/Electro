@@ -1,5 +1,5 @@
 import { auth } from "../../../utils/auth";
-import { rateLimit, rateLimitResponse, trustedRequestOrigin } from "../../../lib/apiSecurity";
+import { rateLimitSignup, rateLimitResponse, trustedRequestOrigin } from "../../../lib/apiSecurity";
 import { generateSignupChallenge, generateSignupCode, isSignupChallenge, sendAuthEmail, signupCodeDigest, signupCodeIdentifier, SIGNUP_CODE_LIFETIME } from "../../../lib/auth-email";
 import { signupLegalRecord } from "../../../lib/legal";
 import { withApiFailure } from "../../../lib/apiFailure";
@@ -13,7 +13,7 @@ async function sendVerification(request: Request) {
   if (!signupLegalRecord(body) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return Response.json({ error: "Enter a valid email and accept the current Terms of Service." }, { status: 400 });
   }
-  const retry = rateLimit("signup-email", email, 3, 15 * 60_000) || rateLimit("signup-email-global", "all", 60);
+  const retry = rateLimitSignup("email", email);
   if (retry) return rateLimitResponse(retry);
   const code = generateSignupCode();
   const challenge = generateSignupChallenge();
